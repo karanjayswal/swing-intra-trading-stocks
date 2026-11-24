@@ -1063,3 +1063,190 @@ trader-budget's lines say "the default" (the plan's capital, 1% of it per trade)
   is closed), weekends, 09:14/09:15/14:30/15:15/15:30 boundaries, `.NS` round trips including
   `M&M.NS` and `BAJAJ-AUTO.NS`, tick rounding directions, no look-ahead in detectors, deterministic
   simulation, the JSON shapes above.
+
+## 10. Stock analysis tab and SMC (added 2026-11-24)
+
+The user types a company name and gets one page: price, an honest **upside-probability table**,
+technical analysis **including Smart Money Concepts (SMC)**, fundamentals, news, and what the "big
+people" are doing (broker calls with targets, FII/DII/MF/promoter holdings, pledges, bulk/block deals,
+insider and SAST filings), rolled into a verdict. SMC is also added to the first screen (§10.7).
+
+Research behind every rule here (read the section you implement before coding):
+`docs/research/stock-data-sources.md` (what works from this network, terms of use, fixtures in
+`tests/fixtures/stock/`), `docs/research/smc-spec.md` + `docs/research/smc_prototype.py` (exact SMC
+rules, parameters, drawing, measured evidence), `docs/research/stock-analysis-method.md` (probability
+method V, calibration, fundamentals rubric, news scorer, broker-call extractor, verdict weights, exact UI
+wording). The method study's scratch code and 12-year data are in `/tmp/sa/` (may vanish on reboot;
+copy what you need into the repo, never the raw data).
+
+### 10.1 Non-negotiable honesty rules
+
+- Upside probabilities come from **method V** (volatility-scaled pooled history, method doc §1) only.
+  SMC, news, fundamentals, broker calls and deals **never change a probability**: the research found
+  no measurable edge for SMC (21,499 stock-days, 12-year check) and the other pillars cannot be tested
+  yet. They feed the verdict and are shown beside the odds.
+- Every probability is shown as "about N%" with the horizon, the method in one line, and the base
+  rate for context (e.g. "a typical NIFTY 50 stock: about 16% for +5% within a week"). Never "will".
+- "Upside at confidence": for c = 80/50/20%, the X with P(touch +X% within H) = c.
+- Data-source terms: NSE-derived data and news headlines are the primaries. Do not add new
+  Moneycontrol endpoints for this tab (its terms forbid automated extraction); price bars keep using
+  the existing data layer. No paywalled/locked fields (e.g. Moneycontrol Pro target prices).
+- SMC text always carries: "SMC levels are descriptive. On NSE history they did not improve the odds
+  of a rise beyond chance (see docs/research/smc-spec.md)."
+
+### 10.2 Modules
+
+```python
+nsetrader/smc.py          # port of docs/research/smc_prototype.py: causal Engine.step bar by bar
+def analyze_series(series, timeframe) -> dict      # state + events + zones for one timeframe
+def multi_timeframe(symbol, *, daily=None, now=None) -> dict   # 1d, 60m (from 15m), 15m
+def state_features(state) -> dict                  # the 22 numeric features (descriptive only)
+def drawables(result, *, max_items=40) -> list     # boxes/lines/markers for the chart (spec §9, App. A)
+
+nsetrader/odds.py         # method V
+def odds(series, *, horizons=("1d","1w","2w","1m","3m"), thresholds=None, query=None) -> dict
+def upside_at_confidence(atr_pct, horizon, c) -> float
+# tables: nsetrader/data/excursion_tables.json (built by scripts/build_excursion_tables.py from
+# ~500 NIFTY 500 daily series; refresh yearly; document the survivorship caveat)
+
+nsetrader/fundamentals.py # NSE XBRL results (reuse trader-analyst's code, do not duplicate it),
+                          # derived valuation, shareholding (SHP XBRL), pledge, sector P/E, 0-100 rubric
+def fundamentals(symbol, *, now=None, timeout=60) -> dict
+
+nsetrader/newsscore.py    # headlines (reuse trader-news fetchers) + NSE announcements, lexicon
+                          # sentiment, same-story clustering, event tags, upcoming events
+def news(symbol, *, days=30, now=None) -> dict
+nsetrader/bigmoney.py     # broker calls from headlines (extractor in method doc §4), consensus of
+                          # extracted calls, shareholding changes QoQ, pledge, bulk/block deals (latest
+                          # session + the app's own daily log in .cache/deals/), PIT, SAST, FII/DII flows
+def big_money(symbol, *, news_items=None, shareholding=None, now=None) -> dict
+
+nsetrader/search.py       # name -> .NS: equity_list.csv + alias table (zomato->ETERNAL, hul->HINDUNILVR,
+                          # sbi->SBIN, lic->LICI, airtel->BHARTIARTL, tata motors->TMPV and TMCV, ...)
+def search(query, *, limit=8) -> list[dict]        # [{"symbol","name","industry","match","score"}]
+
+nsetrader/analyze.py      # orchestrator
+def analyze(query, *, target_pct=None, horizon="1w", now=None, progress=None) -> dict   # §10.3
+```
+
+Each pillar module fails soft: on a data error it returns its block with `"available": false` and a
+plain reason; `analyze` still returns everything else. Cache per source (XBRL forever, lists 6 h,
+news 30 min, SHP 1 day) through `nsetrader.net`. Stages for `progress`: Search, Prices, Technical,
+SMC, Odds, Fundamentals, News, Big money, Verdict.
+
+### 10.3 `analyze()` result (also `GET /api/job/<id>` -> `result` for an analysis)
+
+```json
+{
+  "ok": true, "kind": "analysis", "generated_at": "2026-11-24T10:00:00+05:30",
+  "query": "reliance", "symbol": "RELIANCE.NS", "name": "Reliance Industries Ltd.", "industry": "Oil Gas & Consumable Fuels",
+  "isin": "INE002A01018", "alternatives": [{"symbol": "...", "name": "..."}],
+  "price": {"last": 1351.2, "prev_close": 1360.1, "change": -8.9, "change_pct": -0.65, "as_of": "...",
+            "high_52w": 1420.0, "low_52w": 1115.0, "from_52w_high_pct": -4.8, "provider": "moneycontrol"},
+  "market": { "...": "market.session_status()" },
+  "odds": {
+    "available": true, "method": "volatility-scaled pooled history (method V)", "atr_pct": 1.62,
+    "horizons": [{"key": "1d", "sessions": 1, "label": "1 day"}, {"key": "1w", "sessions": 5, "label": "1 week"},
+                 {"key": "2w", "sessions": 10, "label": "2 weeks"}, {"key": "1m", "sessions": 21, "label": "1 month"},
+                 {"key": "3m", "sessions": 63, "label": "3 months"}],
+    "touch_up":   {"1w": [{"pct": 1, "p": 0.71, "band": [0.69, 0.73]}, {"pct": 5, "p": 0.155, "band": [0.14, 0.17]}]},
+    "close_up":   {"1w": [{"pct": 5, "p": 0.06}]},
+    "touch_down": {"1w": [{"pct": 5, "p": 0.13}]},
+    "confidence_upside": {"1w": {"80": 0.8, "50": 2.0, "20": 4.4}},
+    "query": {"pct": 5, "horizon": "1w", "p_touch": 0.155, "p_close": 0.06,
+              "text": "About 16% chance of touching +5% (₹1,418.80) within 1 week; about 6% of closing the week at or above it."},
+    "base_rate": {"label": "a typical NIFTY 50 stock", "touch_5pct_1w": 0.162, "upside_80_1w": 0.7},
+    "calibration": {"brier_skill_pct": {"touch_3pct_1w": 6.2, "touch_5pct_1w": 7.9}, "years": "2014-2026",
+                    "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."},
+    "notes": ["..."]
+  },
+  "technical": {"available": true, "score": 62, "label": "Bullish", "trend": "up",
+                "signals": [{"name": "Trend", "value": "...", "ok": true}], "indicators": {"rsi14": 58.2, "adx14": 24.1, "ema20": 0, "ema50": 0, "ema200": 0, "atr14": 0},
+                "levels": {"support": [{"price": 1320.0, "basis": "..."}], "resistance": [{"price": 1420.0, "basis": "..."}]},
+                "setups": [{"id": "pullback_ema20", "label": "...", "entry": 0, "stop": 0, "ta_target": 0}], "summary": "..."},
+  "smc": {"available": true, "bias": {"combined": "bullish", "1d": "bullish", "60m": "neutral", "15m": "bearish"},
+          "timeframes": {"1d": {"structure": "...", "last_event": {"type": "CHoCH", "dir": "up", "time": "...", "level": 0},
+                                "zones": {"bullish_ob": [], "bearish_ob": [], "bullish_fvg": [], "bearish_fvg": []},
+                                "liquidity": {"buy_side": [], "sell_side": []}, "premium_discount": {"zone": "premium", "eq": 0, "range": [0, 0]},
+                                "recent_sweep": null}},
+          "drawables": {"1d": [], "60m": [], "15m": []}, "summary": "...",
+          "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance."},
+  "fundamentals": {"available": true, "score": 80, "coverage": {"points": 85, "of": 100}, "label": "Strong",
+                   "quarters": [{"period": "Q2 FY27", "revenue_cr": 0, "ebitda_cr": 0, "net_profit_cr": 0, "eps": 0, "rev_yoy_pct": 0, "profit_yoy_pct": 0}],
+                   "ttm": {"revenue_cr": 0, "net_profit_cr": 0, "eps": 0},
+                   "valuation": {"pe": 22.3, "pb": 1.9, "eps_ttm": 60.68, "bvps": 697.9, "roe_pct": 8.7, "de": 0.41,
+                                 "mcap_cr": 1828246, "div_yield_pct": 0.44, "sector_index": "NIFTY OIL & GAS", "sector_pe": 9.84},
+                   "shareholding": {"as_of": "2026-09-30", "promoter": 50.44, "fii": 16.67, "dii": 21.72, "mf": 10.31,
+                                    "retail": 7.24, "pledged_pct": 0.0, "history": [], "qoq": {"fii": 0.4, "dii": -0.2, "promoter": 0}},
+                   "reasons": ["..."], "warnings": ["..."], "links": [{"label": "Q2 FY27 results (XBRL)", "url": "..."}]},
+  "news": {"available": true, "score": 58, "label": "Mildly positive", "stories": 9,
+           "items": [{"title": "...", "source": "...", "url": "...", "published": "...", "sentiment": 0.6, "tags": ["order win"], "story": 3}],
+           "upcoming": [{"date": "...", "event": "Board meeting: results"}], "summary": "..."},
+  "big_money": {"available": true, "score": 64, "label": "Supportive",
+                "broker_calls": [{"broker": "JPMorgan", "rating": "Overweight", "stance": "buy", "target": 1675.0, "upside_pct": 24.0,
+                                  "date": "...", "title": "...", "url": "..."}],
+                "consensus": {"n": 10, "buy": 8, "hold": 1, "sell": 1, "median_target": 1690.0, "upside_pct": 25.1, "window_days": 30,
+                              "note": "From headlines in the last 30 days, not a full analyst consensus."},
+                "holdings_change": {"fii_qoq": 0.4, "dii_qoq": -0.2, "mf_qoq": 0.1, "promoter_qoq": 0.0, "pledged_pct": 0.0},
+                "deals": [{"date": "...", "kind": "bulk|block", "client": "...", "side": "buy|sell", "qty": 0, "price": 0}],
+                "deals_coverage": "latest session plus the app's own log since <date>",
+                "insider": [], "sast": [], "fii_dii_market": {"date": "...", "fii_net_cr": 5672.99, "dii_net_cr": -2760.12},
+                "reasons": ["..."]},
+  "verdict": {"label": "Bullish", "agreement": 68, "horizon": "1w",
+              "pillars": {"technical": {"score": 62, "weight": 0.55}, "news": {"score": 58, "weight": 0.20},
+                          "big_money": {"score": 64, "weight": 0.15}, "fundamentals": {"score": 80, "weight": 0.10}},
+              "text": "...", "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds."},
+  "warnings": ["..."], "data": {"providers": ["..."], "notes": ["..."], "timings_s": {"fundamentals": 19.2}},
+  "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are measured from past prices, not promises."
+}
+```
+
+Weights by horizon (method doc §5): 1d/1w technical .55, news .20, big money .15, fundamentals .10;
+1m .40/.15/.20/.25; 3m .25/.10/.25/.40. A missing pillar's weight is spread over the rest and said so.
+
+### 10.4 HTTP API additions (`app/server.py`)
+
+| method | path | body / query | answer |
+| --- | --- | --- | --- |
+| GET | `/api/search` | `q` (2+ chars), `limit` | `{"query", "results": [{"symbol","name","industry","match","score"}]}` |
+| POST | `/api/analyze` | JSON `{query or symbol, target_pct?, horizon?}` | local: `{"job_id"}`; hosted: the finished job (as `/api/pick`) |
+| GET | `/api/chart` | adds `interval=15m|60m` and `smc=1` | adds `"smc": {"drawables": [...], "summary": "..."}` |
+
+### 10.5 UI: second tab "Analyze a stock"
+
+A tab bar under the top strip: **Find a trade** | **Analyze a stock** (hash routes `#find`, `#analyze/RELIANCE.NS`).
+The analyze tab: a large search box with typeahead (`/api/search`, keyboard navigable), recent searches
+(localStorage, try/catch); then, top to bottom: header (name, symbol, sector, price, change, 52-week
+position); **verdict** card (label, agreement, the four pillar bars with weights, the honesty line);
+**odds** card (the question form "Will it go up by [5]% in [1 week]?" answered as "about N%" with the
+base rate, a heatmap grid of touch probabilities horizons x thresholds, the 80/50/20% upside line per
+horizon, close-at and downside rows behind a toggle, the method and calibration in one line); **chart**
+with candles, EMAs and SMC overlays (order blocks/FVGs as boxes, BOS/CHoCH lines, liquidity dashed
+lines, sweep markers; 1D/60m/15m toggle; overlay toggles); **technical + SMC** card; **fundamentals**
+card (score + coverage, quarterly table, valuation tiles with sector P/E, shareholding bars with QoQ
+arrows, pledge); **news** card (sentiment-tagged stories, upcoming events); **big money** card (broker
+calls table with targets/upside/links and the "headlines, not a full consensus" note, holdings change,
+deals, insider/SAST); warnings; disclaimer. Same design system, both themes, phone layout, empty /
+loading (staged, ~20-40 s cold because of NSE XBRL) / error / ambiguous-name states.
+
+### 10.6 Skill
+
+`/trader-analyze` (`.claude/skills/trader-analyze/`): Claude runs `python3 -m nsetrader analyze <name>
+[--pct 5 --horizon 1w] --json` and writes the analysis in plain words in the §10.3 order, quoting the
+odds exactly as "about N%" with the base rate, never inflating them with SMC/news/fundamentals.
+
+### 10.7 SMC on the first screen ("Find a trade")
+
+- Every Pick gains `"smc": {"bias": "bullish|bearish|neutral", "aligned": bool, "last_event": {...},
+  "nearest": {"bullish_ob": ..., "bullish_fvg": ..., "buy_side_liquidity": ..., "sell_side_liquidity": ...},
+  "zone": "discount|premium|equilibrium", "summary": "..."}` (daily for swing; 15m + daily for intraday).
+- New detectors in `setups.py` (same no-look-ahead tests, same simulation and eligibility gates):
+  `smc_choch_ob` (bullish CHoCH, then a pullback into a bullish OB in discount; buy-stop above the
+  retest bar; stop below the OB minus 0.25 x ATR), `smc_sweep_reversal` (sell-side liquidity sweep with
+  a close back inside and bullish displacement; stop below the sweep low), `smc_fvg_fill` (uptrend, a
+  bullish FVG is filled and price closes back above it; stop below the FVG). Their `ta_target` is the
+  nearest buy-side liquidity when it is closer than other resistance.
+- `pick(..., smc_filter=False)` / CLI `--smc-filter` / UI toggle "Require bullish SMC structure": when on,
+  a candidate whose SMC bias is not bullish is not eligible for best (reason says so); still listed.
+  Ranking weights do not change (SMC showed no edge); the UI says the filter is a preference, not an edge.
+- The result chart shows SMC overlays (toggle) via `/api/chart?smc=1`.

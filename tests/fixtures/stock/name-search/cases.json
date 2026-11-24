@@ -1,0 +1,21 @@
+{
+  "_note": "DERIVED test expectations (not a provider answer), built 2026-11-24 from nsetrader/data/equity_list.csv (2,643 rows: EQ 2,419, BE 184, BZ 40) and the Moneycontrol autosuggest answers in ../mc-autosuggest/. 'offline' = what a token-prefix match on the company name / exact symbol in equity_list.csv finds; 'mc_first' = Moneycontrol autosuggest's first stock row; 'expect' = the .NS symbol(s) the search should offer first; 'needs' = what produces 'expect' (offline list, alias table, or Moneycontrol).",
+  "cases": [
+    {"query": "reliance", "offline": ["RELIANCE (exact symbol)", "RCOM", "RELCHEMQ", "RELINFRA", "RHFL", "RIIL"], "mc_first": "RI = Reliance Industries (RELIANCE)", "expect": ["RELIANCE.NS"], "needs": "offline (exact symbol wins)"},
+    {"query": "tata motors", "offline": ["TMCV = Tata Motors Limited", "TMPV = Tata Motors Passenger Vehicles Limited"], "mc_first": "TML02 = Tata Motors (TMCV, ISIN INE1TAE01010, BSE 544569); third: TEL = Tata Motors Passenger Vehicles (TMPV, ISIN INE155A01022, the old TATAMOTORS ISIN)", "expect": ["TMCV.NS", "TMPV.NS"], "needs": "offline; show both and say that Tata Motors demerged (TMPV holds the old listing and ISIN)"},
+    {"query": "hdfc bank", "offline": ["HDFCBANK"], "mc_first": "HDF01 = HDFC Bank (HDFCBANK)", "expect": ["HDFCBANK.NS"], "needs": "offline"},
+    {"query": "m&m", "offline": ["M&M (exact symbol)", "41 names containing '&'"], "mc_first": "SMM01 = Shri M M Softek (BSE only); second: MM = Mahindra and Mahindra (M&M)", "expect": ["M&M.NS"], "needs": "offline (exact symbol wins); URL-encode & as %26 for Moneycontrol"},
+    {"query": "mahindra", "offline": ["KOTAKBANK", "M&M", "M&MFIN", "MAHEPC", "MAHLIFE", "MAHLOG", "..."], "mc_first": null, "expect": ["M&M.NS"], "needs": "ranking (name starts with the query, larger company first); KOTAKBANK matches because its name contains 'Mahindra'"},
+    {"query": "infosys", "offline": ["HCL-INSYS = HCL Infosystems", "INFY = Infosys Limited"], "mc_first": "IT = Infosys (INFY)", "expect": ["INFY.NS"], "needs": "ranking (whole-word name match before prefix match)"},
+    {"query": "tcs", "offline": ["TCS (exact symbol)"], "mc_first": "TCS = Tata Consultancy Services", "expect": ["TCS.NS"], "needs": "offline"},
+    {"query": "zomato", "offline": [], "mc_first": "Z01 = Eternal (ETERNAL, ISIN INE758T01015)", "expect": ["ETERNAL.NS"], "needs": "alias table or Moneycontrol (renamed company)"},
+    {"query": "hul", "offline": [], "mc_first": "HUL = Hindustan Udyog (BSE only); second: HL = Hindustan Unilever (HINDUNILVR)", "expect": ["HINDUNILVR.NS"], "needs": "alias table (Moneycontrol ranks a BSE-only name first)"},
+    {"query": "sbi", "offline": ["SBICARD", "SBIFUNDS", "SBILIFE", "(symbol prefix) SBIN"], "mc_first": "SBILIQETF (an ETF); SBIN not in the first 4", "expect": ["SBIN.NS"], "needs": "alias table"},
+    {"query": "lic", "offline": ["LICHSGFIN", "(symbol prefix) LICI"], "mc_first": "LIC08 = an LIC MF ETF; then LIC Housing Finance", "expect": ["LICI.NS"], "needs": "alias table"},
+    {"query": "l&t", "offline": ["LT = Larsen & Toubro", "LTF = L&T Finance", "LTTS = L&T Technology Services"], "mc_first": null, "expect": ["LT.NS"], "needs": "alias table (L&T -> LT) or ranking"},
+    {"query": "airtel", "offline": ["BHARTIARTL = Bharti Airtel Limited"], "mc_first": null, "expect": ["BHARTIARTL.NS"], "needs": "offline"},
+    {"query": "dixon", "offline": ["DIXON"], "mc_first": "DT07 = Dixon Technologies (DIXON)", "expect": ["DIXON.NS"], "needs": "offline"},
+    {"query": "sula vineyards", "offline": ["SULA"], "mc_first": "SV05 = Sula Vineyards (SULA)", "expect": ["SULA.NS"], "needs": "offline"}
+  ],
+  "isin_to_scid": {"INE002A01018": "RI", "INE101A01026": "MM", "INE142Q01026": "SV05", "INE467B01029": "TCS", "INE040A01034": "HDF01", "INE935N01020": "DT07"}
+}
