@@ -1,0 +1,426 @@
+{
+ "interval": "1d",
+ "drawables": {
+  "interval": "1d",
+  "as_of": "2026-11-23",
+  "zones": [
+   {
+    "kind": "breaker",
+    "dir": -1,
+    "scope": "swing",
+    "colour": "up",
+    "top": 1351.0,
+    "bottom": 1310.4,
+    "mid": 1330.7,
+    "from": "2026-08-26",
+    "created": "2026-09-15",
+    "to": null,
+    "status": "breaker"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 1284.1,
+    "bottom": 1263.6,
+    "mid": 1282.5,
+    "from": "2026-11-02",
+    "created": "2026-11-03",
+    "to": null,
+    "status": "partial"
+   },
+   {
+    "kind": "breaker",
+    "dir": -1,
+    "scope": "internal",
+    "colour": "up",
+    "top": 1261.5,
+    "bottom": 1233.5,
+    "mid": 1247.5,
+    "from": "2026-10-06",
+    "created": "2026-10-08",
+    "to": null,
+    "status": "breaker"
+   },
+   {
+    "kind": "ob",
+    "dir": 1,
+    "scope": "internal",
+    "colour": "up",
+    "top": 1256.2,
+    "bottom": 1231.0,
+    "mid": 1243.6,
+    "from": "2026-10-28",
+    "created": "2026-11-02",
+    "to": null,
+    "status": "fresh"
+   }
+  ],
+  "lines": [
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": 1,
+    "level": 1306.8,
+    "from": "2026-05-18",
+    "to": "2026-05-27"
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1270.3,
+    "from": "2026-05-29",
+    "to": "2026-06-08"
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1252.5,
+    "from": "2026-06-10",
+    "to": "2026-06-23"
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1259.0,
+    "from": "2026-07-10",
+    "to": "2026-07-21"
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1279.3,
+    "from": "2026-07-22",
+    "to": "2026-08-03"
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": 1,
+    "level": 1320.2,
+    "from": "2026-06-15",
+    "to": "2026-08-05"
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1304.5,
+    "from": "2026-07-30",
+    "to": "2026-08-05"
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": 1,
+    "level": 1335.0,
+    "from": "2026-08-06",
+    "to": "2026-08-26"
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1295.0,
+    "from": "2026-09-03",
+    "to": "2026-09-11"
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "swing",
+    "dir": -1,
+    "level": 1250.4,
+    "from": "2026-08-17",
+    "to": "2026-09-15"
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": -1,
+    "level": 1227.0,
+    "from": "2026-09-16",
+    "to": "2026-10-08"
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1214.8,
+    "from": "2026-10-01",
+    "to": "2026-10-08"
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1266.5,
+    "from": "2026-10-27",
+    "to": "2026-11-02"
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "swing",
+    "dir": 1,
+    "level": 1351.0,
+    "from": "2026-08-27",
+    "to": "2026-11-05"
+   }
+  ],
+  "liquidity": [
+   {
+    "side": "bsl",
+    "level": 1366.7,
+    "label": "BSL",
+    "from": "2026-11-12",
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 1370.0,
+    "label": "BSL",
+    "from": "2026-11-05",
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1181.9,
+    "label": "SSL",
+    "from": "2026-10-23",
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1158.0,
+    "label": "SSL",
+    "from": "2026-10-14",
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1106.4,
+    "label": "SSL",
+    "from": "2026-05-18",
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1245.8,
+    "label": "EQL",
+    "from": "2026-05-18",
+    "to": "2026-06-23",
+    "status": "taken"
+   },
+   {
+    "side": "bsl",
+    "level": 1328.0,
+    "label": "BSL",
+    "from": "2026-05-27",
+    "to": "2026-08-05",
+    "status": "taken"
+   },
+   {
+    "side": "bsl",
+    "level": 1320.2,
+    "label": "BSL",
+    "from": "2026-06-15",
+    "to": "2026-08-05",
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 1210.7,
+    "label": "EQL",
+    "from": "2026-07-01",
+    "to": "2026-10-08",
+    "status": "taken"
+   },
+   {
+    "side": "bsl",
+    "level": 1335.0,
+    "label": "BSL",
+    "from": "2026-08-06",
+    "to": "2026-08-26",
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 1250.4,
+    "label": "SSL",
+    "from": "2026-08-17",
+    "to": "2026-09-15",
+    "status": "taken"
+   },
+   {
+    "side": "bsl",
+    "level": 1351.0,
+    "label": "BSL",
+    "from": "2026-08-27",
+    "to": "2026-11-05",
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 1227.0,
+    "label": "SSL",
+    "from": "2026-09-16",
+    "to": "2026-10-01",
+    "status": "swept"
+   }
+  ],
+  "markers": [
+   {
+    "time": "2026-05-27",
+    "side": "bsl",
+    "major": false,
+    "level": 1314.0,
+    "text": "BSL swept"
+   },
+   {
+    "time": "2026-06-05",
+    "side": "ssl",
+    "major": false,
+    "level": 1270.3,
+    "text": "SSL swept"
+   },
+   {
+    "time": "2026-06-15",
+    "side": "bsl",
+    "major": false,
+    "level": 1318.5,
+    "text": "BSL swept"
+   },
+   {
+    "time": "2026-07-20",
+    "side": "bsl",
+    "major": false,
+    "level": 1259.0,
+    "text": "BSL swept"
+   },
+   {
+    "time": "2026-07-30",
+    "side": "bsl",
+    "major": false,
+    "level": 1279.3,
+    "text": "BSL swept"
+   },
+   {
+    "time": "2026-09-09",
+    "side": "ssl",
+    "major": false,
+    "level": 1295.0,
+    "text": "SSL swept"
+   },
+   {
+    "time": "2026-09-16",
+    "side": "ssl",
+    "major": false,
+    "level": 1228.1,
+    "text": "SSL swept"
+   },
+   {
+    "time": "2026-10-01",
+    "side": "ssl",
+    "major": true,
+    "level": 1227.0,
+    "text": "SSL swept"
+   },
+   {
+    "time": "2026-10-27",
+    "side": "bsl",
+    "major": false,
+    "level": 1260.9,
+    "text": "BSL swept"
+   }
+  ],
+  "pivots": [
+   {
+    "time": "2026-05-27",
+    "price": 1328.0,
+    "label": "HH",
+    "kind": "high",
+    "confirmed": "2026-06-11"
+   },
+   {
+    "time": "2026-06-15",
+    "price": 1320.2,
+    "label": "LH",
+    "kind": "high",
+    "confirmed": "2026-06-30"
+   },
+   {
+    "time": "2026-07-01",
+    "price": 1210.7,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": "2026-07-15"
+   },
+   {
+    "time": "2026-08-06",
+    "price": 1335.0,
+    "label": "HH",
+    "kind": "high",
+    "confirmed": "2026-08-20"
+   },
+   {
+    "time": "2026-08-17",
+    "price": 1250.4,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": "2026-08-31"
+   },
+   {
+    "time": "2026-08-27",
+    "price": 1351.0,
+    "label": "HH",
+    "kind": "high",
+    "confirmed": "2026-09-10"
+   },
+   {
+    "time": "2026-09-16",
+    "price": 1227.0,
+    "label": "LL",
+    "kind": "low",
+    "confirmed": "2026-09-30"
+   },
+   {
+    "time": "2026-10-14",
+    "price": 1158.0,
+    "label": "LL",
+    "kind": "low",
+    "confirmed": "2026-10-29"
+   },
+   {
+    "time": "2026-11-05",
+    "price": 1370.0,
+    "label": "HH",
+    "kind": "high",
+    "confirmed": "2026-11-20"
+   }
+  ],
+  "range": {
+   "dir": 1,
+   "low": 1158.0,
+   "high": 1370.0,
+   "equilibrium": 1264.0,
+   "ote": [
+    1202.52,
+    1238.56
+   ],
+   "from": "2026-10-14"
+  }
+ },
+ "summary": "Daily structure bullish since Thu 5 Nov (CHoCH above ₹1,351.00). ₹1,311.90 is in the premium half of the ₹1,158.00 - ₹1,370.00 range. Nearest bullish order block ₹1,231.00 - ₹1,256.20 (1.77 ATR below). Liquidity below: ₹1,181.90. Above: ₹1,366.70.",
+ "bias": "bullish",
+ "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+ "symbol": "JSWSTEEL.NS"
+}

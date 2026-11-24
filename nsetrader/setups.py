@@ -71,12 +71,34 @@ Score (0-100) = points / available points x 100 from:
   part (ATR %). `signals` lists each part and each rule check as {"name", "value", "ok"}; `reasons`
   are plain sentences with the prices and dates to check on the chart.
 
+Smart Money Concepts setups (DESIGN §10.7). Swing, on daily bars: smc_choch_ob (a bullish CHoCH, then the first
+pullback into its order block in the discount half of a bullish dealing range; buy-stop above the retest bar; stop
+below the block minus 0.25 x ATR), smc_sweep_reversal (a sell-side liquidity sweep closing back inside, then the
+first bullish displacement bar; stop below the sweep low) and smc_fvg_fill (bullish swing structure, a bullish FVG
+traded into and closed back above; stop below the gap). Intraday, the same three rules on 15-minute bars built from
+the 5-minute series (smc_choch_ob_15m, smc_sweep_reversal_15m, smc_fvg_fill_15m): a 15-minute bar is read only on
+the 5-minute bar that completes it (the bucket's last slot, inside 09:30-14:30), with the intraday entry, 0.3%-2%
+stop and target rules. Their facts come from nsetrader.smc.Timeline (the causal engine of
+docs/research/smc-spec.md; daily or 15m parameters) captured bar by bar, so they obey the same no-look-ahead rule;
+ta_target also considers the nearest buy-side liquidity (an untouched pivot high). Each one's reasons end with
+smc.EVIDENCE_NOTE: on NSE history SMC did not improve the odds, and they get no bonus anywhere.
+Measured on the fixtures through simulate.analogs (in-sample, 2024-11 .. 2026-11), against the same stock entered
+at every close with the same stop % and target (difference in points, 95% week-block interval):
+  swing, 50 NIFTY 50 stocks, +3% within 5 sessions: smc_choch_ob 51 signals / 22 trades, 45% target first, +11
+  [-12, +34]; smc_sweep_reversal 180 / 127, 47%, +13 [-2, +26]; smc_fvg_fill 726 / 608, 29%, -3 [-8, +3] (the 7
+  classic setups pooled 30%).
+  intraday, 15 names x 246 sessions, +0.8% before the flat-by: smc_choch_ob_15m 90 / 45, 16%, -3 [-11, +5];
+  smc_sweep_reversal_15m 252 / 190, 24%, +4 [-1, +12]; smc_fvg_fill_15m 1173 / 1168, 18%, +1 [-2, +4]; average
+  R before charges negative for all three.
+None of the six intervals excludes zero.
+
 `Setup.meta` (an addition to the §4.6 contract) carries the numbers behind the decision: "date"
 (bar date), "time" (intraday bar end), "trigger", "trigger_fired", "entry_mode" ("market" |
 "extended" | "pending"), "atr", "atr_pct", "structure", "stop_clamp" (None | "min" | "max"),
 "risk_pct", "nearest_resistance", "room_r", "rs_3m", "rvol", "measured_move", "instruction",
 "score_parts" {name: [points, max]}, and for next-session plans "provisional": True and
-"session_date".
+"session_date"; the SMC setups add "smc" (the pattern's levels and dates, e.g. "ob_top", "swept_level",
+"fvg_top", "bsl_target").
 """
 
 import bisect
@@ -88,8 +110,9 @@ from dataclasses import asdict, dataclass, field
 
 from nsetrader import indicators as ind
 from nsetrader import market
+from nsetrader import smc as _smc
 
-__all__ = ["Setup", "detect_swing_at", "detect_intraday_at", "detect_next_session",
+__all__ =["Setup", "detect_swing_at", "detect_intraday_at", "detect_next_session",
            "detect_next_session_at", "history", "SWING_DETECTORS", "INTRADAY_DETECTORS",
            "NEXT_SESSION_DETECTORS", "SETUP_LABELS", "clear_cache"]
 
@@ -140,6 +163,12 @@ SETUP_LABELS = {
     "vwap_reclaim": "VWAP pullback and reclaim in an uptrend",
     "pdh_breakout": "Previous-day-high breakout",
     "gap_and_go": "Gap and go (gap up holding the opening range)",
+    "smc_choch_ob": "SMC: bullish CHoCH, then a retest of its order block in discount",
+    "smc_sweep_reversal": "SMC: sell-side liquidity sweep with bullish displacement",
+    "smc_fvg_fill": "SMC: bullish fair value gap filled in an uptrend, close back above it",
+    "smc_choch_ob_15m": "SMC 15-minute: bullish CHoCH, then a retest of its order block in discount",
+    "smc_sweep_reversal_15m": "SMC 15-minute: sell-side liquidity sweep with bullish displacement",
+    "smc_fvg_fill_15m": "SMC 15-minute: bullish fair value gap filled in an uptrend, close back above it",
     "next_strong_close": "Next session: strong close near the high on volume",
     "next_nr7_inside": "Next session: NR7 / inside day under resistance",
     "next_trend": "Next session: clean uptrend with enough range",
@@ -351,6 +380,15 @@ class _Daily:
     def vol_avg_prior(self, i):
         """Mean volume of the 20 bars before i."""
         return self.vavg20[i - 1] if i >= 1 else None
+
+    def smc(self):
+        """The SMC timeline of this series (nsetrader.smc.Timeline, daily parameters), built on first use and
+        shared through the cache by every index variant of the same Series."""
+        tl = getattr(self, "_smc_tl", None)
+        if tl is None:
+            s = self.s
+            tl = self._smc_tl = _cached("smc", (s,), lambda: _smc.Timeline(s, "1d"))
+        return tl
 
     def recent_swing_low(self, i, below, lookback=30, fallback_bars=10):
         """(price, bar) of the most recent swing low (3 bars each side) CONFIRMED by bar i, pivot
@@ -1092,6 +1130,292 @@ def _momentum_turn(ctx, i):
                         rule_signals=rules, head_reasons=head)
 
 
+# ------------------------------------------------------------------ Smart Money Concepts (swing and 15-minute)
+# The SMC facts come from nsetrader.smc.Timeline (the causal engine of docs/research/smc-spec.md), captured at
+# the close of every bar, so these detectors read bars <= i only like every other one. The pattern rules
+# (_smc_pat_*) are shared: the swing setups run them on daily bars (daily parameters: internal pivots 3, swing
+# 10), the intraday ones on 15-minute bars built from the 5-minute series (15m parameters 3 / 10), evaluated on
+# the 5-minute bar that completes a 15-minute bar. They are ordinary setups for the picker: the same simulation,
+# analogs and eligibility gates, no bonus of any kind. On NSE history no SMC element improved the odds beyond
+# chance (smc-spec §10); every SMC setup says so in its reasons.
+
+SMC_RECENT = 3              # a sweep / an FVG touch this many bars back (bar i included) can still trigger
+
+
+def _smc_pat_choch_ob(B, tl, i):
+    """Facts of a CHoCH -> order-block retest at bar i of bars B (o/h/l/c/atr lists) and its Timeline, or None."""
+    if i < tl.start + 1:
+        return None
+    rng = tl.range_at[i]
+    if rng is None or rng[0] <= 0 or rng[3] is None or not (0.0 <= rng[3] < 0.5):
+        return None
+    hits = []
+    for ev in tl.events_at[i]:
+        if ev["type"] != "ob_touch" or ev["dir"] <= 0 or not ev.get("held"):
+            continue
+        z = ev["zone"]
+        chochs = [b for b in z["breaks"] if b["kind"] == "CHoCH" and b["i"] < i]
+        if not chochs:
+            continue
+        b = chochs[-1]
+        trend = tl.bias[i] if b["scope"] == "swing" else tl.itrend[i]
+        if trend <= 0:
+            continue
+        hits.append((z, b))
+    if not hits:
+        return None
+    z, b = max(hits, key=lambda x: (x[0]["top"], x[0]["ci"]))
+    struct = min(z["bottom"], B.l[i])
+    return {"z": z, "b": b, "rng": rng, "struct": struct, "struct_is_bottom": struct == z["bottom"]}
+
+
+def _smc_displacement(B, b, after):
+    """'range' | 'fvg' | None: bar b is a bullish displacement bar (a candle closing up with a range of at least
+    1.5 x the previous bar's ATR, or the third bar of a bullish FVG of at least 0.10 x ATR whose middle candle is
+    at or after bar `after`)."""
+    a_prev = B.atr[b - 1] if b >= 1 else None
+    if a_prev and B.c[b] > B.o[b] and B.h[b] - B.l[b] >= 1.5 * a_prev:
+        return "range"
+    a = B.atr[b]
+    if b >= 2 and b - 1 >= after and a and B.l[b] > B.h[b - 2] and B.c[b - 1] > B.h[b - 2] \
+            and B.l[b] - B.h[b - 2] >= 0.10 * a:
+        return "fvg"
+    return None
+
+
+def _smc_pat_sweep(B, tl, i):
+    """Facts of a sell-side sweep -> first bullish displacement at bar i, or None."""
+    if i < tl.start + 1:
+        return None
+    k, sw = None, None
+    for kk in range(i, max(tl.start, i - SMC_RECENT + 1) - 1, -1):
+        s_ = [ev for ev in tl.events_at[kk] if ev["type"] == "sweep" and ev["side"] == "ssl"]
+        if s_:
+            k, sw = kk, s_[0]
+            break
+    if sw is None:
+        return None
+    level = sw["level"]
+    if any(B.c[b] < level for b in range(k, i + 1)):
+        return None
+    disp = _smc_displacement(B, i, k)
+    if disp is None:
+        return None
+    if any(_smc_displacement(B, b, k) for b in range(k, i)):
+        return None                              # one sweep, one signal: the first displacement bar only
+    return {"k": k, "sw": sw, "level": level, "disp": disp, "lo_j": _argmin(B.l, k, i + 1)}
+
+
+def _smc_pat_fvg_fill(B, tl, i):
+    """Facts of an FVG filled and closed back above at bar i in bullish swing structure, or None."""
+    if i < tl.start + 1 or tl.bias[i] <= 0:
+        return None
+    c = B.c[i]
+    best = None
+    for k in range(i, max(tl.start, i - SMC_RECENT + 1) - 1, -1):
+        for f in tl.bull_fvg_at[k]:
+            if f.touch_i != k or f.status not in ("partial", "filled"):
+                continue
+            top, bottom = f.top, f.bottom
+            if c <= top:
+                continue
+            if any(B.c[b] > top for b in range(k, i)):
+                continue                         # not the first close back above since the touch
+            if any(B.c[b] < bottom for b in range(k, i + 1)):
+                continue                         # closed through: an inverse gap, not a fill
+            if best is None or top > best[0].top:
+                best = (f, k)
+    if best is None:
+        return None
+    f, k = best
+    lo_j = _argmin(B.l, k, i + 1)
+    top, bottom = f.top, f.bottom
+    lb = None
+    for kk in range(i, tl.start - 1, -1):
+        bs = [ev for ev in tl.events_at[kk] if ev["type"] == "break" and ev["scope"] == "swing"]
+        if bs:
+            lb = (kk, bs[-1])
+            break
+    return {"f": f, "k": k, "lo_j": lo_j, "struct": min(bottom, B.l[lo_j]),
+            "fill": min(1.0, (top - B.l[lo_j]) / (top - bottom)) if top > bottom else 1.0, "last_break": lb}
+
+
+def _smc_finish(st, meta):
+    if st is not None:
+        st.meta["smc"] = meta
+        st.reasons.append(_smc.EVIDENCE_NOTE)
+    return st
+
+
+def _smc_range_txt(rng):
+    d, lo, hi, pos, zone = rng
+    return "%s dealing range %s - %s, close at %d%% (%s)" % ("bullish" if d > 0 else "bearish", _inr(lo), _inr(hi),
+                                                              round((pos or 0) * 100), zone)
+
+
+def _smc_pool_word(kind, side="ssl"):
+    if side == "ssl":
+        return {"equal": "equal lows", "swing": "a swing low"}.get(kind, "a pivot low")
+    return {"equal": "equal highs", "swing": "the swing high"}.get(kind, "the pivot high")
+
+
+def _smc_bsl_candidate(tl, i, entry, min_gap, when):
+    """The nearest active buy-side pool (a pivot high not yet traded through) at least `min_gap` above the entry
+    as a target candidate (price, basis, is_resistance=True), or None. `when(j)` names the pivot's bar."""
+    for level, kind, count, j in tl.bsl_at[i]:
+        if level >= entry + min_gap:
+            what = ("equal highs, %d pivots, the last" % count) if kind == "equal" else _smc_pool_word(kind, "bsl")
+            return level, "buy-side liquidity %s (%s of %s)" % (_inr(level), what, when(j)), True
+    return None
+
+
+# ---- swing (daily bars)
+
+def _smc_choch_ob(ctx, i):
+    """SMC: bullish CHoCH, then the first pullback into its order block, in discount.
+
+    Rule (engine nsetrader.smc, daily parameters; docs/research/smc-spec.md §3-§7): a bullish change of
+    character (a CLOSE above the last lower pivot high while that structure was bearish; swing or internal
+    structure) left a bullish order block (the last down candle at the origin of the impulse, zone from the
+    leg's low to that candle's high, with displacement after it); bar i is the FIRST bar to trade back into the
+    block (low <= its top) and closes at or above its bottom (the block held); the structure that made the
+    CHoCH is still bullish; and at the close of bar i the swing dealing range is bullish with the close in its
+    discount half (position 0 to 0.5).
+    Trigger: the retest bar's high (buy-stop one tick above it). Stop: the order block's bottom (or the retest
+    bar's low when its wick went lower) minus 0.25 x ATR, clamped like every swing stop. Chart target: the
+    nearest buy-side liquidity (an untouched pivot high) when it is closer than other resistance.
+    Descriptive only: on NSE history this pattern did not improve the odds (smc-spec §10.3)."""
+    if not _ready(ctx, i, 30):
+        return None
+    tl = ctx.smc()
+    p = _smc_pat_choch_ob(ctx, tl, i)
+    if p is None:
+        return None
+    z, b, rng = p["z"], p["b"], p["rng"]
+    D = lambda k: _day(ctx.dates[k], ctx.dates[i])   # noqa: E731
+    e = _entry_pending(ctx.h[i], "the retest bar's high")
+    sdesc = "the order block's bottom" if p["struct_is_bottom"] else "the retest bar's low below the order block"
+    tgt = _smc_bsl_candidate(tl, i, e["entry"], TARGET_MIN_ATR * ctx.atr[i], D)
+    rv = _rvol(ctx, i)
+    rules = [_sig("SMC structure", "%s CHoCH up on %s: close above the pivot high %s of %s" % (
+                 b["scope"], D(b["i"]), _inr(b["level"]), D(b["pivot_j"])), True),
+             _sig("Order block", "%s - %s (candle of %s, %s displacement)" % (
+                 _inr(z["bottom"]), _inr(z["top"]), D(z["k"]), z["displacement"]), True),
+             _sig("Retest", "first touch on %s, low %s, close %s held above the bottom" % (
+                 _day(ctx.dates[i]), _inr(ctx.l[i]), _inr(ctx.c[i])), True),
+             _sig("Dealing range", _smc_range_txt(rng), True)]
+    head = ["Bullish change of character on %s: the close broke above the %s pivot high %s (%s structure)"
+            % (D(b["i"]), D(b["pivot_j"]), _inr(b["level"]), b["scope"]),
+            "Bar of %s pulled back into the bullish order block %s - %s for the first time and held, in the discount "
+            "half of the dealing range" % (_day(ctx.dates[i]), _inr(z["bottom"]), _inr(z["top"]))]
+    st = _build_swing(ctx, i, "smc_choch_ob", e, p["struct"], sdesc, vol_mode="contraction", vol_ratio=rv,
+                      vol_ok_at=1.0, vol_text=("%.1fx the 20-day average on the retest (lighter is better)" % rv)
+                      if rv else None, extra_targets=[tgt] if tgt else [], rule_signals=rules, head_reasons=head)
+    return _smc_finish(st, {"pattern": "choch_ob", "timeframe": "1d", "choch_date": ctx.dates[b["i"]].isoformat(),
+                            "choch_level": _r4(b["level"]), "choch_scope": b["scope"], "ob_top": _r4(z["top"]),
+                            "ob_bottom": _r4(z["bottom"]), "ob_candle": ctx.dates[z["k"]].isoformat(),
+                            "displacement": z["displacement"], "range_position": _r4(rng[3]),
+                            "bsl_target": _r4(tgt[0]) if tgt else None})
+
+
+def _smc_sweep_reversal(ctx, i):
+    """SMC: sell-side liquidity sweep with a close back inside, then bullish displacement.
+
+    Rule (engine nsetrader.smc, daily parameters): on a bar k within the last 3 bars (k = i-2 .. i) the low
+    traded below a sell-side liquidity pool (an untouched internal pivot low, or equal lows) and the bar CLOSED
+    back at or above it (a sweep, not a break); no close since then is below the swept level; and bar i is the
+    FIRST bullish displacement bar since the sweep: a candle closing up with a range of at least 1.5 x ATR, or
+    the third bar of a bullish fair value gap of at least 0.10 x ATR that formed after the sweep. The sweep bar
+    itself can be the displacement bar.
+    Trigger: the displacement bar's high (buy-stop one tick above it). Stop: the sweep low (the lowest low since
+    the sweep) minus 0.25 x ATR, clamped like every swing stop. Chart target: the nearest buy-side liquidity
+    when it is closer than other resistance. Descriptive only: on NSE daily bars sell-side sweeps did not lift
+    the odds, and on 15m they were followed by slightly MORE downside (smc-spec §10.3)."""
+    if not _ready(ctx, i, 30):
+        return None
+    tl = ctx.smc()
+    p = _smc_pat_sweep(ctx, tl, i)
+    if p is None:
+        return None
+    k, sw, level, disp, lo_j = p["k"], p["sw"], p["level"], p["disp"], p["lo_j"]
+    D = lambda j: _day(ctx.dates[j], ctx.dates[i])   # noqa: E731
+    e = _entry_pending(ctx.h[i], "the displacement bar's high")
+    tgt = _smc_bsl_candidate(tl, i, e["entry"], TARGET_MIN_ATR * ctx.atr[i], D)
+    rv = _rvol(ctx, i)
+    what = _smc_pool_word(sw.get("kind"))
+    rules = [_sig("Sweep", "low %s on %s traded below %s %s and closed back at %s" % (
+                 _inr(ctx.l[k]), D(k), what, _inr(level), _inr(ctx.c[k])), True),
+             _sig("Displacement", ("bullish candle of %.1f ATR on %s" % ((ctx.h[i] - ctx.l[i]) / ctx.atr[i - 1],
+                                                                         _day(ctx.dates[i])))
+                  if disp == "range" else "bullish fair value gap %s - %s completed on %s" % (
+                      _inr(ctx.h[i - 2]), _inr(ctx.l[i]), _day(ctx.dates[i])), True)]
+    if sw.get("major"):
+        rules.append(_sig("Pool", "a major pool (equal lows or a swing low)", True))
+    head = ["Sell-side liquidity sweep on %s: the low %s ran the stops under %s %s and the close came back above it"
+            % (D(k), _inr(ctx.l[k]), what, _inr(level)),
+            "Bar of %s is the bullish displacement after the sweep (close %s)" % (_day(ctx.dates[i]), _inr(ctx.c[i]))]
+    st = _build_swing(ctx, i, "smc_sweep_reversal", e, ctx.l[lo_j], "the sweep low of %s" % D(lo_j),
+                      vol_mode="expansion", vol_ratio=rv, vol_ok_at=1.2,
+                      vol_text=("%.1fx the 20-day average on the displacement bar" % rv) if rv else None,
+                      extra_targets=[tgt] if tgt else [], rule_signals=rules, head_reasons=head)
+    return _smc_finish(st, {"pattern": "sweep_reversal", "timeframe": "1d", "sweep_date": ctx.dates[k].isoformat(),
+                            "swept_level": _r4(level), "pool": sw.get("kind"), "major": bool(sw.get("major")),
+                            "sweep_low": _r4(ctx.l[lo_j]), "displacement": disp,
+                            "bsl_target": _r4(tgt[0]) if tgt else None})
+
+
+def _smc_fvg_fill(ctx, i):
+    """SMC: in an uptrend, a bullish fair value gap is filled and price closes back above it.
+
+    Rule (engine nsetrader.smc, daily parameters): the swing structure is bullish at the close of bar i (the
+    last close-based swing break was up); a live bullish fair value gap (bar 3's low above bar 1's high, the
+    middle candle closing above it, at least 0.10 x ATR) was traded into for the first time on a bar k within
+    the last 3 bars (k = i-2 .. i: low <= the gap's top) without any close below the gap's bottom since; and
+    bar i is the first close back ABOVE the gap's top since k (the touch bar itself counts).
+    Trigger: the gap's top (fired on bar i): market within 1% of it, else a buy-stop one tick above bar i's
+    high, dropped beyond 1 x ATR. Stop: below the gap: the lower of its bottom and the lowest low of the fill,
+    minus 0.25 x ATR, clamped like every swing stop. Chart target: the nearest buy-side liquidity when it is
+    closer than other resistance. Descriptive only: about 95% of daily gaps get visited, so "gaps get filled"
+    predicts nothing; first touches of bullish FVGs held no better than any level (smc-spec §5, §10.4)."""
+    if not _ready(ctx, i, 30):
+        return None
+    tl = ctx.smc()
+    p = _smc_pat_fvg_fill(ctx, tl, i)
+    if p is None:
+        return None
+    f, k, lo_j, fill, lb = p["f"], p["k"], p["lo_j"], p["fill"], p["last_break"]
+    top, bottom = f.top, f.bottom
+    c = ctx.c[i]
+    D = lambda j: _day(ctx.dates[j], ctx.dates[i])   # noqa: E731
+    atr = ctx.atr[i]
+    e = _entry_fired(ctx, i, top, SWING_MARKET_WITHIN_PCT, SWING_MAX_CHASE_ATR * atr, "the top of the bullish FVG")
+    if e is None:
+        return None
+    e["level_desc"] = "the top of the bullish FVG"
+    struct = p["struct"]
+    sdesc = "the gap's bottom" if struct == bottom else "the fill's low of %s" % D(lo_j)
+    tgt = _smc_bsl_candidate(tl, i, e["entry"], TARGET_MIN_ATR * atr, D)
+    rv = _rvol(ctx, i)
+    sval = "bullish swing structure"
+    if lb is not None:
+        sval += " since the %s up on %s above %s" % (lb[1]["kind"], D(lb[0]), _inr(lb[1]["level"]))
+    span = "on %s" % D(k) if lo_j == k else "from %s (low %s on %s)" % (D(k), _inr(ctx.l[lo_j]), D(lo_j))
+    rules = [_sig("SMC structure", sval, True),
+             _sig("Fair value gap", "%s - %s (from %s)" % (_inr(bottom), _inr(top), D(f.k)), True),
+             _sig("Fill", "traded into the gap %s, %d%% filled; close %s back above its top" % (
+                 span, round(fill * 100), _inr(c)), True)]
+    head = ["Bullish swing structure; the bullish fair value gap %s - %s left on %s was traded into %s (%d%% filled)"
+            % (_inr(bottom), _inr(top), D(f.k), span, round(fill * 100)),
+            "Bar of %s closed at %s, back above the gap's top" % (_day(ctx.dates[i]), _inr(c))]
+    st = _build_swing(ctx, i, "smc_fvg_fill", e, struct, sdesc, vol_mode="contraction", vol_ratio=rv, vol_ok_at=1.0,
+                      vol_text=("%.1fx the 20-day average on the close back above (lighter is better)" % rv)
+                      if rv else None,
+                      extra_targets=[tgt] if tgt else [], rule_signals=rules, head_reasons=head)
+    return _smc_finish(st, {"pattern": "fvg_fill", "timeframe": "1d", "fvg_top": _r4(top), "fvg_bottom": _r4(bottom),
+                            "fvg_from": ctx.dates[f.k].isoformat(), "touch_date": ctx.dates[k].isoformat(),
+                            "fill": round(fill, 3), "bsl_target": _r4(tgt[0]) if tgt else None})
+
+
 # ------------------------------------------------------------------ next session (pre-market)
 
 NEXT_STOP_RULE = ("the entry becomes the higher of the plan's entry and one tick above the 09:15-09:30 high, and the "
@@ -1319,6 +1643,14 @@ class _Intra:
 
     def bar_end(self, i):
         return self.tod[i] + self.iv
+
+    def smc15(self):
+        """15-minute bars, ATR and SMC Timeline of this series (_Smc15), built on first use and cached."""
+        sm = getattr(self, "_smc15", None)
+        if sm is None:
+            s = self.s
+            sm = self._smc15 = _cached("smc15", (s,), lambda: _Smc15(s))
+        return sm
 
     def in_window(self, i):
         return self.tod[i] >= _ORB_END_S and self.tod[i] + self.iv < _ENTRY_END_S
@@ -1662,15 +1994,206 @@ def _gap_and_go(ctx, i):
     return st
 
 
+# ------------------------------------------------------------------ intraday detectors: SMC on 15-minute bars
+
+class _Smc15:
+    """15-minute bars built from an intraday series (nsetrader.data.resample, buckets from 09:15), their ATR and
+    SMC Timeline (15m parameters), and for every bar i of the source series done[i], the index of the last
+    15-minute bar that has ENDED by the end of bar i (-1 before the first). A 15-minute bar is used only from the
+    source bar whose end reaches the bucket's end, so series.upto(i) gives the same facts (every member of such a
+    bucket starts at or before bar i)."""
+
+    def __init__(self, s):
+        from nsetrader import data as _data
+        m = _data.resample(s, "15m") if len(s) else s
+        self.m = m
+        self.o, self.h, self.l, self.c, self.t = m.o, m.h, m.l, m.c, m.t
+        self.atr = ind.atr(m.h, m.l, m.c, ATR_N)
+        self.tl = _smc.Timeline(m, "15m")
+        n = len(s)
+        self.done = [-1] * n
+        p = 0
+        step = s.interval_seconds
+        for i in range(n):
+            end = s.t[i] + step
+            while p < len(m.t) and m.t[p] + 900 <= end:
+                p += 1
+            self.done[i] = p - 1
+
+    def when(self, k, ref=None):
+        """'10:30' for a 15-minute bar of the session `ref` (an IST date), else 'Fri 20 Nov 14:45'."""
+        d = market.to_ist(self.t[k])
+        if ref is not None and d.date() == ref:
+            return d.strftime("%H:%M")
+        return "%s %s" % (_day(d.date(), ref), d.strftime("%H:%M"))
+
+
+def _smc15_at(ctx, i):
+    """(15-minute context, k) when 5-minute bar i (inside the entry window, with daily context) is the last bar of
+    15-minute bar k, the one whose close completes it (so its close is k's close); (None, None) otherwise."""
+    if not _intra_ready(ctx, i):
+        return None, None
+    sm = ctx.smc15()
+    k = sm.done[i]
+    if k < 30 or (i > 0 and sm.done[i - 1] == k) or not sm.atr[k]:
+        return None, None
+    if not sm.t[k] <= ctx.t[i] < sm.t[k] + 900:
+        return None, None                        # bar i must be the bucket's own last 5-minute bar
+    return sm, k
+
+
+def _smc_intra_build(ctx, i, sm, k, sid, e, struct, sdesc, rules, head, meta, vol_ok_at=1.0):
+    d, j = ctx.d, ctx.dj[i]
+    atr_d = d.atr[j]
+    ref = market.to_ist(ctx.t[i]).date()
+    min_gap = max(e["entry"] * INTRA_TARGET_MIN_PCT / 100.0, 0.15 * atr_d)
+    tgt = _smc_bsl_candidate(sm.tl, k, e["entry"], min_gap, lambda jj: sm.when(jj, ref))
+    rv = ctx.srvol[i]
+    st = _build_intra(ctx, i, sid, e, [(struct, sdesc)], vol_ratio=rv,
+                      vol_text=("%.1fx the usual volume for this time of day" % rv) if rv else None,
+                      vol_ok_at=vol_ok_at, extra_targets=[tgt] if tgt else [], rules=rules, head=head)
+    meta = dict(meta, timeframe="15m", bar_15m=market.to_ist(sm.t[k]).strftime("%Y-%m-%d %H:%M"),
+                atr_15m=_r4(sm.atr[k]), bsl_target=_r4(tgt[0]) if tgt else None)
+    return _smc_finish(st, meta)
+
+
+def _smc_choch_ob_15m(ctx, i):
+    """SMC on 15-minute bars: bullish CHoCH, then the first pullback into its order block, in discount.
+
+    The 15-minute bars are built from the 5-minute series (buckets from 09:15) and a 15-minute bar is read only
+    from the 5-minute bar that completes it, inside the entry window (signal bars 09:30-14:30). Rule: the same as
+    smc_choch_ob, on 15-minute bars with the 15m engine parameters (internal pivots 3, swing pivots 10, OB and FVG
+    candles inside one session): a bullish CHoCH left a bullish order block with displacement; the 15-minute bar
+    is the first to trade into it and closes at or above its bottom; the CHoCH's structure is still bullish; the
+    15-minute dealing range is bullish with the close in its discount half.
+    Trigger: the 15-minute retest bar's high (buy-stop one tick above it). Stop: one tick below the order
+    block's bottom (or the retest low) minus 0.25 x the 15-minute ATR, kept 0.3%-2% below the entry like every
+    intraday stop. Chart target: the nearest 15-minute buy-side liquidity when closer than other resistance
+    (within 2 x daily ATR). Descriptive only: on 15m bars bullish OB first touches held no better than any level
+    (smc-spec §10.4)."""
+    sm, k = _smc15_at(ctx, i)
+    if sm is None:
+        return None
+    p = _smc_pat_choch_ob(sm, sm.tl, k)
+    if p is None:
+        return None
+    z, b, rng = p["z"], p["b"], p["rng"]
+    ref = market.to_ist(ctx.t[i]).date()
+    W = lambda jj: sm.when(jj, ref)   # noqa: E731
+    e = _entry_pending(sm.h[k], "the 15-minute retest bar's high")
+    struct = p["struct"] - 0.25 * sm.atr[k]
+    sdesc = ("the order block's bottom less 0.25 x the 15-minute ATR" if p["struct_is_bottom"] else
+             "the retest low less 0.25 x the 15-minute ATR")
+    rules = [_sig("SMC structure", "15-minute %s CHoCH up at %s: close above the pivot high %s of %s" % (
+                 b["scope"], W(b["i"]), _inr(b["level"]), W(b["pivot_j"])), True),
+             _sig("Order block", "%s - %s (15-minute candle of %s, %s displacement)" % (
+                 _inr(z["bottom"]), _inr(z["top"]), W(z["k"]), z["displacement"]), True),
+             _sig("Retest", "first touch by the %s bar, low %s, close %s held above the bottom" % (
+                 W(k), _inr(sm.l[k]), _inr(sm.c[k])), True),
+             _sig("Dealing range", "15-minute " + _smc_range_txt(rng), True)]
+    head = ["15-minute bullish change of character at %s: the close broke above the pivot high %s of %s (%s structure)"
+            % (W(b["i"]), _inr(b["level"]), W(b["pivot_j"]), b["scope"]),
+            "The %s 15-minute bar pulled back into the bullish order block %s - %s for the first time and held, in "
+            "the discount half of the 15-minute dealing range" % (W(k), _inr(z["bottom"]), _inr(z["top"]))]
+    meta = {"pattern": "choch_ob", "choch_time": market.to_ist(sm.t[b["i"]]).strftime("%Y-%m-%d %H:%M"),
+            "choch_level": _r4(b["level"]), "choch_scope": b["scope"], "ob_top": _r4(z["top"]),
+            "ob_bottom": _r4(z["bottom"]), "displacement": z["displacement"], "range_position": _r4(rng[3])}
+    return _smc_intra_build(ctx, i, sm, k, "smc_choch_ob_15m", e, struct, sdesc, rules, head, meta)
+
+
+def _smc_sweep_reversal_15m(ctx, i):
+    """SMC on 15-minute bars: sell-side liquidity sweep with a close back inside, then bullish displacement.
+
+    15-minute bars as for smc_choch_ob_15m (read from the 5-minute bar that completes them, signal bars
+    09:30-14:30). Rule: the same as smc_sweep_reversal on 15-minute bars: within the last 3 fifteen-minute bars a
+    low ran below a sell-side pool (an untouched 15m pivot low or equal lows) and closed back at or above it, no
+    close since is below the swept level, and this 15-minute bar is the first bullish displacement bar since the
+    sweep (range >= 1.5 x the 15m ATR closing up, or a bullish 15m FVG formed after the sweep).
+    Trigger: the displacement bar's high (buy-stop one tick above it). Stop: one tick below the sweep low, kept
+    0.3%-2% below the entry. Chart target: the nearest 15-minute buy-side liquidity when closer than other
+    resistance. Descriptive only, and worse: on NSE 15-minute bars sell-side sweeps were followed by slightly
+    MORE downside, the opposite of the stop-hunt story (smc-spec §10.3); the simulation decides, not the label."""
+    sm, k = _smc15_at(ctx, i)
+    if sm is None:
+        return None
+    p = _smc_pat_sweep(sm, sm.tl, k)
+    if p is None:
+        return None
+    kk, sw, level, disp, lo_j = p["k"], p["sw"], p["level"], p["disp"], p["lo_j"]
+    ref = market.to_ist(ctx.t[i]).date()
+    W = lambda jj: sm.when(jj, ref)   # noqa: E731
+    e = _entry_pending(sm.h[k], "the 15-minute displacement bar's high")
+    what = _smc_pool_word(sw.get("kind"))
+    rules = [_sig("Sweep", "15-minute low %s at %s traded below %s %s and closed back at %s" % (
+                 _inr(sm.l[kk]), W(kk), what, _inr(level), _inr(sm.c[kk])), True),
+             _sig("Displacement", ("bullish 15-minute candle of %.1f ATR at %s" % (
+                 (sm.h[k] - sm.l[k]) / sm.atr[k - 1], W(k))) if disp == "range" else
+                  "bullish 15-minute fair value gap %s - %s completed at %s" % (_inr(sm.h[k - 2]), _inr(sm.l[k]), W(k)),
+                  True)]
+    if sw.get("major"):
+        rules.append(_sig("Pool", "a major pool (equal lows or a swing low)", True))
+    head = ["15-minute sell-side liquidity sweep at %s: the low %s ran the stops under %s %s and closed back above it"
+            % (W(kk), _inr(sm.l[kk]), what, _inr(level)),
+            "The %s 15-minute bar is the bullish displacement after the sweep (close %s)" % (W(k), _inr(sm.c[k]))]
+    meta = {"pattern": "sweep_reversal", "sweep_time": market.to_ist(sm.t[kk]).strftime("%Y-%m-%d %H:%M"),
+            "swept_level": _r4(level), "pool": sw.get("kind"), "major": bool(sw.get("major")),
+            "sweep_low": _r4(sm.l[lo_j]), "displacement": disp}
+    return _smc_intra_build(ctx, i, sm, k, "smc_sweep_reversal_15m", e, sm.l[lo_j], "the 15-minute sweep low",
+                            rules, head, meta, vol_ok_at=1.2)
+
+
+def _smc_fvg_fill_15m(ctx, i):
+    """SMC on 15-minute bars: in a 15-minute uptrend, a bullish FVG is filled and price closes back above it.
+
+    15-minute bars as for smc_choch_ob_15m. Rule: the same as smc_fvg_fill on 15-minute bars: the 15m swing
+    structure is bullish; a live bullish 15m fair value gap (three bars of one session, at least 0.10 x the 15m
+    ATR) was first traded into within the last 3 fifteen-minute bars without a close below its bottom; this
+    15-minute bar is the first close back above its top.
+    Trigger: the gap's top (fired): market within 0.5% of it, else a buy-stop one tick above the 5-minute
+    signal bar's high, dropped beyond 0.5 x daily ATR past. Stop: one tick below the gap (the lower of its bottom
+    and the fill's low), kept 0.3%-2% below the entry. Chart target: the nearest 15-minute buy-side liquidity
+    when closer than other resistance. Descriptive only: first touches of bullish 15m FVGs held no better than
+    any level (smc-spec §10.4)."""
+    sm, k = _smc15_at(ctx, i)
+    if sm is None:
+        return None
+    p = _smc_pat_fvg_fill(sm, sm.tl, k)
+    if p is None:
+        return None
+    f, kk, lo_j, fill = p["f"], p["k"], p["lo_j"], p["fill"]
+    top, bottom = f.top, f.bottom
+    ref = market.to_ist(ctx.t[i]).date()
+    W = lambda jj: sm.when(jj, ref)   # noqa: E731
+    atr_d = ctx.d.atr[ctx.dj[i]]
+    e = _intra_entry(ctx, i, top, atr_d, "the top of the bullish 15-minute FVG")
+    if e is None:
+        return None
+    struct = p["struct"]
+    sdesc = "the 15-minute gap's bottom" if struct == bottom else "the 15-minute fill's low"
+    rules = [_sig("SMC structure", "bullish 15-minute swing structure", True),
+             _sig("Fair value gap", "%s - %s (15-minute, from %s)" % (_inr(bottom), _inr(top), W(f.k)), True),
+             _sig("Fill", "traded into the gap from %s, %d%% filled; the %s bar closed %s back above its top" % (
+                 W(kk), round(fill * 100), W(k), _inr(sm.c[k])), True)]
+    head = ["Bullish 15-minute structure; the bullish 15-minute fair value gap %s - %s from %s was traded into from %s "
+            "(%d%% filled)" % (_inr(bottom), _inr(top), W(f.k), W(kk), round(fill * 100)),
+            "The %s 15-minute bar closed at %s, back above the gap's top" % (W(k), _inr(sm.c[k]))]
+    meta = {"pattern": "fvg_fill", "fvg_top": _r4(top), "fvg_bottom": _r4(bottom),
+            "fvg_from": market.to_ist(sm.t[f.k]).strftime("%Y-%m-%d %H:%M"),
+            "touch_time": market.to_ist(sm.t[kk]).strftime("%Y-%m-%d %H:%M"), "fill": round(fill, 3)}
+    return _smc_intra_build(ctx, i, sm, k, "smc_fvg_fill_15m", e, struct, sdesc, rules, head, meta)
+
+
 # ------------------------------------------------------------------ registries and public API
 
 _SWING_IMPL = OrderedDict([
     ("breakout_20d", _breakout_20d), ("breakout_52w", _breakout_52w), ("pullback_ema20", _pullback_ema20),
     ("bull_flag", _bull_flag), ("squeeze_breakout", _squeeze_breakout), ("oversold_bounce", _oversold_bounce),
-    ("momentum_turn", _momentum_turn)])
+    ("momentum_turn", _momentum_turn), ("smc_choch_ob", _smc_choch_ob), ("smc_sweep_reversal", _smc_sweep_reversal),
+    ("smc_fvg_fill", _smc_fvg_fill)])
 _INTRA_IMPL = OrderedDict([
     ("orb_breakout", _orb_breakout), ("vwap_reclaim", _vwap_reclaim), ("pdh_breakout", _pdh_breakout),
-    ("gap_and_go", _gap_and_go)])
+    ("gap_and_go", _gap_and_go), ("smc_choch_ob_15m", _smc_choch_ob_15m),
+    ("smc_sweep_reversal_15m", _smc_sweep_reversal_15m), ("smc_fvg_fill_15m", _smc_fvg_fill_15m)])
 _NEXT_IMPL = OrderedDict([
     ("next_strong_close", _next_strong_close), ("next_nr7_inside", _next_nr7_inside), ("next_trend", _next_trend)])
 
@@ -1756,7 +2279,7 @@ def _resolve_ids(setup_id, table):
 def history(series, setup_id=None, index=None, *, daily=None, start=None, end=None):
     """[(i, Setup), ...] for bars start..end-1 (default: all), indicators computed once.
 
-    Daily series: swing and next-session detectors (setup_id None = the 7 swing ones). Intraday
+    Daily series: swing and next-session detectors (setup_id None = every swing one, SMC included). Intraday
     series: the intraday detectors; `daily` gives the previous days' context (when None it is built
     from the intraday bars themselves; only earlier sessions are ever read, so that is causal).
     `setup_id` may be one id or a list. Results equal detect_*_at(series, i) for every i."""

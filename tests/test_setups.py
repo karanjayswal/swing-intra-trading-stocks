@@ -108,8 +108,10 @@ for _k in range(60):  # a flat box: closes 99/100, highs 100/101, lows 98/99, AT
 class TestRegistry(unittest.TestCase):
     def test_ids(self):
         self.assertEqual(list(setups.SWING_DETECTORS), ["breakout_20d", "breakout_52w", "pullback_ema20", "bull_flag",
-                                                        "squeeze_breakout", "oversold_bounce", "momentum_turn"])
-        self.assertEqual(list(setups.INTRADAY_DETECTORS), ["orb_breakout", "vwap_reclaim", "pdh_breakout", "gap_and_go"])
+                                                        "squeeze_breakout", "oversold_bounce", "momentum_turn",
+                                                        "smc_choch_ob", "smc_sweep_reversal", "smc_fvg_fill"])
+        self.assertEqual(list(setups.INTRADAY_DETECTORS), ["orb_breakout", "vwap_reclaim", "pdh_breakout", "gap_and_go",
+                                                           "smc_choch_ob_15m", "smc_sweep_reversal_15m", "smc_fvg_fill_15m"])
         self.assertEqual(list(setups.NEXT_SESSION_DETECTORS), ["next_strong_close", "next_nr7_inside", "next_trend"])
         for k in list(setups.SWING_DETECTORS) + list(setups.INTRADAY_DETECTORS) + list(setups.NEXT_SESSION_DETECTORS):
             self.assertIn(k, setups.SETUP_LABELS)

@@ -1,0 +1,316 @@
+{
+ "interval": "5m",
+ "drawables": {
+  "interval": "15m",
+  "as_of": "2026-11-23 15:00",
+  "zones": [
+   {
+    "kind": "breaker",
+    "dir": -1,
+    "scope": "internal",
+    "colour": "up",
+    "top": 818.1,
+    "bottom": 815.85,
+    "mid": 816.98,
+    "from": 1794924900,
+    "created": 1794926700,
+    "to": null,
+    "status": "breaker"
+   },
+   {
+    "kind": "ifvg",
+    "dir": -1,
+    "scope": null,
+    "colour": "up",
+    "top": 818.7,
+    "bottom": 815.95,
+    "mid": 817.33,
+    "from": 1794920400,
+    "created": 1794921300,
+    "to": null,
+    "status": "inverse"
+   },
+   {
+    "kind": "fvg",
+    "dir": -1,
+    "scope": null,
+    "colour": "down",
+    "top": 821.55,
+    "bottom": 820.5,
+    "mid": 821.02,
+    "from": 1795445100,
+    "created": 1795446000,
+    "to": null,
+    "status": "open"
+   },
+   {
+    "kind": "breaker",
+    "dir": 1,
+    "scope": "internal",
+    "colour": "down",
+    "top": 832.8,
+    "bottom": 829.95,
+    "mid": 831.38,
+    "from": 1795172400,
+    "created": 1795177800,
+    "to": null,
+    "status": "breaker"
+   },
+   {
+    "kind": "ifvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "down",
+    "top": 840.1,
+    "bottom": 836.75,
+    "mid": 838.42,
+    "from": 1795177800,
+    "created": 1795178700,
+    "to": null,
+    "status": "inverse"
+   },
+   {
+    "kind": "ob",
+    "dir": 1,
+    "scope": "internal",
+    "colour": "up",
+    "top": 816.35,
+    "bottom": 814.5,
+    "mid": 815.42,
+    "from": 1795093200,
+    "created": 1795096800,
+    "to": null,
+    "status": "mitigated"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 814.5,
+    "bottom": 814.0,
+    "mid": 814.62,
+    "from": 1795090500,
+    "created": 1795091400,
+    "to": null,
+    "status": "partial"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 813.25,
+    "bottom": 812.6,
+    "mid": 812.92,
+    "from": 1795089600,
+    "created": 1795090500,
+    "to": null,
+    "status": "open"
+   }
+  ],
+  "lines": [
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 816.4,
+    "from": 1794915000,
+    "to": 1794920400
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 814.0,
+    "from": 1794921300,
+    "to": 1794926700
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": -1,
+    "level": 806.7,
+    "from": 1794995100,
+    "to": 1795014000
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 807.0,
+    "from": 1795008600,
+    "to": 1795014000
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 811.65,
+    "from": 1795083300,
+    "to": 1795088700
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 818.35,
+    "from": 1795091400,
+    "to": 1795096800
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "swing",
+    "dir": 1,
+    "level": 821.0,
+    "from": 1794918600,
+    "to": 1795098600
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 836.1,
+    "from": 1795171500,
+    "to": 1795177800
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 846.6,
+    "from": 1795178700,
+    "to": 1795182300
+   }
+  ],
+  "liquidity": [
+   {
+    "side": "bsl",
+    "level": 829.05,
+    "label": "BSL",
+    "from": 1795437000,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 834.45,
+    "label": "BSL",
+    "from": 1795432500,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 859.5,
+    "label": "BSL",
+    "from": 1795425300,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 808.0,
+    "label": "SSL",
+    "from": 1795086900,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 804.2,
+    "label": "SSL",
+    "from": 1795079700,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 821.0,
+    "label": "BSL",
+    "from": 1794918600,
+    "to": 1795098600,
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 806.7,
+    "label": "SSL",
+    "from": 1794995100,
+    "to": 1795014000,
+    "status": "taken"
+   },
+   {
+    "side": "bsl",
+    "level": 813.5,
+    "label": "EQH",
+    "from": 1794996900,
+    "to": 1795089600,
+    "status": "taken"
+   }
+  ],
+  "markers": [
+   {
+    "time": 1794918600,
+    "side": "bsl",
+    "major": false,
+    "level": 820.25,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795091400,
+    "side": "bsl",
+    "major": false,
+    "level": 818.1,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795176000,
+    "side": "bsl",
+    "major": false,
+    "level": 836.1,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795446000,
+    "side": "ssl",
+    "major": false,
+    "level": 816.8,
+    "text": "SSL swept"
+   }
+  ],
+  "pivots": [
+   {
+    "time": 1795079700,
+    "price": 804.2,
+    "label": "LL",
+    "kind": "low",
+    "confirmed": 1795088700
+   },
+   {
+    "time": 1795425300,
+    "price": 859.5,
+    "label": "HH",
+    "kind": "high",
+    "confirmed": 1795434300
+   }
+  ],
+  "range": {
+   "dir": 1,
+   "low": 804.2,
+   "high": 859.5,
+   "equilibrium": 831.85,
+   "ote": [
+    815.81,
+    825.21
+   ],
+   "from": 1795079700
+  }
+ },
+ "summary": "15-minute structure bullish since Thu 19 Nov 14:30 (CHoCH above ₹821.00). ₹816.85 is in the discount half of the ₹804.20 - ₹859.50 range. Nearest bullish order block ₹814.50 - ₹816.35 (0.13 ATR below). Liquidity below: ₹808.00. Above: ₹829.05. Sell-side ₹816.80 swept Mon 23 Nov 15:00.",
+ "bias": "bullish",
+ "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+ "note": "15-minute structure drawn on the 5-minute chart (SMC is read on 15-minute bars).",
+ "symbol": "HDFCBANK.NS",
+ "smc_interval": "15m"
+}

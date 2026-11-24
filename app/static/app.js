@@ -21,7 +21,7 @@
     status: null, offset: 0, result: null, picks: [], focus: 0, interval: null,
     job: null, poll: null, started: 0, stageIdx: -1, busy: false,
     chart: null, chartData: null, chartReq: 0, chartPick: null, riskUnit: "amount",
-    ticker: null, seriesOff: {},
+    ticker: null, seriesOff: {}, smcOn: false,
   };
 
   // ------------------------------------------------------------------ formatting
@@ -147,6 +147,10 @@
     wallet: '<rect x="3.5" y="6" width="17" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 9.5h17M15.5 14h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6 6l9-2.5 1 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
     candles: '<path d="M7 4v16M17 3v15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="5" y="8" width="4" height="7" rx="1" fill="currentColor"/><rect x="15" y="6" width="4" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 6v12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="10" y="10" width="4" height="5" rx="1" fill="currentColor"/>',
     retry: '<path d="M4.5 12a7.5 7.5 0 0 1 13-5.1M19.5 12a7.5 7.5 0 0 1-13 5.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17.8 3.5v3.8H14M6.2 20.5v-3.8H10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+    search: '<circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    up: '<path d="M12 5l7 11H5z" fill="currentColor"/>',
+    down: '<path d="M12 19L5 8h14z" fill="currentColor"/>',
+    structure: '<path d="M3 17l5-6 4 3 5-7 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M12 7h9" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2 2"/>',
   };
   function icon(name) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -219,6 +223,7 @@
     if (!changed) return;
     if (S.chartData && S.chartPick) drawChart(S.chartPick, S.chartData);
     if (S.ticker) renderTicker(S.ticker);
+    try { document.dispatchEvent(new CustomEvent("nse:theme", { detail: { theme: t } })); } catch (e) { /* old browser */ }
   }
   $$("[data-theme-set]").forEach((b) => b.addEventListener("click", () => applyTheme(b.dataset.themeSet, true)));
   try {
@@ -456,6 +461,7 @@
   const F = {
     form: $("#pick-form"), capital: $("#capital"), pct: $("#pct"), slider: $("#pct-slider"), risk: $("#risk"),
     universe: $("#universe"), symbols: $("#symbols"), sessions: $("#sessions"), submit: $("#submit"),
+    smc: $("#smc-filter"),
   };
   // rupee text: "2,500.50", "30k", "5L", "2.5 lakh", "1cr" (money.js, the forms picker.parse_money takes)
   const Money = window.NSEMoney;
@@ -590,7 +596,7 @@
       const n = F.symbols.value.split(/[\s,;]+/).filter(Boolean).length;
       u = n ? "Custom · " + plural(n, "symbol") : "Custom list";
     }
-    $("#advanced-summary").textContent = u;
+    $("#advanced-summary").textContent = u + (F.smc && F.smc.checked ? " · bullish SMC only" : "");
   }
   F.risk.addEventListener("input", () => {
     if (S.riskUnit === "amount") groupDigits(F.risk);
@@ -604,6 +610,7 @@
     updateAdvancedSummary();
   });
   F.symbols.addEventListener("input", () => { clearFieldError("symbols"); updateAdvancedSummary(); });
+  if (F.smc) F.smc.addEventListener("change", updateAdvancedSummary);
 
   function updatePeriodHint() {
     const v = ($("input[name=period]:checked") || {}).value;
@@ -703,7 +710,9 @@
       else if (bad.length) errors.push(["symbols", "Not NSE symbols: " + bad.slice(0, 4).join(", ") + ". Use the .NS form, like M&M.NS."]);
       else if (symbols.length > 200) errors.push(["symbols", "At most 200 symbols at a time."]);
     }
-    return { errors, body: { capital, pct, period, risk_amount: riskAmount, risk_pct: riskPct, universe, symbols } };
+    // DESIGN 10.7: a preference, not an edge (the engine's ranking weights do not change)
+    const smcFilter = !!(F.smc && F.smc.checked);
+    return { errors, body: { capital, pct, period, risk_amount: riskAmount, risk_pct: riskPct, universe, symbols, smc_filter: smcFilter } };
   }
 
   F.form.addEventListener("submit", (e) => { e.preventDefault(); runSearch(); });
@@ -1134,6 +1143,11 @@
     } else if (noSetup) {
       actions.append(h("button", { class: "btn", type: "button", onclick: () => runSearch() }, icon("retry"), "Search again"));
     }
+    if (inp.smc_filter && F.smc) {
+      // DESIGN 10.7: the filter is a preference; the plain ranking is one click away
+      actions.append(h("button", { class: "btn", type: "button", onclick: () => { F.smc.checked = false; updateAdvancedSummary(); runSearch(); } },
+        icon("retry"), "Search without the SMC filter"));
+    }
     const stopPct = lead && lead.stop && ok(lead.stop.pct) ? Math.abs(lead.stop.pct) : null;
     const rrAtReal = ok(realistic) && stopPct ? realistic / stopPct : null;
     if (ok(realistic) && realistic > 0 && ok(inp.target_pct) && realistic < inp.target_pct && (!ok(rrAtReal) || rrAtReal >= minRR(r))) {
@@ -1213,7 +1227,7 @@
           isPlan ? h("span", { class: "badge badge--plan" }, icon("calendar"), "Plan for " + dayLabel(hz.session_date) + " · confirms after 09:30 IST") : null),
         h("h2", { class: "hero__symbol", id: "hero-sym-" + p.rank, tabindex: "-1" }, baseSym(p.symbol), h("span", { class: "suffix", text: ".NS" })),
         h("p", { class: "hero__name" }, p.name || "", p.industry ? h("span", { class: "dot", "aria-hidden": "true", text: "·" }) : null, p.industry || ""),
-        badges),
+        badges, smcChips(p, r)),
       h("div", { class: "hero__last" }, h("div", { class: "hero__last-price num", text: inr(p.last_price) }), h("div", { class: "hero__last-sub", text: lastSub })));
     const notRec = el.eligible ? null : h("div", { class: "notrec", role: "note" }, icon("alert"),
       h("p", null, h("b", { text: "Not recommended: " }), el.reason + ". The plan is shown so you can see how close it came, not as a trade to take."));
@@ -1253,6 +1267,31 @@
     if (intraday && !isPlan && hz.session_date) card.dataset.flatMs = String(Date.parse(hz.session_date + "T" + fb + ":00+05:30"));
     if (intraday && !isPlan && r.generated_at) card.dataset.genMs = String(Date.parse(r.generated_at));
     return card;
+  }
+
+  // DESIGN 10.7: the pick's SMC reading as chips (bias, last event, zone). Descriptive only: SMC showed no edge
+  const SMC_NOTE = "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).";
+  function smcTone(b) { return b === "bullish" ? "up" : b === "bearish" ? "down" : "flat"; }
+  // the engine's summaries may already end with the evidence note; it is shown once, on its own line
+  function smcText(t) { const s = String(t || ""); const i = s.indexOf(SMC_NOTE); return (i >= 0 ? s.slice(0, i) : s).trim(); }
+  function smcWhen(t, r) {
+    const s = String(t || "");
+    if (s.length <= 10) return dayLabel(s);
+    const sessionDay = r && r.horizon && (r.horizon.session_date || r.horizon.start);
+    return (r && r.mode === "intraday" && !(r.horizon || {}).next_session_plan && sessionDay === s.slice(0, 10) ? "" : dayLabel(s.slice(0, 10)) + " ") + s.slice(11, 16) + " IST";
+  }
+  function smcChips(p, r) {
+    const s = p && p.smc;
+    if (!s || !s.bias || s.available === false) return null;
+    const tone = smcTone(s.bias);
+    const tfs = Array.isArray(s.timeframes) ? s.timeframes : [s.timeframe];
+    const tf = tfs.indexOf("15m") >= 0 ? "15-minute and daily" : tfs.indexOf("60m") >= 0 ? "60-minute" : "daily";
+    const ev = s.last_event;
+    const chips = [h("span", { class: "smc-chip smc-chip--" + tone }, icon(tone === "up" ? "up" : tone === "down" ? "down" : "minus"), "SMC " + s.bias + (s.aligned ? " · aligned" : ""))];
+    if (ev && ev.type) chips.push(h("span", { class: "smc-chip" }, ev.type + " " + (ev.dir === "up" ? "▲" : "▼") + " " + smcWhen(ev.time, r)));
+    if (s.zone) chips.push(h("span", { class: "smc-chip" }, upFirst(s.zone) + " zone"));
+    return h("div", { class: "smc-chips", role: "group", "aria-label": "Smart Money Concepts, " + tf + " bars, descriptive only",
+      title: (s.summary ? smcText(s.summary) + " " : "") + (s.evidence_note || SMC_NOTE) }, chips);
   }
 
   // "Buy 180 shares · worst case ₹29,918 (99.7% of ₹30,000) · 58% target first · by Thu 26 Nov"
@@ -1580,11 +1619,15 @@
     // the engine also lists ineligible_reason among the warnings; the card's ribbon already says it
     const pw = (p.warnings || []).filter((w) => !(p.ineligible_reason && w === p.ineligible_reason));
     const warns = pw.length ? h("ul", { class: "warnings", "aria-label": "Warnings" }, pw.map((w) => h("li", null, icon("alert"), h("span", { text: w })))) : null;
+    const smc = p.smc && p.smc.summary ? h("div", { class: "why-smc" },
+      h("span", { class: "eyebrow", text: "SMC structure · descriptive, not part of the ranking" }),
+      h("p", { class: "why-smc__text", text: smcText(p.smc.summary) }),
+      h("p", { class: "smc-note__ev" }, icon("info"), h("span", { text: p.smc.evidence_note || SMC_NOTE }))) : null;
     return h("section", { class: "block", "aria-label": "Why this stock" },
       h("div", { class: "why" },
         h("div", null, h("h3", { class: "section-title", style: { "margin-bottom": "8px" }, text: "Why this stock" }), list),
         h("div", null, h("h3", { class: "section-title", style: { "margin-bottom": "10px" }, text: "In plain words" }), reasons)),
-      warns);
+      smc, warns);
   }
 
   // ------------------------------------------------------------------ alternatives
@@ -1606,7 +1649,8 @@
         "aria-label": "#" + p.rank + " " + p.symbol + (el.eligible ? "" : ", not recommended: " + el.reason) + ", " + (p.setup ? p.setup.label : "") + ", entry " + inr(p.entry.price) + ", stop " + inr(p.stop.price) + ", target " + inr(p.target.price) + ", " + tf + "% target first" + (fillCond(p) ? " if filled" : "") + ", " + etaLabel(du, r) },
         h("span", { class: "alt__rank", text: String(p.rank) }),
         h("span", { class: "alt__sym" }, h("b", { text: baseSym(p.symbol) }), h("span", { text: p.name || "" }),
-          el.eligible ? null : h("span", { class: "alt__flag", title: "Not recommended: " + el.reason }, "Not recommended")),
+          el.eligible ? null : h("span", { class: "alt__flag", title: "Not recommended: " + el.reason }, "Not recommended"),
+          p.smc && p.smc.bias && p.smc.available !== false ? h("span", { class: "alt__smc alt__smc--" + smcTone(p.smc.bias), title: smcText(p.smc.summary) + " " + SMC_NOTE }, "SMC " + p.smc.bias) : null),
         h("span", { class: "alt__setup", title: p.setup ? p.setup.label : null, text: p.setup ? p.setup.label : "" }),
         h("span", { class: "alt__lvls" }, lv("Entry", p.entry.price), lv("Stop", p.stop.price, p.stop.pct, "stop"), lv("Target", p.target.price, p.target.pct, "target")),
         h("span", { class: "alt__meta" },
@@ -1624,7 +1668,7 @@
         h("h2", { class: "section-title", id: "alts-title", text: closest ? "Closest candidates, not recommended" : "All candidates" }),
         h("span", { class: "muted alts__note", text: (closest
           ? "None of these is a recommendation: each is marked with what it lacks. "
-          : "") + "A pick needs a positive expected value after charges, reward:risk of at least " + trimNum(minRR(r), 2) + " and at least a 10% chance of the target first counting the odds the entry fills; candidates that pass are ranked by that chance (weighted by the fill odds), then expected value and setup quality. For a buy-above entry the chance shown assumes the entry fills. Choose one to see its full plan and chart." })),
+          : "") + "A pick needs a positive expected value after charges, reward:risk of at least " + trimNum(minRR(r), 2) + " and at least a 10% chance of the target first counting the odds the entry fills; candidates that pass are ranked by that chance (weighted by the fill odds), then expected value and setup quality. For a buy-above entry the chance shown assumes the entry fills. Choose one to see its full plan and chart." + (r.inputs && r.inputs.smc_filter ? " With the SMC filter on, only a bullish SMC structure can be the best pick: a preference, not an edge." : "") })),
       h("div", { class: "alts__cols", "aria-hidden": "true" },
         h("span", { text: "#" }), h("span", { text: "Stock" }), h("span", { class: "c-setup", text: "Setup" }),
         h("span", { class: "r", text: "Entry" }), h("span", { class: "r", text: "Stop" }), h("span", { class: "r", text: "Target" }),
@@ -1654,6 +1698,7 @@
       h("ul", { class: "chart-legend", id: "chart-legend", "aria-label": "Chart legend" }),
       h("div", { class: "chart-box", id: "chart-box", role: "img", "aria-label": "Price chart of " + p.symbol + " with entry, stop and target lines" },
         h("div", { class: "chart-box__msg", text: "Loading chart…" })),
+      h("p", { class: "smc-note", id: "chart-smc-note", hidden: true }),
       h("div", { class: "chart-foot" },
         h("span", { id: "chart-source", text: "" }),
         h("span", null, "Charts by ", h("a", { href: "https://www.tradingview.com/", target: "_blank", rel: "noopener noreferrer", text: "TradingView" }), " Lightweight Charts™")),
@@ -1695,7 +1740,7 @@
     if (!S.chart) chartMsg("Loading chart…");
     else box.style.opacity = "0.55";
     try {
-      const { res, data } = await getJSON("/api/chart?symbol=" + encodeURIComponent(p.symbol) + "&interval=" + iv + "&bars=" + (iv === "1d" ? 260 : 375));
+      const { res, data } = await getJSON("/api/chart?symbol=" + encodeURIComponent(p.symbol) + "&interval=" + iv + "&bars=" + (iv === "1d" ? 260 : 375) + (S.smcOn ? "&smc=1" : ""));
       if (req !== S.chartReq) return;
       box.style.opacity = "";
       if (!res.ok || !data) throw new Error((data && data.error) || "HTTP " + res.status);
@@ -1819,6 +1864,21 @@
       candles.createPriceLine({ price: x.v, color: x.color, lineWidth: 1, lineStyle: x.style, axisLabelVisible: true, title: x.title,
         axisLabelColor: x.label, axisLabelTextColor: x.text });
     });
+    // DESIGN 10.7: SMC overlays on the result chart (off by default; /api/chart?smc=1). Up / down / muted ink, never the entry blue
+    const SMCX = window.NSESmc;
+    const smcData = S.smcOn && SMCX && data.smc && data.smc.available !== false && data.smc.drawables ? data.smc : null;
+    if (smcData) {
+      const col = SMCX.colours(tok);
+      candles.attachPrimitive(new SMCX.Overlay(smcData.drawables, col, { times: bars.map((b) => b.time), labels: !narrow, endInset: 96 }));
+      candles.setMarkers(SMCX.markers(smcData.drawables, col, null, !narrow));
+    }
+    const smcNote = $("#chart-smc-note");
+    if (smcNote) {
+      smcNote.hidden = !S.smcOn;
+      smcNote.replaceChildren(S.smcOn ? h("span", { class: "smc-note__text", text: smcData ? smcText(smcData.summary) + (smcData.note ? " " + smcData.note : "")
+        : (data.smc && data.smc.reason) || "No SMC drawing for this chart." }) : "",
+      S.smcOn ? h("span", { class: "smc-note__ev" }, icon("info"), h("span", { text: (smcData && smcData.evidence_note) || SMC_NOTE })) : "");
+    }
 
     const n = bars.length;
     const show = narrow ? (intraday ? 80 : 70) : (intraday ? 150 : 130);
@@ -1847,6 +1907,16 @@
         h("span", { class: "linekey " + (x.style === 1 ? "linekey--dot" : "linekey--dash"), style: { "--c": x.color } }),
         x.title + " ", h("b", { text: inr(x.v) }), x.hide ? h("span", { class: "muted", text: " (off chart)" }) : null));
     });
+    if (SMCX) {
+      const sbtn = h("button", { type: "button", class: "smc-toggle", "aria-pressed": String(S.smcOn), title: "Show or hide Smart Money Concepts zones, structure and liquidity (descriptive only)" },
+        h("span", { class: "smc-glyph smc-glyph--zones", "aria-hidden": "true" }), "SMC");
+      sbtn.addEventListener("click", () => {
+        S.smcOn = !S.smcOn;
+        if (S.smcOn && S.chartData && !S.chartData.smc) loadChart(p, S.chartData.interval);
+        else if (S.chartData) drawChart(p, S.chartData);
+      });
+      items.push(h("li", { class: "sep", "aria-hidden": "true" }), h("li", null, sbtn));
+    }
     legend.replaceChildren.apply(legend, items);
     chartSub(data.interval);
     $("#chart-source").textContent = providerName(data.provider || "") + " · delayed · green hollow candle = up, red filled = down";
@@ -1859,12 +1929,12 @@
       if (!b) return;
       const prev = i > 0 ? bars[i - 1].close : null;
       const chg = ok(prev) && prev ? (b.close / prev - 1) * 100 : null;
-      readout.replaceChildren(
+      readout.replaceChildren.apply(readout, [
         h("span", null, h("b", { text: barLabel(b.time, intraday) })),
         h("span", null, "O ", h("b", { text: nf(2).format(b.open) })), h("span", null, "H ", h("b", { text: nf(2).format(b.high) })),
         h("span", null, "L ", h("b", { text: nf(2).format(b.low) })), h("span", null, "C ", h("b", { text: nf(2).format(b.close) })),
         ok(chg) ? h("span", { class: chg < 0 ? "down" : "up", text: pctTxt(chg) }) : null,
-        h("span", null, "Vol ", h("b", { text: nf(0).format(b.volume) })));
+        h("span", null, "Vol ", h("b", { text: nf(0).format(b.volume) }))].filter(Boolean));
       lines.forEach((x) => { const v = x.map.get(b.time); valEls[x.key].textContent = ok(v) ? nf(2).format(v) : "—"; });
     }
     showBar(n - 1);
@@ -1881,7 +1951,12 @@
         h("td", { text: barLabel(b.time, intraday) }), h("td", { text: nf(2).format(b.open) }), h("td", { text: nf(2).format(b.high) }),
         h("td", { text: nf(2).format(b.low) }), h("td", { text: nf(2).format(b.close) }), h("td", { text: nf(0).format(b.volume) }),
         lines.map((x) => { const v = x.map.get(b.time); return h("td", { text: ok(v) ? nf(2).format(v) : "—" }); })));
-      tbl.replaceChildren(h("table", { class: "mini-table" }, h("thead", null, h("tr", null, cols.map((c) => h("th", { text: c })))), h("tbody", null, body)));
+      const smcRows = smcData ? SMCX.rows(smcData.drawables) : [];
+      tbl.replaceChildren.apply(tbl, [h("table", { class: "mini-table" }, h("thead", null, h("tr", null, cols.map((c) => h("th", { text: c })))), h("tbody", null, body)),
+        smcRows.length ? h("table", { class: "mini-table" }, h("caption", { text: "SMC objects on the chart" }),
+          h("thead", null, h("tr", null, ["Kind", "Object", "Price", "From", "Status"].map((c) => h("th", { text: c })))),
+          h("tbody", null, smcRows.map((x) => h("tr", null, h("td", { text: x.group }), h("td", { text: x.what }),
+            h("td", { text: ok(x.hi) && x.hi !== x.lo ? inr(x.lo) + " - " + inr(x.hi) : inr(x.lo) }), h("td", { text: x.from == null ? "" : barLabel(x.from, intraday) }), h("td", { text: x.status || "" }))))) : null].filter(Boolean));
     }
   }
 
@@ -1911,6 +1986,48 @@
     return true;
   }
 
+  // ------------------------------------------------------------------ tabs and routes (#find, #analyze, #analyze/RELIANCE.NS)
+  function routeOf() {
+    const raw = location.hash.replace(/^#/, "");
+    const m = /^analyze(?:\/(.*))?$/i.exec(raw);
+    if (m) {
+      let arg = m[1] || "";
+      try { arg = decodeURIComponent(arg); } catch (e) { /* keep as typed */ }
+      return { tab: "analyze", arg: arg };
+    }
+    return { tab: "find", arg: "" };
+  }
+  function showTab(tab) {
+    const find = tab !== "analyze";
+    $("#main").hidden = !find;
+    const az = $("#az-tab");
+    if (az) az.hidden = find;
+    $$(".tab").forEach((a) => { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    const skip = $(".skip");
+    if (skip) { skip.setAttribute("href", find ? "#results" : "#az-q"); skip.textContent = find ? "Skip to results" : "Skip to the stock search"; }
+    if (find) document.title = "NSE Stock Finder";
+    else if (!/Analyze/.test(document.title)) document.title = "Analyze a stock · NSE Stock Finder";
+  }
+  let lastTab = null;
+  function route() {
+    const r = routeOf();
+    const changed = r.tab !== lastTab;
+    lastTab = r.tab;
+    showTab(r.tab);
+    if (r.tab === "analyze") {
+      if (window.NSEAnalyze) window.NSEAnalyze.show(r.arg);
+      else { const v = $("#az-view"); if (v) v.replaceChildren(h("p", { class: "muted", text: "The analysis screen did not load (static/analyze.js)." })); }
+      if (changed && !r.arg) { const q = $("#az-q"); if (q) { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } } }
+    }
+  }
+  window.addEventListener("hashchange", route);
+
+  window.NSEApp = {
+    h, icon, inr, inrSigned, pctTxt, nf, trimNum, ok, prob, dayLabel, timeLabel, istTime, tok, getJSON, apiUrl, announce,
+    showTip, hideTip, withTip, providerName, baseSym, plural, upFirst, setSource, barLabel, route,
+    nowMs: () => nowMs(), status: () => S.status,
+  };
+
   async function boot() {
     syncCapital();
     setPct(numValue(F.pct));
@@ -1918,12 +2035,14 @@
     updatePeriodHint();
     renderEmpty();
     loadTicker();
+    // analyze.js loads after this file: route once every script has run
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", route); else window.setTimeout(route, 0);
     await loadStatus();
     if (!S.result && !S.busy) renderEmpty();
     window.setInterval(tickClock, 1000);
     window.setInterval(loadStatus, 30000);
     window.setInterval(loadTicker, 120000);
-    if (DEMO && applyDemo(DEMO)) runSearch();
+    if (DEMO && routeOf().tab === "find" && applyDemo(DEMO)) runSearch();
   }
   boot();
 })();

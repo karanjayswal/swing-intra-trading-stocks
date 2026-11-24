@@ -42,23 +42,22 @@ fixtures (<SYMBOL>_5m.json.gz, <SYMBOL>_1d.json.gz) from DIR. The tests use it.
 
 Headlines are leads, not facts: open the story or the filing before acting,
 and treat nothing here as advice.
+
+The feed code (URLs, parse_rss, parse_nse, tag, keep_relevant, dedupe, KEYWORDS)
+is shared with the app and lives in nsetrader/newsscore.py; this file keeps the
+command line, the offline reader, the seen-state and the output.
 """
 
 import argparse
 import contextlib
 import datetime as _dt
-import email.utils
 import gzip
 import hashlib
-import html
 import json
-import math
 import os
-import re
 import sys
 import time
 import urllib.parse
-import xml.etree.ElementTree as ET
 
 SKILL_DIR = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(SKILL_DIR, "..", "..", ".."))
@@ -66,114 +65,22 @@ if PROJECT_ROOT not in sys.path:
     sys.path.insert(0, PROJECT_ROOT)
 
 from nsetrader import data, market, net, symbols  # noqa: E402
+# The feed code (URLs, RSS / NSE parsers, tags, relevance, de-duplication) lives in nsetrader.newsscore,
+# shared with the app's "Analyze a stock" tab (the hosted app does not ship .claude/).
+from nsetrader.newsscore import (  # noqa: E402,F401
+    GOOGLE, IMPORTANT_NSE, KEYWORDS, NAME_SUFFIX, NSE_ANN, NSE_SOURCE, QUOTE_PAGE, NewsError, _KW, company_name,
+    dedupe, google_query, google_url, keep_relevant, mention_patterns, nse_url, parse_nse, parse_nse_time,
+    parse_rss, parse_time, tag, to_ist)
 
 IST = market.IST
 UTC = _dt.timezone.utc
-GOOGLE = "https://news.google.com/rss/search?q=%s&hl=en-IN&gl=IN&ceid=IN:en"
 YAHOO = "https://feeds.finance.yahoo.com/rss/2.0/headline?s=%s&region=IN&lang=en-IN"
-NSE_ANN = net.NSE_API + "corporate-announcements?index=equities&symbol=%s&from_date=%s&to_date=%s"
-NSE_SOURCE = "NSE"
 KEEP_DAYS = 30
 MOVE_PCT = 3.0  # a stock this far from its previous close is flagged as moving
 DEFAULT_SOURCES = ("google", "nse")
 ALL_SOURCES = ("google", "nse", "yahoo")
 
-# NSE announcement categories ("desc") and texts that matter before a day trade.
-IMPORTANT_NSE = re.compile(
-    r"outcome of board meeting|financial results?|board meeting intimation|\bdividend|credit rating|"
-    r"acquisition|amalgamation|merger|demerger|scheme of arrangement|change in (?:management|director)|"
-    r"cessation|resignation|insolvency|bankruptcy|\bdefault|fraud|clarification|spurt in volume|"
-    r"price movement|buy ?back|\bbonus|\bsplit|award of order|receipt of order|bagging|letter of award|"
-    r"order win|bulk deal|block deal|suspension|delisting|penalty|show cause|search and seizure", re.I)
-
-# (tag, case-insensitive pattern, case-sensitive pattern for acronyms)
-KEYWORDS = [
-    ("results", r"\bresults?\b|\bearnings\b|\bnet profit\b|\bprofit (?:rises|falls|jumps|drops|up|down)\b|"
-                r"\brevenue\b|\bEBITDA\b|\bguidance\b|\bmargins?\b", r"\bQ[1-4]\s?FY\s?\d{2}\b|\bQ[1-4]\b|\bPAT\b|\bEPS\b"),
-    ("dividend", r"\bdividends?\b|\brecord date\b", None),
-    ("board meeting", r"\bboard meeting\b|\boutcome of board\b|\bboard of directors\b", None),
-    ("order win", r"\b(?:bags?|bagged|bagging|wins?|won|secures?|secured|receives?|received|bags)\s+(?:\S+\s+){0,5}"
-                  r"(?:orders?|contracts?)\b|\border (?:win|inflow|book)\b|\baward of (?:order|contract)\b|"
-                  r"\breceipt of order\b|\bletter of award\b", r"\bLoA\b"),
-    ("deal", r"\bacqui(?:re|res|red|ring|sition)\b|\bmergers?\b|\bamalgamation\b|\bdemerger\b|"
-             r"\bscheme of arrangement\b|\bbuyout\b|\btakeover\b|\bjoint venture\b|\bstake (?:sale|buy|purchase)\b",
-     r"\bJV\b"),
-    ("regulatory", r"\bshow[- ]cause\b|\bpenalty\b|\btax demand\b|\bregulator|\bapprovals?\b|\blicen[cs]e\b|"
-                   r"\bSEBI order\b", r"\bSEBI\b|\bRBI\b|\bCCI\b|\bIRDAI\b|\bTRAI\b|\bDGCA\b|\bUSFDA\b|\bFDA\b|\bGST\b"),
-    ("block/bulk deal", r"\bblock deals?\b|\bbulk deals?\b|\blarge deals?\b|\bblock trades?\b", None),
-    ("rating", r"\bcredit rating\b|\bratings?\b", r"\bCRISIL\b|\bICRA\b|\bCARE\b|\bMoody'?s\b|\bFitch\b"),
-    ("analyst", r"\bupgrade[sd]?\b|\bdowngrade[sd]?\b|\bprice target\b|\btarget price\b|\boutperform\b|"
-                r"\bunderperform\b|\boverweight\b|\bunderweight\b|\bbrokerages?\b|\bstock forecast\b", None),
-    ("legal", r"\blawsuit\b|\bsued\b|\bprobe\b|\binvestigation\b|\braids?\b|\bcourt\b|\btribunal\b|\barbitration\b",
-     r"\bNCLT\b|\bNCLAT\b|\bED\b|\bCBI\b"),
-    ("people", r"\bresign|\bsteps down\b|\bappoint|\bcessation\b|\bchange in management\b|\bchairman\b",
-     r"\bCEO\b|\bMD\b|\bCFO\b|\bKMP\b"),
-    ("capital", r"\bbuy ?backs?\b|\bbonus\b|\bstock split\b|\brights issue\b|\boffer for sale\b|\bpreferential\b|"
-                r"\bfund ?rais|\bdebentures?\b", r"\bQIP\b|\bOFS\b|\bNCDs?\b"),
-    ("risk", r"\bdefault\b|\binsolvency\b|\bbankrupt|\bfraud\b|\bpledge|\bdelist|\bhack|\bbreach\b|\boutage\b|"
-             r"\bfire\b|\bshutdown\b|\brecall\b", None),
-    ("halt", r"\bsuspen(?:d|ded|sion)\b|\btrading halt|\bhalted\b|\bupper circuit\b|\blower circuit\b|"
-             r"\bspurt in volume\b|\bprice movement\b", None),
-    ("macro", r"\brepo rate\b|\binflation\b|\bunion budget\b|\bcrude\b|\brupee\b|\bnifty\b|\bsensex\b|"
-              r"\btariffs?\b|\bmonsoon\b", r"\bRBI policy\b|\bMPC\b|\bCPI\b|\bWPI\b|\bGDP\b|\bFIIs?\b|\bFPIs?\b|\bFed\b"),
-]
-_KW = [(label, re.compile(ci, re.I), re.compile(cs) if cs else None) for label, ci, cs in KEYWORDS]
-
-# Google News search also returns quote, chart and option-chain pages: not news.
-QUOTE_PAGE = re.compile(
-    r"share price today|stock price today|stock price live|share price live|share price\s*-\s*live|"
-    r"stock price, news, quote|live nse/bse|nse/bse charts|option chain|futures price|\bshare price\s*$|"
-    r"news by .+ on tradingview|stock price & chart|interactive stock chart|stock chart\s*[-–|]\s*yahoo|"
-    r"\([A-Z0-9&\-]+\.(?:NS|BO)\)\s+(?:stock\s+|share\s+)?(?:price|quote|historical|chart|options|profile|"
-    r"key statistics|financials|summary)\b.*[-–|]\s*yahoo", re.I)
-NAME_SUFFIX = re.compile(r"[\s,]+(?:Ltd\.?|Limited|Ltd)\s*$", re.I)
-
-
-class NewsError(Exception):
-    pass
-
-
 # ---------------------------------------------------------------- time
-
-def to_ist(dt):
-    """Aware datetime -> aware IST datetime (a naive one is taken as UTC)."""
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=UTC)
-    return dt.astimezone(IST)
-
-
-def parse_time(value):
-    """RFC 822 (RSS) or ISO 8601 -> aware UTC datetime, or None. No offset in ISO text means IST."""
-    value = (value or "").strip()
-    if not value:
-        return None
-    d = None
-    try:
-        d = email.utils.parsedate_to_datetime(value)
-    except (TypeError, ValueError, IndexError):
-        d = None
-    if d is None:
-        try:
-            d = _dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
-        except ValueError:
-            return None
-        if d.tzinfo is None:
-            d = d.replace(tzinfo=IST)
-    if d.tzinfo is None:
-        d = d.replace(tzinfo=UTC)
-    return d.astimezone(UTC)
-
-
-def parse_nse_time(value):
-    """NSE "19-Nov-2026 18:35:25" (IST) -> aware UTC datetime, or None."""
-    value = (value or "").strip()
-    for fmt in ("%d-%b-%Y %H:%M:%S", "%d-%b-%Y %H:%M", "%d-%b-%Y"):
-        try:
-            return _dt.datetime.strptime(value, fmt).replace(tzinfo=IST).astimezone(UTC)
-        except ValueError:
-            continue
-    return None
-
 
 def parse_now(text):
     """--now -> aware UTC. No offset means IST. None -> nsetrader.market.now_ist() (honours NSETRADER_NOW)."""
@@ -238,17 +145,6 @@ def watch_from_files(portfolio="trader/portfolio.json", watchlist="trader/watchl
     return out
 
 
-def company_name(sym, given=None):
-    """A searchable company name: "Tata Consultancy Services Ltd." -> "Tata Consultancy Services"."""
-    name = given
-    if not name:
-        info = symbols.info(sym)
-        name = (info or {}).get("name")
-    if not name:
-        return None
-    return NAME_SUFFIX.sub("", name).strip() or None
-
-
 # ---------------------------------------------------------------- fetching
 
 class Fetcher(object):
@@ -280,176 +176,8 @@ class Fetcher(object):
             raise NewsError(str(exc))
 
 
-def google_query(name, code, hours):
-    days = max(1, int(math.ceil(float(hours) / 24.0)))
-    term = '"%s"' % name if name else code
-    return '%s NSE when:%dd' % (term, days)
-
-
-def google_url(name, code, hours):
-    return GOOGLE % urllib.parse.quote_plus(google_query(name, code, hours))
-
-
 def yahoo_url(sym):
     return YAHOO % urllib.parse.quote(sym, safe=".-")
-
-
-def nse_url(code, now, hours):
-    first = (to_ist(now) - _dt.timedelta(hours=hours)).date()
-    last = to_ist(now).date()
-    return NSE_ANN % (urllib.parse.quote(code, safe="-"), first.strftime("%d-%m-%Y"), last.strftime("%d-%m-%Y"))
-
-
-# ---------------------------------------------------------------- parsing
-
-def _local(tag):
-    return tag.rsplit("}", 1)[-1]
-
-
-def _text(el, name):
-    for c in el.iter():
-        if _local(c.tag) == name:
-            return (c.text or "").strip()
-    return ""
-
-
-def _plain(text):
-    """HTML in an RSS description -> plain text."""
-    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", text or ""))).strip()
-
-
-def parse_rss(data, ticker, source="Google News"):
-    """Google News or Yahoo Finance RSS -> items. Google titles end in " - Publisher": split off."""
-    try:
-        root = ET.fromstring(data)
-    except ET.ParseError as exc:
-        raise NewsError("RSS for %s is not valid XML: %s" % (ticker, exc))
-    out = []
-    for it in root.iter("item"):
-        title = _text(it, "title")
-        link = _text(it, "link")
-        guid = _text(it, "guid") or link
-        publisher = _text(it, "source")
-        if publisher and title.endswith(" - " + publisher):
-            title = title[:-len(publisher) - 3].rstrip()
-        out.append({"id": "rss:" + guid, "source": source, "kind": "headline", "ticker": ticker,
-                    "title": title, "summary": _plain(_text(it, "description")), "publisher": publisher or None,
-                    "link": link, "time": parse_time(_text(it, "pubDate"))})
-    return out
-
-
-_INFORMED = re.compile(r"^.{0,120}? has (?:informed|submitted to) the Exchange(?:,)?\s*(?:about|regarding|that|,)?\s*",
-                       re.I)
-
-
-def parse_nse(data, ticker):
-    """NSE corporate-announcements JSON -> items."""
-    try:
-        rows = json.loads(data.decode("utf-8-sig") if isinstance(data, bytes) else data)
-    except (ValueError, UnicodeDecodeError) as exc:
-        raise NewsError("NSE announcements for %s are not JSON (%s)" % (ticker, exc))
-    if isinstance(rows, dict):
-        rows = rows.get("data") or []
-    if not isinstance(rows, list):
-        raise NewsError("NSE announcements for %s have an unexpected shape" % ticker)
-    out = []
-    for r in rows:
-        if not isinstance(r, dict):
-            continue
-        desc = (r.get("desc") or "Announcement").strip()
-        text = re.sub(r"\s+", " ", (r.get("attchmntText") or "").strip())
-        short = _INFORMED.sub("", text).strip().rstrip(".")
-        short = short[:1].upper() + short[1:] if short else ""
-        if not short or short.lower() == desc.lower():
-            title = desc
-        elif short.lower().startswith(desc.lower()):
-            title = short
-        else:
-            title = "%s: %s" % (desc, short)
-        if len(title) > 220:
-            title = title[:217].rstrip() + "..."
-        hay = "%s %s" % (desc, text)
-        out.append({"id": "nse:%s" % (r.get("seq_id") or r.get("an_dt") or title), "source": NSE_SOURCE,
-                    "kind": "filing", "form": desc, "ticker": ticker, "title": title, "summary": text,
-                    "company": r.get("sm_name"), "important": bool(IMPORTANT_NSE.search(hay)),
-                    "link": r.get("attchmntFile") or "", "time": parse_nse_time(r.get("an_dt") or r.get("sort_date"))})
-    return out
-
-
-def mention_patterns(watch):
-    """How a headline names each symbol: its NSE code, NSE:<CODE>, <CODE>.NS, or the company name."""
-    pats = {}
-    for sym, name in watch.items():
-        code = symbols.nse_code(sym)
-        c = re.escape(code)
-        alts = [r"\(%s\)" % c, r"\bNSEI?\s*:\s*%s(?![A-Z0-9&-])" % c, r"(?<![A-Z0-9&-])%s\.NS\b" % c]
-        if len(code) >= 3:
-            alts.append(r"(?<![A-Za-z0-9&-])%s(?![A-Za-z0-9&-])" % c)
-        short = company_name(sym, name)
-        if short and len(short) >= 4:
-            alts.append(r"(?i:\b%s\b)" % re.escape(short).replace(r"\ ", r"[\s-]+"))
-        pats[sym] = re.compile("|".join(alts))
-    return pats
-
-
-def tag(items, watch):
-    """Which of your symbols each item touches, and why it matters."""
-    pats = mention_patterns(watch)
-    for it in items:
-        hay = "%s %s" % (it["title"], it.get("summary") or "")
-        if it["kind"] == "filing":
-            hay = "%s %s" % (it.get("form") or "", hay)
-        touches = {it["ticker"]} if it["ticker"] in watch else set()
-        it["mentions"] = sorted(t for t, rx in pats.items() if rx.search(hay))
-        touches.update(it["mentions"])
-        it["touches"] = sorted(touches)
-        tags = []
-        for label, ci, cs in _KW:
-            if ci.search(hay) or (cs is not None and cs.search(hay)):
-                tags.append(label)
-        it["tags"] = tags
-    return items
-
-
-def keep_relevant(items, notes=None):
-    """Drop Google News quote pages, and search results that never name their company."""
-    notes = [] if notes is None else notes
-    out, quote_pages, off_topic = [], 0, 0
-    for it in items:
-        if it["kind"] == "headline" and it["source"] == "Google News":
-            if QUOTE_PAGE.search(it["title"]):
-                quote_pages += 1
-                continue
-            if it["ticker"] not in it.get("mentions", []):
-                off_topic += 1
-                continue
-        out.append(it)
-    if quote_pages:
-        notes.append("skipped %d Google News quote or chart page(s)" % quote_pages)
-    if off_topic:
-        notes.append("skipped %d Google News result(s) that do not name the company" % off_topic)
-    return out
-
-
-def dedupe(items):
-    """One item per story: same id, or same link, or same title the same day."""
-    seen, out = {}, []
-    for it in items:
-        keys = [it["id"], it["link"],
-                "%s|%s" % (re.sub(r"\W+", " ", it["title"].lower()).strip(),
-                           to_ist(it["time"]).date() if it["time"] else "")]
-        hit = next((seen[k] for k in keys if k and k in seen), None)
-        if hit is not None:
-            for t in it.get("touches", []):
-                if t not in hit["touches"]:
-                    hit["touches"].append(t)
-            hit["touches"].sort()
-            continue
-        for k in keys:
-            if k:
-                seen[k] = it
-        out.append(it)
-    return out
 
 
 def fingerprint(it):

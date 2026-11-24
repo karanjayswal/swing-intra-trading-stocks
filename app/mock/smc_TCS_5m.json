@@ -1,0 +1,262 @@
+{
+ "interval": "5m",
+ "drawables": {
+  "interval": "15m",
+  "as_of": "2026-11-23 10:00",
+  "zones": [
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 2455.5,
+    "bottom": 2443.6,
+    "mid": 2449.55,
+    "from": 1795427100,
+    "created": 1795428000,
+    "to": null,
+    "status": "open"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 2442.0,
+    "bottom": 2433.7,
+    "mid": 2437.85,
+    "from": 1795426200,
+    "created": 1795427100,
+    "to": null,
+    "status": "open"
+   },
+   {
+    "kind": "ifvg",
+    "dir": -1,
+    "scope": null,
+    "colour": "up",
+    "top": 2438.9,
+    "bottom": 2434.4,
+    "mid": 2436.65,
+    "from": 1794916800,
+    "created": 1794917700,
+    "to": null,
+    "status": "inverse"
+   }
+  ],
+  "lines": [
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 2409.0,
+    "from": 1794921300,
+    "to": 1794926700
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 2387.1,
+    "from": 1794998700,
+    "to": 1795008600
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": -1,
+    "level": 2383.0,
+    "from": 1794993300,
+    "to": 1795079700
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 2384.5,
+    "from": 1795008600,
+    "to": 1795079700
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 2363.0,
+    "from": 1795088700,
+    "to": 1795166100
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 2392.0,
+    "from": 1795166100,
+    "to": 1795169700
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "swing",
+    "dir": 1,
+    "level": 2414.5,
+    "from": 1795171500,
+    "to": 1795426200
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 2411.5,
+    "from": 1795177800,
+    "to": 1795426200
+   }
+  ],
+  "liquidity": [
+   {
+    "side": "ssl",
+    "level": 2375.5,
+    "label": "SSL",
+    "from": 1795185000,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 2320.0,
+    "label": "SSL",
+    "from": 1795166100,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 2447.2,
+    "label": "BSL",
+    "from": 1794913200,
+    "to": 1795427100,
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 2383.0,
+    "label": "SSL",
+    "from": 1794993300,
+    "to": 1795079700,
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 2331.9,
+    "label": "SSL",
+    "from": 1795084200,
+    "to": 1795094100,
+    "status": "swept"
+   },
+   {
+    "side": "bsl",
+    "level": 2414.5,
+    "label": "BSL",
+    "from": 1795171500,
+    "to": 1795425300,
+    "status": "swept"
+   }
+  ],
+  "markers": [
+   {
+    "time": 1794913200,
+    "side": "bsl",
+    "major": false,
+    "level": 2446.0,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1794925800,
+    "side": "ssl",
+    "major": false,
+    "level": 2409.0,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1794993300,
+    "side": "ssl",
+    "major": false,
+    "level": 2384.5,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795006800,
+    "side": "ssl",
+    "major": false,
+    "level": 2387.1,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795094100,
+    "side": "ssl",
+    "major": true,
+    "level": 2331.9,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795166100,
+    "side": "ssl",
+    "major": false,
+    "level": 2327.7,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795169700,
+    "side": "bsl",
+    "major": false,
+    "level": 2406.9,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795425300,
+    "side": "bsl",
+    "major": true,
+    "level": 2414.5,
+    "text": "BSL swept"
+   }
+  ],
+  "pivots": [
+   {
+    "time": 1795084200,
+    "price": 2331.9,
+    "label": "LL",
+    "kind": "low",
+    "confirmed": 1795093200
+   },
+   {
+    "time": 1795166100,
+    "price": 2320.0,
+    "label": "LL",
+    "kind": "low",
+    "confirmed": 1795175100
+   },
+   {
+    "time": 1795171500,
+    "price": 2414.5,
+    "label": "LH",
+    "kind": "high",
+    "confirmed": 1795180500
+   }
+  ],
+  "range": {
+   "dir": 1,
+   "low": 2375.5,
+   "high": 2482.0,
+   "equilibrium": 2428.75,
+   "ote": [
+    2397.86,
+    2415.97
+   ],
+   "from": 1795185000
+  }
+ },
+ "summary": "15-minute structure bullish since Mon 23 Nov 09:30 (CHoCH above ₹2,414.50). ₹2,480.30 is in the premium half of the ₹2,375.50 - ₹2,482.00 range. Nearest bullish order block ₹2,365.00 - ₹2,387.50 (5.78 ATR below). Liquidity below: ₹2,375.50. Buy-side ₹2,414.50 swept Mon 23 Nov 09:15.",
+ "bias": "bullish",
+ "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+ "note": "15-minute structure drawn on the 5-minute chart (SMC is read on 15-minute bars).",
+ "symbol": "TCS.NS",
+ "smc_interval": "15m"
+}

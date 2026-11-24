@@ -78,6 +78,18 @@ Pipeline (swing; intraday differs as noted)
   8. Corporate events (results, board meetings, ex-dates) inside the holding period become warnings for
      the final picks (data.corporate_events; skipped offline with fixtures).
 
+Smart Money Concepts (DESIGN §10.7; nsetrader.smc, spec docs/research/smc-spec.md)
+  Every simulated candidate gets an "smc" block (smc.pick_block): the SMC structure of its daily bars at the
+  plan bar (swing), or of the daily bars before the session plus the 15-minute bars built from its 5-minute
+  bars (intraday): bias bullish / bearish / neutral, aligned, the last structure break, the nearest bullish
+  order block / FVG and buy-side / sell-side liquidity, premium / discount, a summary ending with the evidence
+  note. It is descriptive: it never changes a probability, a score or the ranking (SMC showed no edge on NSE
+  history, 21,499 stock-days). The SMC setups (swing smc_choch_ob, smc_sweep_reversal, smc_fvg_fill; intraday the
+  same rules on 15-minute bars, *_15m) are ordinary setups with the same simulation, analogs and gates.
+  pick(..., smc_filter=True) (CLI --smc-filter) is a PREFERENCE: a candidate whose SMC bias is not bullish is
+  not eligible for the best pick (its ineligible_reason says so) but is still listed; the result warns that the
+  filter is not an edge.
+
 Risk in rupees (DESIGN §1): the stop comes from the chart and is never moved to fit the budget; the
 quantity changes. A budget above 10% of capital is allowed and warned about once in result["warnings"].
 
@@ -113,6 +125,7 @@ from datetime import date, time, timedelta
 
 from nsetrader import DISCLAIMER, costs, data, market, setups, simulate, symbols
 from nsetrader import indicators as ind
+from nsetrader import smc
 
 __all__ = ["pick", "format_text", "plan_json", "write_plan", "parse_period", "parse_money", "parse_risk",
            "parse_pct", "PickError", "STAGES", "SIM_TOP", "MIN_P_HIT", "MIN_RR", "STRETCH_P"]
@@ -702,12 +715,25 @@ def _rr(c):
     return (c["target"] - c["entry"]) / (c["entry"] - c["stop"])
 
 
-def _eligibility(c, min_rr):
+def _eligibility(c, min_rr, smc_filter=False):
     """(eligible, reason): the best pick needs a positive average outcome AFTER charges (ev_r_net > 0),
     reward:risk of at least min_rr and at least MIN_P_HIT odds of the target first counting the fill
     (p_hit x p_fill for a buy-stop, whose simulated paths start filled). After charges, because a trade
-    that only pays before brokerage, STT and stamp duty loses money on average for the user."""
+    that only pays before brokerage, STT and stamp duty loses money on average for the user.
+    smc_filter=True adds: its SMC bias (c["smc"]["bias"]) is bullish (a preference, not an edge)."""
     why = []
+    if smc_filter:
+        sb = c.get("smc") or {}
+        bias = sb.get("bias") or "neutral"
+        if bias != "bullish":
+            tfs = sb.get("timeframes") or []
+            where = ("SMC structure (daily and 15-minute)" if len(tfs) > 1 else
+                     ("daily SMC structure" if tfs == ["1d"] else "SMC structure"))
+            if sb.get("available") is False:
+                why.append("the SMC filter is on and its SMC structure is not available")
+            else:
+                why.append("the SMC filter is on and its %s is %s, not bullish (a preference, not an edge)"
+                           % (where, bias))
     rr = _rr(c)
     if rr < min_rr - 1e-9:
         why.append("reward:risk %.2f is below the %s minimum" % (rr, _rr_txt(min_rr)))
@@ -728,6 +754,51 @@ def _eligibility(c, min_rr):
         return True, None
     txt = "; ".join(why)
     return False, "Not eligible for the best pick: " + txt + "."
+
+
+SMC_FILTER_NOTE = ("SMC filter on: only a candidate whose SMC structure is bullish can be the best pick; the others "
+                   "are still listed. This is a preference, not an edge: on NSE history SMC structure did not improve "
+                   "the odds of a rise (docs/research/smc-spec.md).")
+
+
+def _smc_block(c, ctx):
+    """The Pick "smc" block (smc.pick_block): swing = the daily structure at the plan bar; intraday = the daily
+    bars before the session plus the 15-minute bars built from the candidate's 5-minute bars (completed bars
+    only). Fails soft: on any error the block says it is not available and the bias is neutral."""
+    try:
+        d = c["daily"]
+        i = c["i"] if ctx["mode"] == "swing" else _plan_bar(d, ctx["session_date"])
+        ds = None
+        if i is not None and i >= 0:
+            r = smc.analyze_series(d.upto(i), "1d")
+            ds = r["state"] if r.get("available") else None
+        ms = None
+        m5 = c.get("m5")
+        if ctx["mode"] == "intraday" and m5 is not None and len(m5):
+            r = smc.analyze_series(data.resample(m5, "15m", market.now_ist()), "15m")
+            ms = r["state"] if r.get("available") else None
+        return smc.pick_block(ds, ms)
+    except Exception as e:                      # descriptive context must never stop a pick
+        blk = smc.pick_block(None)
+        blk["reason"] = str(e)[:200]
+        return blk
+
+
+def _smc_no_pick_reason(cands, min_rr):
+    """With the SMC filter on: when some candidates pass every other test and only their SMC bias keeps them
+    out, one sentence that says so (None otherwise, and the usual reason stands)."""
+    blocked = [c for c in cands if _eligibility(c, min_rr)[0]]
+    if not blocked:
+        return None
+    lead = sorted(blocked, key=_eligible_key)[0]
+    n = len(blocked)
+    pf = (lead.get("probability") or {}).get("p_fill")
+    chance = "a %d%% chance%s" % (round(lead["p_hit"] * 100), " if its entry fills" if pf is not None else "")
+    return ("No stock clears the bar with the SMC filter on: %d candidate%s pass%s the odds, reward:risk and "
+            "after-charges tests, but %s SMC structure is not bullish (the leading one, %s, has %s and a %s SMC "
+            "bias); the filter is a preference, not an edge, so turning it off makes %s the best pick."
+            % (n, "" if n == 1 else "s", "es" if n == 1 else "", "its" if n == 1 else "their", lead["symbol"], chance,
+               (lead.get("smc") or {}).get("bias") or "neutral", lead["symbol"]))
 
 
 def _eligible_key(c):
@@ -1009,6 +1080,7 @@ def _pick_dict(c, rank, ctx):
                    "liquidity_cr": c.get("liquidity_cr"), "pre_score": c.get("pre_score")},
         "chart": {"interval": "1d" if ctx["mode"] == "swing" else "5m",
                   "levels": {"entry": e, "stop": s, "target": t, "ta_target": st.ta_target}},
+        "smc": c.get("smc") or smc.pick_block(None),
         "plan_meta": {"setup_meta": _jsonable(st.meta), "opening_range": c.get("opening_range"),
                       "signal_bar_end": c.get("signal_bar_end"), "stop_clamp": c.get("stop_clamp"),
                       "stop_clamp_source": c.get("stop_clamp_source"),
@@ -1076,9 +1148,10 @@ def _attach_events(cands, ctx):
 # ------------------------------------------------------------------ pick()
 
 def pick(capital, target_pct, period, risk_amount=None, risk_pct=None, universe="nifty200", symbols=None,
-         top=5, now=None, progress=None, *, events=None, workers=None, min_rr=None):
+         top=5, now=None, progress=None, *, events=None, workers=None, min_rr=None, smc_filter=False):
     """The best NSE trade plan for the inputs; the shape is DESIGN.md §6.1. Raises PickError on bad input.
-    min_rr (default MIN_RR = 1.0) is the lowest reward:risk the best pick may have."""
+    min_rr (default MIN_RR = 1.0) is the lowest reward:risk the best pick may have. smc_filter=True: only a
+    candidate whose SMC bias is bullish can be the best pick (a preference, not an edge; DESIGN §10.7)."""
     if now is not None:
         nv = now if isinstance(now, str) else _iso(now)
         with _NOW_LOCK:
@@ -1086,14 +1159,14 @@ def pick(capital, target_pct, period, risk_amount=None, risk_pct=None, universe=
             os.environ["NSETRADER_NOW"] = str(nv)
             try:
                 return pick(capital, target_pct, period, risk_amount, risk_pct, universe, symbols, top, None,
-                            progress, events=events, workers=workers, min_rr=min_rr)
+                            progress, events=events, workers=workers, min_rr=min_rr, smc_filter=smc_filter)
             finally:
                 if old is None:
                     os.environ.pop("NSETRADER_NOW", None)
                 else:
                     os.environ["NSETRADER_NOW"] = old
     return _pick(capital, target_pct, period, risk_amount, risk_pct, universe, symbols, top, progress, events,
-                 workers, min_rr)
+                 workers, min_rr, smc_filter=bool(smc_filter))
 
 
 def _universe(universe, syms):
@@ -1119,7 +1192,7 @@ def _universe(universe, syms):
 
 
 def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, top, progress, events, workers,
-          min_rr=None):
+          min_rr=None, smc_filter=False):
     t0 = _time.time()
     capital, pct, risk_amount, risk_pct = _validate(capital, target_pct, risk_amount, risk_pct)
     min_rr = _validate_rr(min_rr)
@@ -1144,7 +1217,8 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
     # ---- horizon
     ctx = {"mode": mode, "pct": pct, "capital": capital, "risk_amount": risk_amount, "risk_pct": risk_pct,
            "product": "CNC" if mode == "swing" else "MIS", "sessions": n_sessions, "events": events,
-           "live": False, "minutes_left": 375, "min_rr": min_rr, "today": today, "in_session": False}
+           "live": False, "minutes_left": 375, "min_rr": min_rr, "today": today, "in_session": False,
+           "smc_filter": bool(smc_filter)}
     if mode == "swing":
         # the setups are read on COMPLETED daily bars, so once today's session has opened the plan starts on
         # the next session (an entry "at the open" today would already be in the past)
@@ -1212,6 +1286,8 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
         warnings.append("Your risk budget of %s is %s%% of your %s capital. That is allowed, but it is a lot to "
                         "lose on one trade; many traders risk 1-2%% per trade."
                         % (_inr0(budget), _pct_txt(budget / capital * 100), _inr0(capital)))
+    if smc_filter:
+        warnings.append(SMC_FILTER_NOTE)
 
     # ---- universe
     prog("Universe", 0, 1, "Loading the %s list" % (universe or "custom"))
@@ -1388,11 +1464,15 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
     if sim_errors:
         scanned["simulation_errors"] = sim_errors[:10]
 
+    # ---- SMC context (descriptive; never changes a probability or the ranking, DESIGN §10.7)
+    for c in done:
+        c["smc"] = _smc_block(c, ctx)
+
     # ---- ranking
     prog("Ranking", 0, 1, "Ranking %d candidates" % len(done))
     for c in done:
         c["rank_score"] = _rank_score(c)
-        c["eligible"], c["ineligible_reason"] = _eligibility(c, min_rr)
+        c["eligible"], c["ineligible_reason"] = _eligibility(c, min_rr, smc_filter=smc_filter)
     elig = sorted([c for c in done if c["eligible"]], key=_eligible_key)
     inel = sorted([c for c in done if not c["eligible"]], key=_closest_key)
     best_c = elig[0] if elig else None
@@ -1420,6 +1500,8 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
                                                _pct_txt(lead["realistic"])))
         if best is None:
             no_pick_reason = _no_eligible_reason(inel, ctx, min_rr, p_words, target_words)
+            if smc_filter:
+                no_pick_reason = _smc_no_pick_reason(inel, min_rr) or no_pick_reason
     else:
         no_pick_reason = _no_candidate_reason(scanned, ctx, len(liquid), skip_reasons, budget, sim_errors, p_words)
     data_block = _data_block(used + m5_used, failed, index, len(syms))
@@ -1433,7 +1515,7 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
               "risk_pct": risk_pct if risk_amount is None else risk_pct, "risk_budget": budget,
               "risk_budget_source": "amount" if risk_amount is not None else "pct",
               "risk_pct_used": risk_pct_used, "universe": uni_name, "symbols": syms if uni_name == "custom" else None,
-              "top": top, "min_rr": min_rr}
+              "top": top, "min_rr": min_rr, "smc_filter": bool(smc_filter)}
     prog("Ranking", 1, 1, "Done in %.1f s" % (_time.time() - t0))
     return {
         "ok": True,
@@ -1785,11 +1867,18 @@ def _pick_lines(p, res, full):
             _inr0(pos["profit_at_target_net"]), _pct_txt(pos["return_on_capital_pct"]))),
         ("Realistic", "about %s%% has even odds in this period" % _pct_txt(p["realistic_target_pct"])),
     ]
+    sb = p.get("smc") or {}
+    if sb.get("summary"):
+        rows.append(("SMC", ("not available" if sb.get("available") is False else "%s%s" % (
+            sb.get("bias") or "neutral", ", aligned" if sb.get("aligned") else ""))
+            + " (descriptive; it does not change the odds)"))
     for k, v in rows:
         out.append("  %-12s %s" % (k, v))
     out.append("  %-12s %s" % ("Sizing", pos.get("limit_note") or ""))
     if full:
         out.append("  Method       %s" % p["probability"]["method"])
+        if sb.get("summary"):
+            out.append("  SMC context  %s" % sb["summary"])
         out.append("  Why")
         for r in p["reasons"]:
             out.append("    - %s" % r)
@@ -1827,9 +1916,9 @@ def format_text(res):
         lines.append("NSE stock pick: intraday (MIS), today %s: entries until %s IST, flat by %s IST" % (
             _day_year(hz["session_date"]), hz["entry_window"][1], hz["flat_by"]))
     risk = "%s (%s%% of capital)" % (_inr0(inp["risk_budget"]), _pct_txt(inp["risk_budget"] / inp["capital"] * 100))
-    lines.append("Capital %s · target +%s%% · max loss %s · min reward:risk %s · universe %s (%d stocks)" % (
+    lines.append("Capital %s · target +%s%% · max loss %s · min reward:risk %s · universe %s (%d stocks)%s" % (
         _inr0(inp["capital"]), _pct_txt(inp["target_pct"]), risk, _rr_txt(inp.get("min_rr", MIN_RR)),
-        inp["universe"], res["scanned"]["universe"]))
+        inp["universe"], res["scanned"]["universe"], " · SMC filter on" if inp.get("smc_filter") else ""))
     state = {"pre_open": "pre-open", "open": "open", "closed": "closed", "holiday": "holiday",
              "weekend": "weekend"}.get(st["state"], st["state"])
     if st.get("holiday_name"):

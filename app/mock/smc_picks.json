@@ -1,0 +1,633 @@
+{
+ "_note": "The Pick smc block (DESIGN 10.7) per symbol|mode, added to the mock picks at serve time.",
+ "picks": {
+  "BSE.NS|swing": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": true,
+   "timeframe": "1d",
+   "timeframes": [
+    "1d"
+   ],
+   "last_event": {
+    "type": "CHoCH",
+    "dir": "up",
+    "time": "2026-10-28",
+    "level": 3474.5,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 3290.4,
+     "bottom": 3190.0,
+     "dist_atr": -4.08,
+     "status": "fresh"
+    },
+    "bullish_fvg": {
+     "top": 3714.3,
+     "bottom": 3665.7,
+     "dist_atr": -0.37,
+     "status": "partial"
+    },
+    "buy_side_liquidity": {
+     "level": 4003.3,
+     "kind": "internal",
+     "dist_atr": 2.15
+    },
+    "sell_side_liquidity": {
+     "level": 3190.0,
+     "kind": "swing",
+     "dist_atr": -4.96
+    }
+   },
+   "zone": "premium",
+   "summary": "Daily structure bullish since Wed 28 Oct (CHoCH above ₹3,474.50). ₹3,757.00 is in the premium half of the ₹3,000.00 - ₹4,003.30 range. Nearest bullish order block ₹3,190.00 - ₹3,290.40 (4.08 ATR below). Liquidity below: ₹3,190.00. Above: ₹4,003.30.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "BAJFINANCE.NS|swing": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": true,
+   "timeframe": "1d",
+   "timeframes": [
+    "1d"
+   ],
+   "last_event": {
+    "type": "CHoCH",
+    "dir": "up",
+    "time": "2026-11-12",
+    "level": 1107.0,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 924.0,
+     "bottom": 899.15,
+     "dist_atr": -5.57,
+     "status": "fresh"
+    },
+    "bullish_fvg": {
+     "top": 1041.0,
+     "bottom": 994.0,
+     "dist_atr": -1.77,
+     "status": "open"
+    },
+    "buy_side_liquidity": {
+     "level": 1176.4,
+     "kind": "swing",
+     "dist_atr": 2.63
+    },
+    "sell_side_liquidity": {
+     "level": 899.15,
+     "kind": "swing",
+     "dist_atr": -6.38
+    }
+   },
+   "zone": "premium",
+   "summary": "Daily structure bullish since Thu 12 Nov (CHoCH above ₹1,107.00). ₹1,095.50 is in the premium half of the ₹899.15 - ₹1,130.40 range. Nearest bullish order block ₹899.15 - ₹924.00 (5.57 ATR below). Liquidity below: ₹899.15. Above: ₹1,176.40. Buy-side ₹1,126.90 swept Mon 23 Nov.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "LT.NS|swing": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": true,
+   "timeframe": "1d",
+   "timeframes": [
+    "1d"
+   ],
+   "last_event": {
+    "type": "CHoCH",
+    "dir": "up",
+    "time": "2026-11-09",
+    "level": 4125.3,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 3663.9,
+     "bottom": 3595.0,
+     "dist_atr": -5.23,
+     "status": "fresh"
+    },
+    "bullish_fvg": {
+     "top": 4097.4,
+     "bottom": 4071.6,
+     "dist_atr": -0.03,
+     "status": "open"
+    },
+    "buy_side_liquidity": {
+     "level": 4259.0,
+     "kind": "internal",
+     "dist_atr": 1.91
+    },
+    "sell_side_liquidity": {
+     "level": 3592.9,
+     "kind": "equal",
+     "dist_atr": -6.08
+    }
+   },
+   "zone": "premium",
+   "summary": "Daily structure bullish since Mon 9 Nov (CHoCH above ₹4,125.30). ₹4,099.90 is in the premium half of the ₹3,592.90 - ₹4,259.00 range. Nearest bullish order block ₹3,595.00 - ₹3,663.90 (5.23 ATR below). Liquidity below: equal lows ₹3,592.90. Above: ₹4,259.00. Buy-side ₹4,213.80 swept Mon 23 Nov.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "HDFCBANK.NS|swing": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": true,
+   "timeframe": "1d",
+   "timeframes": [
+    "1d"
+   ],
+   "last_event": {
+    "type": "CHoCH",
+    "dir": "up",
+    "time": "2026-11-04",
+    "level": 734.9,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 808.8,
+     "bottom": 798.0,
+     "dist_atr": -0.46,
+     "status": "fresh"
+    },
+    "bullish_fvg": {
+     "top": 800.55,
+     "bottom": 788.25,
+     "dist_atr": -0.88,
+     "status": "partial"
+    },
+    "buy_side_liquidity": {
+     "level": 994.0,
+     "kind": "swing",
+     "dist_atr": 8.96
+    },
+    "sell_side_liquidity": {
+     "level": 669.2,
+     "kind": "swing",
+     "dist_atr": -7.55
+    }
+   },
+   "zone": "premium",
+   "summary": "Daily structure bullish since Wed 4 Nov (CHoCH above ₹734.90). ₹817.80 is in the premium half of the ₹669.20 - ₹859.50 range. Nearest bullish order block ₹798.00 - ₹808.80 (0.46 ATR below). Liquidity below: ₹669.20. Above: ₹994.00. Buy-side ₹848.90 swept Fri 20 Nov.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "BHARTIARTL.NS|swing": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": true,
+   "timeframe": "1d",
+   "timeframes": [
+    "1d"
+   ],
+   "last_event": {
+    "type": "CHoCH",
+    "dir": "up",
+    "time": "2026-10-16",
+    "level": 1893.3,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 2089.0,
+     "bottom": 2040.4,
+     "dist_atr": -0.91,
+     "status": "fresh"
+    },
+    "bullish_fvg": {
+     "top": 2123.0,
+     "bottom": 2104.0,
+     "dist_atr": -0.13,
+     "status": "partial"
+    },
+    "buy_side_liquidity": {
+     "level": 2174.5,
+     "kind": "swing",
+     "dist_atr": 1.06
+    },
+    "sell_side_liquidity": {
+     "level": 2040.4,
+     "kind": "internal",
+     "dist_atr": -2.03
+    }
+   },
+   "zone": "premium",
+   "summary": "Daily structure bullish since Fri 16 Oct (CHoCH above ₹1,893.30). ₹2,128.50 is in the premium half of the ₹1,726.30 - ₹2,172.80 range. Nearest bullish order block ₹2,040.40 - ₹2,089.00 (0.91 ATR below). Liquidity below: ₹2,040.40. Above: ₹2,174.50. Buy-side ₹2,172.30 swept Mon 23 Nov.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "BEL.NS|intraday": {
+   "available": true,
+   "bias": "bearish",
+   "aligned": false,
+   "timeframe": "15m",
+   "timeframes": [
+    "1d",
+    "15m"
+   ],
+   "last_event": {
+    "type": "BOS",
+    "dir": "up",
+    "time": "2026-11-23 09:45",
+    "level": 403.45,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 402.7,
+     "bottom": 400.35,
+     "dist_atr": -0.24,
+     "status": "mitigated"
+    },
+    "bullish_fvg": {
+     "top": 394.05,
+     "bottom": 393.65,
+     "dist_atr": -7.12,
+     "status": "open"
+    },
+    "buy_side_liquidity": null,
+    "sell_side_liquidity": {
+     "level": 400.35,
+     "kind": "internal",
+     "dist_atr": -2.11
+    }
+   },
+   "zone": "premium",
+   "summary": "Daily structure bearish since Wed 7 Oct (BOS below ₹382.10). 15-minute structure bullish since Mon 23 Nov 09:45 (BOS above ₹403.45). ₹403.00 is in the premium half of the ₹400.35 - ₹404.40 range. Nearest bullish order block ₹400.35 - ₹402.70 (0.24 ATR below). Liquidity below: ₹400.35. Sell-side ₹400.90 swept Mon 23 Nov 09:30.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "BAJAJ-AUTO.NS|intraday": {
+   "available": true,
+   "bias": "bearish",
+   "aligned": false,
+   "timeframe": "15m",
+   "timeframes": [
+    "1d",
+    "15m"
+   ],
+   "last_event": {
+    "type": "BOS",
+    "dir": "up",
+    "time": "2026-11-20 10:30",
+    "level": 10839.0,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 10532.0,
+     "bottom": 10438.0,
+     "dist_atr": -4.78,
+     "status": "fresh"
+    },
+    "bullish_fvg": {
+     "top": 10729.0,
+     "bottom": 10639.0,
+     "dist_atr": -0.63,
+     "status": "partial"
+    },
+    "buy_side_liquidity": {
+     "level": 10825.0,
+     "kind": "equal",
+     "dist_atr": 1.39
+    },
+    "sell_side_liquidity": {
+     "level": 10438.0,
+     "kind": "swing",
+     "dist_atr": -6.76
+    }
+   },
+   "zone": "discount",
+   "summary": "Daily structure bearish since Tue 15 Sep (CHoCH below ₹11,534.00). 15-minute structure bullish since Fri 20 Nov 10:30 (BOS above ₹10,839.00). ₹10,759.00 is in the discount half of the ₹10,730.00 - ₹10,930.00 range. Nearest bullish order block ₹10,438.00 - ₹10,532.00 (4.78 ATR below). Liquidity below: ₹10,438.00. Above: equal highs ₹10,825.00. Sell-side ₹10,730.00 swept Mon 23 Nov 09:15.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "TECHM.NS|intraday": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": true,
+   "timeframe": "15m",
+   "timeframes": [
+    "1d",
+    "15m"
+   ],
+   "last_event": {
+    "type": "BOS",
+    "dir": "up",
+    "time": "2026-11-23 09:30",
+    "level": 1776.0,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 1732.2,
+     "bottom": 1724.8,
+     "dist_atr": -5.65,
+     "status": "fresh"
+    },
+    "bullish_fvg": {
+     "top": 1786.7,
+     "bottom": 1784.8,
+     "dist_atr": -1.26,
+     "status": "open"
+    },
+    "buy_side_liquidity": null,
+    "sell_side_liquidity": {
+     "level": 1724.8,
+     "kind": "internal",
+     "dist_atr": -6.25
+    }
+   },
+   "zone": "premium",
+   "summary": "Daily structure bullish since Thu 15 Oct (CHoCH above ₹1,649.00). 15-minute structure bullish since Mon 23 Nov 09:30 (BOS above ₹1,776.00). ₹1,802.40 is in the premium half of the ₹1,724.80 - ₹1,803.30 range. Nearest bullish order block ₹1,724.80 - ₹1,732.20 (5.65 ATR below). Liquidity below: ₹1,724.80. Buy-side ₹1,776.00 swept Mon 23 Nov 09:15.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "TCS.NS|intraday": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": true,
+   "timeframe": "15m",
+   "timeframes": [
+    "1d",
+    "15m"
+   ],
+   "last_event": {
+    "type": "CHoCH",
+    "dir": "up",
+    "time": "2026-11-23 09:30",
+    "level": 2414.5,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 2387.5,
+     "bottom": 2365.0,
+     "dist_atr": -5.78,
+     "status": "mitigated"
+    },
+    "bullish_fvg": {
+     "top": 2455.5,
+     "bottom": 2443.6,
+     "dist_atr": -1.54,
+     "status": "open"
+    },
+    "buy_side_liquidity": null,
+    "sell_side_liquidity": {
+     "level": 2375.5,
+     "kind": "internal",
+     "dist_atr": -6.53
+    }
+   },
+   "zone": "premium",
+   "summary": "Daily structure bullish since Fri 16 Oct (BOS above ₹2,399.30). 15-minute structure bullish since Mon 23 Nov 09:30 (CHoCH above ₹2,414.50). ₹2,480.30 is in the premium half of the ₹2,375.50 - ₹2,482.00 range. Nearest bullish order block ₹2,365.00 - ₹2,387.50 (5.78 ATR below). Liquidity below: ₹2,375.50. Buy-side ₹2,414.50 swept Mon 23 Nov 09:15.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "HCLTECH.NS|intraday": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": true,
+   "timeframe": "15m",
+   "timeframes": [
+    "1d",
+    "15m"
+   ],
+   "last_event": {
+    "type": "CHoCH",
+    "dir": "up",
+    "time": "2026-11-23 09:30",
+    "level": 1360.6,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 1343.7,
+     "bottom": 1338.0,
+     "dist_atr": -3.22,
+     "status": "fresh"
+    },
+    "bullish_fvg": {
+     "top": 1316.7,
+     "bottom": 1314.1,
+     "dist_atr": -6.84,
+     "status": "partial"
+    },
+    "buy_side_liquidity": {
+     "level": 1379.8,
+     "kind": "internal",
+     "dist_atr": 1.62
+    },
+    "sell_side_liquidity": {
+     "level": 1338.0,
+     "kind": "internal",
+     "dist_atr": -3.99
+    }
+   },
+   "zone": "premium",
+   "summary": "Daily structure bullish since Fri 16 Oct (CHoCH above ₹1,368.00). 15-minute structure bullish since Mon 23 Nov 09:30 (CHoCH above ₹1,360.60). ₹1,367.70 is in the premium half of the ₹1,338.00 - ₹1,368.00 range. Nearest bullish order block ₹1,338.00 - ₹1,343.70 (3.22 ATR below). Liquidity below: ₹1,338.00. Above: ₹1,379.80. Buy-side ₹1,360.60 swept Mon 23 Nov 09:15.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "DRREDDY.NS|intraday": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": false,
+   "timeframe": "15m",
+   "timeframes": [
+    "1d",
+    "15m"
+   ],
+   "last_event": {
+    "type": "BOS",
+    "dir": "down",
+    "time": "2026-11-23 13:15",
+    "level": 1380.3,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 1380.6,
+     "bottom": 1377.0,
+     "dist_atr": -0.32,
+     "status": "mitigated"
+    },
+    "bullish_fvg": null,
+    "buy_side_liquidity": {
+     "level": 1385.0,
+     "kind": "internal",
+     "dist_atr": 1.1
+    },
+    "sell_side_liquidity": {
+     "level": 1376.5,
+     "kind": "internal",
+     "dist_atr": -1.65
+    }
+   },
+   "zone": "premium",
+   "summary": "Daily structure bullish since Mon 26 Oct (BOS above ₹1,252.80). 15-minute structure bearish since Mon 23 Nov 13:15 (BOS below ₹1,380.30). ₹1,381.60 is in the premium half of the ₹1,376.50 - ₹1,385.00 range. Nearest bullish order block ₹1,377.00 - ₹1,380.60 (0.32 ATR below). Liquidity below: ₹1,376.50. Above: ₹1,385.00. Sell-side ₹1,377.00 swept Mon 23 Nov 14:00.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "AXISBANK.NS|intraday": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": false,
+   "timeframe": "15m",
+   "timeframes": [
+    "1d",
+    "15m"
+   ],
+   "last_event": {
+    "type": "CHoCH",
+    "dir": "down",
+    "time": "2026-11-23 14:00",
+    "level": 1400.0,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 1364.3,
+     "bottom": 1359.2,
+     "dist_atr": -4.26,
+     "status": "fresh"
+    },
+    "bullish_fvg": {
+     "top": 1387.0,
+     "bottom": 1382.5,
+     "dist_atr": -0.78,
+     "status": "open"
+    },
+    "buy_side_liquidity": {
+     "level": 1419.5,
+     "kind": "internal",
+     "dist_atr": 4.2
+    },
+    "sell_side_liquidity": {
+     "level": 1371.6,
+     "kind": "internal",
+     "dist_atr": -3.14
+    }
+   },
+   "zone": "discount",
+   "summary": "Daily structure bullish since Fri 6 Nov (CHoCH above ₹1,293.80). 15-minute structure bearish since Mon 23 Nov 14:00 (CHoCH below ₹1,400.00). ₹1,392.10 is in the discount half of the ₹1,391.60 - ₹1,419.50 range. Nearest bullish order block ₹1,359.20 - ₹1,364.30 (4.26 ATR below). Liquidity below: ₹1,371.60. Above: ₹1,419.50.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "JSWSTEEL.NS|intraday": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": false,
+   "timeframe": "15m",
+   "timeframes": [
+    "1d",
+    "15m"
+   ],
+   "last_event": {
+    "type": "BOS",
+    "dir": "down",
+    "time": "2026-11-23 13:00",
+    "level": 1307.4,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 1301.9,
+     "bottom": 1295.7,
+     "dist_atr": -1.05,
+     "status": "fresh"
+    },
+    "bullish_fvg": null,
+    "buy_side_liquidity": {
+     "level": 1314.2,
+     "kind": "internal",
+     "dist_atr": 1.14
+    },
+    "sell_side_liquidity": {
+     "level": 1302.1,
+     "kind": "internal",
+     "dist_atr": -1.01
+    }
+   },
+   "zone": "discount",
+   "summary": "Daily structure bullish since Thu 5 Nov (CHoCH above ₹1,351.00). 15-minute structure bearish since Mon 23 Nov 13:00 (BOS below ₹1,307.40). ₹1,307.80 is in the discount half of the ₹1,302.10 - ₹1,329.70 range. Nearest bullish order block ₹1,295.70 - ₹1,301.90 (1.05 ATR below). Liquidity below: ₹1,302.10. Above: ₹1,314.20.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "TRENT.NS|intraday": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": false,
+   "timeframe": "15m",
+   "timeframes": [
+    "1d",
+    "15m"
+   ],
+   "last_event": {
+    "type": "CHoCH",
+    "dir": "down",
+    "time": "2026-11-23 13:00",
+    "level": 3204.5,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 3211.4,
+     "bottom": 3183.5,
+     "dist_atr": 1.05,
+     "status": "mitigated"
+    },
+    "bullish_fvg": null,
+    "buy_side_liquidity": {
+     "level": 3214.4,
+     "kind": "internal",
+     "dist_atr": 1.32
+    },
+    "sell_side_liquidity": {
+     "level": 3183.5,
+     "kind": "swing",
+     "dist_atr": -1.51
+    }
+   },
+   "zone": "discount",
+   "summary": "Daily structure bullish since Fri 30 Oct (CHoCH above ₹3,004.70). 15-minute structure bearish since Mon 23 Nov 13:00 (CHoCH below ₹3,204.50). ₹3,200.00 is in the discount half of the ₹3,197.40 - ₹3,224.90 range. Nearest bullish order block ₹3,183.50 - ₹3,211.40 (1.05 ATR below). Liquidity below: ₹3,183.50. Above: ₹3,214.40. Sell-side ₹3,198.00 swept Mon 23 Nov 15:00.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "TITAN.NS|intraday": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": true,
+   "timeframe": "15m",
+   "timeframes": [
+    "1d",
+    "15m"
+   ],
+   "last_event": {
+    "type": "CHoCH",
+    "dir": "up",
+    "time": "2026-11-23 15:00",
+    "level": 4676.7,
+    "scope": "swing"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 4607.6,
+     "bottom": 4601.9,
+     "dist_atr": -4.21,
+     "status": "fresh"
+    },
+    "bullish_fvg": {
+     "top": 4665.4,
+     "bottom": 4655.7,
+     "dist_atr": -0.98,
+     "status": "partial"
+    },
+    "buy_side_liquidity": {
+     "level": 4687.1,
+     "kind": "swing",
+     "dist_atr": 0.23
+    },
+    "sell_side_liquidity": {
+     "level": 4624.6,
+     "kind": "equal",
+     "dist_atr": -3.26
+    }
+   },
+   "zone": "premium",
+   "summary": "Daily structure bullish since Fri 28 Aug (BOS above ₹5,168.00). 15-minute structure bullish since Mon 23 Nov 15:00 (CHoCH above ₹4,676.70). ₹4,683.00 is in the premium half of the ₹4,625.50 - ₹4,686.70 range. Nearest bullish order block ₹4,601.90 - ₹4,607.60 (4.21 ATR below). Liquidity below: equal lows ₹4,624.60. Above: ₹4,687.10.",
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  }
+ }
+}

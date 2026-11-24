@@ -1,0 +1,366 @@
+{
+ "interval": "1d",
+ "drawables": {
+  "interval": "1d",
+  "as_of": "2026-11-23",
+  "zones": [
+   {
+    "kind": "breaker",
+    "dir": -1,
+    "scope": "swing",
+    "colour": "up",
+    "top": 3244.5,
+    "bottom": 3127.97,
+    "mid": 3186.24,
+    "from": "2026-08-05",
+    "created": "2026-09-03",
+    "to": null,
+    "status": "breaker"
+   },
+   {
+    "kind": "fvg",
+    "dir": -1,
+    "scope": null,
+    "colour": "down",
+    "top": 3330.1,
+    "bottom": 3278.1,
+    "mid": 3157.5,
+    "from": "2026-07-07",
+    "created": "2026-07-08",
+    "to": null,
+    "status": "partial"
+   },
+   {
+    "kind": "ifvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "down",
+    "top": 3320.0,
+    "bottom": 3296.7,
+    "mid": 3308.35,
+    "from": "2026-07-02",
+    "created": "2026-07-03",
+    "to": null,
+    "status": "inverse"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 3143.3,
+    "bottom": 3133.5,
+    "mid": 3153.0,
+    "from": "2026-11-11",
+    "created": "2026-11-12",
+    "to": null,
+    "status": "partial"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 3135.0,
+    "bottom": 3079.0,
+    "mid": 3107.0,
+    "from": "2026-11-09",
+    "created": "2026-11-11",
+    "to": null,
+    "status": "open"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 2990.0,
+    "bottom": 2905.0,
+    "mid": 2947.5,
+    "from": "2026-10-30",
+    "created": "2026-11-02",
+    "to": null,
+    "status": "open"
+   }
+  ],
+  "lines": [
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": 1,
+    "level": 2908.0,
+    "from": "2026-05-25",
+    "to": "2026-06-17"
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 2935.0,
+    "from": "2026-07-20",
+    "to": "2026-07-27"
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "swing",
+    "dir": -1,
+    "level": 2836.0,
+    "from": "2026-07-24",
+    "to": "2026-09-03"
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 2723.9,
+    "from": "2026-09-16",
+    "to": "2026-09-24"
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 2847.9,
+    "from": "2026-09-22",
+    "to": "2026-10-06"
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "swing",
+    "dir": 1,
+    "level": 3004.7,
+    "from": "2026-10-14",
+    "to": "2026-10-30"
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 3238.0,
+    "from": "2026-11-11",
+    "to": "2026-11-20"
+   }
+  ],
+  "liquidity": [
+   {
+    "side": "bsl",
+    "level": 3399.7,
+    "label": "BSL",
+    "from": "2026-07-03",
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 3005.6,
+    "label": "SSL",
+    "from": "2026-11-06",
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 2676.2,
+    "label": "SSL",
+    "from": "2026-10-23",
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 2545.8,
+    "label": "SSL",
+    "from": "2026-10-01",
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 2998.67,
+    "label": "BSL",
+    "from": "2026-05-18",
+    "to": "2026-06-17",
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 2653.73,
+    "label": "SSL",
+    "from": "2026-05-18",
+    "to": "2026-09-25",
+    "status": "swept"
+   },
+   {
+    "side": "bsl",
+    "level": 2908.0,
+    "label": "BSL",
+    "from": "2026-05-25",
+    "to": "2026-06-15",
+    "status": "swept"
+   },
+   {
+    "side": "ssl",
+    "level": 2680.0,
+    "label": "SSL",
+    "from": "2026-06-11",
+    "to": "2026-09-25",
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 2836.0,
+    "label": "SSL",
+    "from": "2026-07-24",
+    "to": "2026-09-02",
+    "status": "swept"
+   },
+   {
+    "side": "bsl",
+    "level": 3244.5,
+    "label": "BSL",
+    "from": "2026-08-06",
+    "to": "2026-11-17",
+    "status": "swept"
+   },
+   {
+    "side": "bsl",
+    "level": 3004.7,
+    "label": "BSL",
+    "from": "2026-10-14",
+    "to": "2026-10-30",
+    "status": "taken"
+   }
+  ],
+  "markers": [
+   {
+    "time": "2026-05-25",
+    "side": "bsl",
+    "major": false,
+    "level": 2903.33,
+    "text": "BSL swept"
+   },
+   {
+    "time": "2026-06-11",
+    "side": "ssl",
+    "major": false,
+    "level": 2703.6,
+    "text": "SSL swept"
+   },
+   {
+    "time": "2026-06-15",
+    "side": "bsl",
+    "major": true,
+    "level": 2908.0,
+    "text": "BSL swept"
+   },
+   {
+    "time": "2026-07-24",
+    "side": "ssl",
+    "major": false,
+    "level": 2837.0,
+    "text": "SSL swept"
+   },
+   {
+    "time": "2026-09-02",
+    "side": "ssl",
+    "major": true,
+    "level": 2836.0,
+    "text": "SSL swept"
+   },
+   {
+    "time": "2026-09-25",
+    "side": "ssl",
+    "major": true,
+    "level": 2653.73,
+    "text": "SSL swept"
+   },
+   {
+    "time": "2026-11-17",
+    "side": "bsl",
+    "major": true,
+    "level": 3244.5,
+    "text": "BSL swept"
+   }
+  ],
+  "pivots": [
+   {
+    "time": "2026-05-18",
+    "price": 2653.73,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": "2026-06-02"
+   },
+   {
+    "time": "2026-05-25",
+    "price": 2908.0,
+    "label": "LH",
+    "kind": "high",
+    "confirmed": "2026-06-09"
+   },
+   {
+    "time": "2026-06-11",
+    "price": 2680.0,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": "2026-06-25"
+   },
+   {
+    "time": "2026-07-03",
+    "price": 3399.7,
+    "label": "HH",
+    "kind": "high",
+    "confirmed": "2026-07-17"
+   },
+   {
+    "time": "2026-07-24",
+    "price": 2836.0,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": "2026-08-07"
+   },
+   {
+    "time": "2026-08-06",
+    "price": 3244.5,
+    "label": "LH",
+    "kind": "high",
+    "confirmed": "2026-08-20"
+   },
+   {
+    "time": "2026-10-01",
+    "price": 2545.8,
+    "label": "LL",
+    "kind": "low",
+    "confirmed": "2026-10-16"
+   },
+   {
+    "time": "2026-10-14",
+    "price": 3004.7,
+    "label": "LH",
+    "kind": "high",
+    "confirmed": "2026-10-29"
+   },
+   {
+    "time": "2026-10-23",
+    "price": 2676.2,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": "2026-11-06"
+   }
+  ],
+  "range": {
+   "dir": 1,
+   "low": 2676.2,
+   "high": 3278.1,
+   "equilibrium": 2977.15,
+   "ote": [
+    2802.6,
+    2904.92
+   ],
+   "from": "2026-10-23"
+  }
+ },
+ "summary": "Daily structure bullish since Fri 30 Oct (CHoCH above ₹3,004.70). ₹3,208.00 is in the premium half of the ₹2,676.20 - ₹3,278.10 range. Nearest bullish order block ₹2,676.20 - ₹2,775.20 (5.25 ATR below). Liquidity below: ₹3,005.60. Above: ₹3,399.70. Buy-side ₹3,244.50 swept Tue 17 Nov.",
+ "bias": "bullish",
+ "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+ "symbol": "TRENT.NS"
+}

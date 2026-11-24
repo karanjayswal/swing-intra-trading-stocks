@@ -1,0 +1,255 @@
+{
+ "interval": "5m",
+ "drawables": {
+  "interval": "15m",
+  "as_of": "2026-11-23 10:00",
+  "zones": [
+   {
+    "kind": "ob",
+    "dir": 1,
+    "scope": "swing",
+    "colour": "up",
+    "top": 402.7,
+    "bottom": 400.35,
+    "mid": 401.52,
+    "from": 1795166100,
+    "created": 1795427100,
+    "to": null,
+    "status": "mitigated"
+   },
+   {
+    "kind": "ifvg",
+    "dir": -1,
+    "scope": null,
+    "colour": "up",
+    "top": 401.8,
+    "bottom": 401.65,
+    "mid": 401.73,
+    "from": 1795185000,
+    "created": 1795185900,
+    "to": null,
+    "status": "inverse"
+   },
+   {
+    "kind": "breaker",
+    "dir": -1,
+    "scope": "internal",
+    "colour": "up",
+    "top": 396.25,
+    "bottom": 394.6,
+    "mid": 395.43,
+    "from": 1795000500,
+    "created": 1795005000,
+    "to": null,
+    "status": "breaker"
+   }
+  ],
+  "lines": [
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 399.7,
+    "from": 1794906900,
+    "to": 1794913200
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 396.9,
+    "from": 1794920400,
+    "to": 1794993300
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 393.7,
+    "from": 1794997800,
+    "to": 1795005000
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 395.7,
+    "from": 1795011300,
+    "to": 1795079700
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": 1,
+    "level": 400.3,
+    "from": 1794925800,
+    "to": 1795080600
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": 1,
+    "level": 402.6,
+    "from": 1795081500,
+    "to": 1795100400
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 402.65,
+    "from": 1795181400,
+    "to": 1795426200
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": 1,
+    "level": 403.45,
+    "from": 1795100400,
+    "to": 1795427100
+   }
+  ],
+  "liquidity": [
+   {
+    "side": "ssl",
+    "level": 400.35,
+    "label": "SSL",
+    "from": 1795166100,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 399.6,
+    "label": "SSL",
+    "from": 1795094100,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 392.7,
+    "label": "SSL",
+    "from": 1795006800,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 400.3,
+    "label": "BSL",
+    "from": 1794925800,
+    "to": 1795080600,
+    "status": "taken"
+   },
+   {
+    "side": "bsl",
+    "level": 402.6,
+    "label": "BSL",
+    "from": 1795081500,
+    "to": 1795100400,
+    "status": "taken"
+   },
+   {
+    "side": "bsl",
+    "level": 403.45,
+    "label": "BSL",
+    "from": 1795100400,
+    "to": 1795425300,
+    "status": "swept"
+   }
+  ],
+  "markers": [
+   {
+    "time": 1794911400,
+    "side": "ssl",
+    "major": false,
+    "level": 399.7,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1794997800,
+    "side": "ssl",
+    "major": false,
+    "level": 393.85,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795004100,
+    "side": "ssl",
+    "major": false,
+    "level": 393.7,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795081500,
+    "side": "bsl",
+    "major": false,
+    "level": 402.5,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795185000,
+    "side": "ssl",
+    "major": false,
+    "level": 401.25,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795425300,
+    "side": "bsl",
+    "major": true,
+    "level": 403.45,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795426200,
+    "side": "ssl",
+    "major": false,
+    "level": 400.9,
+    "text": "SSL swept"
+   }
+  ],
+  "pivots": [
+   {
+    "time": 1795081500,
+    "price": 402.6,
+    "label": "HH",
+    "kind": "high",
+    "confirmed": 1795090500
+   },
+   {
+    "time": 1795094100,
+    "price": 399.6,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": 1795167900
+   },
+   {
+    "time": 1795100400,
+    "price": 403.45,
+    "label": "HH",
+    "kind": "high",
+    "confirmed": 1795174200
+   }
+  ],
+  "range": {
+   "dir": 1,
+   "low": 400.35,
+   "high": 404.4,
+   "equilibrium": 402.38,
+   "ote": [
+    401.2,
+    401.89
+   ],
+   "from": 1795166100
+  }
+ },
+ "summary": "15-minute structure bullish since Mon 23 Nov 09:45 (BOS above ₹403.45). ₹403.00 is in the premium half of the ₹400.35 - ₹404.40 range. Nearest bullish order block ₹400.35 - ₹402.70 (0.24 ATR below). Liquidity below: ₹400.35. Sell-side ₹400.90 swept Mon 23 Nov 09:30.",
+ "bias": "bullish",
+ "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+ "note": "15-minute structure drawn on the 5-minute chart (SMC is read on 15-minute bars).",
+ "symbol": "BEL.NS",
+ "smc_interval": "15m"
+}

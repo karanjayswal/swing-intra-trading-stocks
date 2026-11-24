@@ -1096,5 +1096,536 @@ class FrontEndCase(unittest.TestCase):
                 self.assertIn(name + ":", light, name)
 
 
+
+# ============================================================================ the "Analyze a stock" tab (DESIGN 10)
+
+ANALYSIS_KEYS = {"ok", "kind", "generated_at", "query", "symbol", "name", "industry", "isin", "alternatives", "price",
+                 "market", "odds", "technical", "smc", "fundamentals", "news", "big_money", "verdict", "warnings", "data",
+                 "disclaimer"}
+ODDS_KEYS = {"available", "method", "atr_pct", "horizons", "touch_up", "close_up", "touch_down", "confidence_upside",
+             "query", "base_rate", "calibration", "notes"}
+SMC_EVIDENCE = ("SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance "
+                "(see docs/research/smc-spec.md).")
+ANALYSIS_MOCKS = ("analysis_RELIANCE.json", "analysis_M_and_M.json")
+
+
+def drawable_times(d):
+    """Every bar time a drawables document (smc-spec 9.2) refers to."""
+    out = []
+    for z in d.get("zones", []):
+        out += [z["from"], z["created"]] + ([z["to"]] if z.get("to") is not None else [])
+    for ln in d.get("lines", []):
+        out += [ln["from"], ln["to"]]
+    for q in d.get("liquidity", []):
+        out += [q["from"]] + ([q["to"]] if q.get("to") is not None else [])
+    out += [m["time"] for m in d.get("markers", [])] + [p["time"] for p in d.get("pivots", [])]
+    if d.get("range"):
+        out.append(d["range"]["from"])
+    return out
+
+
+class AnalyzeMockServerCase(unittest.TestCase):
+    """/api/search, /api/analyze and /api/chart?smc=1 in --mock mode (DESIGN 10.4), plus the first screen's
+    SMC filter (10.7)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd = server.make_server(port=0, mock=True, mock_delay=0.3)
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        cls.thread.start()
+        cls.c = Client(cls.httpd.server_address[1])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    def run_job(self, path, body, timeout=15):
+        res, doc = self.c.json("POST", path, body)
+        self.assertEqual(res.status, 200, doc)
+        self.assertRegex(doc["job_id"], r"^[a-f0-9]{16}$")
+        stages, deadline = [], time.time() + timeout
+        while time.time() < deadline:
+            res, job = self.c.json("GET", "/api/job/" + doc["job_id"])
+            self.assertEqual(res.status, 200)
+            self.assertEqual(set(job), JOB_KEYS)
+            if job["progress"]["stage"] not in stages:
+                stages.append(job["progress"]["stage"])
+            if job["state"] in ("done", "error"):
+                return job, stages
+            time.sleep(0.03)
+        self.fail("job did not finish")
+
+    # ---------------------------------------------------------------- search
+    def test_search_ranks_symbol_alias_and_name(self):
+        def first(q):
+            res, doc = self.c.json("GET", "/api/search?q=" + urllib_quote(q))
+            self.assertEqual(res.status, 200, doc)
+            self.assertEqual(set(doc), {"query", "results"})
+            for r in doc["results"]:
+                self.assertEqual(set(r), {"symbol", "name", "industry", "match", "score"})
+                self.assertRegex(r["symbol"], r"^[A-Z0-9&\-]{1,20}\.NS$")
+            return doc["results"]
+        self.assertEqual((first("reliance")[0]["symbol"], first("reliance")[0]["match"]), ("RELIANCE.NS", "symbol"))
+        self.assertEqual(first("m&m")[0]["symbol"], "M&M.NS")                 # the & survives the URL
+        self.assertEqual(first("RELIANCE.NS")[0]["symbol"], "RELIANCE.NS")
+        self.assertEqual(first("sbi")[0]["symbol"], "SBIN.NS")                # alias table
+        self.assertEqual(first("infosys")[0]["symbol"], "INFY.NS")            # whole-word name match
+        tata = first("tata motors")
+        self.assertEqual({r["symbol"] for r in tata[:2]}, {"TMPV.NS", "TMCV.NS"})   # two listings after the demerger
+        self.assertEqual(tata[0]["score"], tata[1]["score"])
+        self.assertEqual(first("qqxqzz"), [])
+        res, doc = self.c.json("GET", "/api/search?q=mahi&limit=2")
+        self.assertEqual(len(doc["results"]), 2)
+
+    def test_search_rejects_bad_input(self):
+        for q, field in (("q=r", "q"), ("", "q"), ("q=" + "x" * 61, "q"), ("q=tcs&limit=0", "limit"),
+                         ("q=tcs&limit=21", "limit"), ("q=tcs&limit=abc", "limit"), ("q=a%01b", "q")):
+            res, doc = self.c.json("GET", "/api/search?" + q)
+            self.assertEqual(res.status, 400, q)
+            self.assertEqual(doc.get("field"), field, q)
+        res, doc = self.c.json("POST", "/api/search", {"q": "tcs"})
+        self.assertEqual(res.status, 405)
+
+    # ---------------------------------------------------------------- analyze
+    def test_analyze_job_lifecycle_and_contract(self):
+        job, stages = self.run_job("/api/analyze", {"query": "reliance"})
+        self.assertEqual(job["state"], "done", job["error"])
+        r = job["result"]
+        self.assertTrue(ANALYSIS_KEYS <= set(r), ANALYSIS_KEYS - set(r))
+        self.assertEqual((r["ok"], r["kind"], r["symbol"], r["query"]), (True, "analysis", "RELIANCE.NS", "reliance"))
+        self.assertTrue(set(stages) - {"Queued"} <= set(server.ANALYZE_STAGES), stages)
+        self.assertIn("Fundamentals", stages)
+        self.assertIn("not investment advice", r["disclaimer"])
+        res, again = self.c.json("POST", "/api/analyze", {"symbol": "M&M.NS"})
+        self.assertEqual(res.status, 200)
+
+    def test_analyze_answers_a_typed_question_exactly(self):
+        job, _ = self.run_job("/api/analyze", {"symbol": "m&m", "target_pct": 7, "horizon": "2w"})
+        q = job["result"]["odds"]["query"]
+        self.assertEqual((q["pct"], q["horizon"]), (7.0, "2w"))
+        # method V from the reference tables: k = 7 / ATR%, 10 sessions
+        with open(os.path.join(MOCK, "odds_v_tables.json"), encoding="utf-8") as f:
+            tables = json.load(f)["curves"]
+        atr = job["result"]["odds"]["atr_pct"]
+        self.assertAlmostEqual(q["p_touch"], round(server._v_share(tables, "up", 10, 7 / atr), 3), places=3)
+        self.assertRegex(q["text"], r"^(About \d+%|Under 3%|Over 97%) chance of touching \+7% \(₹[\d,]+\.\d\d\) within 2 weeks")
+        self.assertLess(q["p_close"], q["p_touch"])
+        lo, hi = q["band"]
+        self.assertLessEqual(lo, q["p_touch"] + 1e-9)
+        # a question already in the grid is answered with the grid's own number
+        job, _ = self.run_job("/api/analyze", {"symbol": "RELIANCE.NS", "target_pct": 5, "horizon": "1w"})
+        o = job["result"]["odds"]
+        cell = [x for x in o["touch_up"]["1w"] if x["pct"] == 5][0]
+        self.assertAlmostEqual(o["query"]["p_touch"], cell["p"], places=2)
+
+    def test_analyze_ambiguous_not_found_and_unknown(self):
+        job, _ = self.run_job("/api/analyze", {"query": "tata motors"})
+        r = job["result"]
+        self.assertEqual((r["ok"], r["kind"], r["reason"]), (False, "analysis", "ambiguous"))
+        self.assertEqual({a["symbol"] for a in r["alternatives"]}, {"TMPV.NS", "TMCV.NS"})
+        self.assertIn("demerged", r["message"])
+        job, _ = self.run_job("/api/analyze", {"query": "qqxqzz"})
+        r = job["result"]
+        self.assertEqual((r["ok"], r["reason"]), (False, "not_found"))
+        self.assertIn("qqxqzz", r["message"])
+        self.assertIsInstance(r["alternatives"], list)
+        job, _ = self.run_job("/api/analyze", {"symbol": "ETERNAL.NS"})       # no sample for it in mock mode
+        self.assertEqual(job["state"], "error")
+        self.assertIn("RELIANCE.NS and M&M.NS", job["error"])
+        self.assertNotIn(ROOT, job["error"])
+
+    def test_analyze_rejects_bad_input(self):
+        cases = [({}, "query"), ({"query": ""}, "query"), ({"query": "r"}, "query"), ({"query": "x" * 61}, "query"),
+                 ({"query": 5}, "query"), ({"symbol": "RELIANCE.BO"}, "symbol"), ({"symbol": ["TCS"]}, "symbol"),
+                 ({"symbol": "BAD SYM!"}, "symbol"), ({"query": "tcs", "target_pct": 0}, "target_pct"),
+                 ({"query": "tcs", "target_pct": 51}, "target_pct"), ({"query": "tcs", "target_pct": "x"}, "target_pct"),
+                 ({"query": "tcs", "horizon": "5y"}, "horizon"), ({"query": "tcs", "horizon": "intraday"}, "horizon")]
+        for body, field in cases:
+            res, doc = self.c.json("POST", "/api/analyze", body)
+            self.assertEqual(res.status, 400, (body, doc))
+            self.assertEqual(doc.get("field"), field, (body, doc))
+        res, doc = self.c.json("GET", "/api/analyze")
+        self.assertEqual(res.status, 405)
+        res, doc = self.c.json("POST", "/api/analyze", raw=json.dumps({"query": "tcs"}).encode(),
+                               headers={"Content-Type": "text/plain"})
+        self.assertEqual(res.status, 415)
+        res, doc = self.c.json("POST", "/api/analyze", {"query": "tcs"}, headers={"Origin": "https://evil.example"})
+        self.assertEqual(res.status, 403)                      # CSRF guard, as for /api/pick
+        p = server.parse_analyze_request({"query": "  Tata   Motors ", "target_pct": "7.5", "horizon": "1M"})
+        self.assertEqual((p["query"], p["symbol"], p["target_pct"], p["horizon"]), ("Tata Motors", None, 7.5, "1m"))
+        p = server.parse_analyze_request({"symbol": "m&m"})
+        self.assertEqual((p["symbol"], p["query"], p["horizon"]), ("M&M.NS", "M&M.NS", "1w"))
+
+    # ---------------------------------------------------------------- chart: 60m / 15m and SMC overlays
+    def test_chart_smc_overlay_sits_on_the_chart_bars(self):
+        for sym, iv in (("RELIANCE.NS", "1d"), ("RELIANCE.NS", "60m"), ("RELIANCE.NS", "15m"), ("M%26M.NS", "1d"),
+                        ("M%26M.NS", "15m"), ("BSE.NS", "1d"), ("BEL.NS", "5m")):
+            res, doc = self.c.json("GET", "/api/chart?symbol=%s&interval=%s&bars=2000&smc=1" % (sym, iv))
+            self.assertEqual(res.status, 200, (sym, iv, doc))
+            self.assertEqual(set(doc), {"symbol", "interval", "provider", "bars", "overlays", "smc"})
+            smc = doc["smc"]
+            self.assertTrue(smc["available"])
+            self.assertEqual(smc["evidence_note"], SMC_EVIDENCE)
+            self.assertTrue(smc["summary"])
+            d = smc["drawables"]
+            self.assertTrue({"zones", "lines", "liquidity", "markers", "pivots", "range"} <= set(d))
+            times = {b["time"] for b in doc["bars"]}
+            missing = [t for t in drawable_times(d) if t not in times]
+            self.assertEqual(missing, [], (sym, iv))
+            for z in d["zones"]:
+                self.assertLess(z["bottom"], z["top"] + 1e-9)
+                self.assertIn(z["colour"], ("up", "down"))
+            for m in d["markers"]:
+                self.assertIn(m["side"], ("ssl", "bsl"))
+            if iv != "1d":
+                self.assertIsInstance(doc["bars"][-1]["time"], int)
+        res, doc = self.c.json("GET", "/api/chart?symbol=RELIANCE.NS&interval=60m&bars=50")
+        self.assertEqual(res.status, 200)
+        self.assertNotIn("smc", doc)
+        self.assertEqual(len(doc["bars"]), 50)
+        res, doc = self.c.json("GET", "/api/chart?symbol=TCS.NS&interval=1d&smc=1")
+        self.assertEqual(res.status, 200)
+        self.assertTrue(doc["smc"]["available"])
+        res, doc = self.c.json("GET", "/api/chart?symbol=TCS.NS&interval=60m")    # no 60m sample for a pick stock
+        self.assertEqual(res.status, 404)
+        res, doc = self.c.json("GET", "/api/chart?symbol=TCS.NS&smc=maybe")
+        self.assertEqual((res.status, doc.get("field")), (400, "smc"))
+
+    # ---------------------------------------------------------------- first screen: SMC on picks and the filter
+    def test_picks_carry_smc_and_the_filter_is_a_preference(self):
+        res, doc = self.c.json("POST", "/api/pick", {"capital": 100000, "pct": 4, "period": "1w", "risk_amount": 1000,
+                                                     "universe": "nifty50"})
+        job = doc["job_id"]
+        while True:
+            res, j = self.c.json("GET", "/api/job/" + job)
+            if j["state"] in ("done", "error"):
+                break
+            time.sleep(0.03)
+        plain = j["result"]
+        self.assertFalse(plain["inputs"]["smc_filter"])
+        for p in [plain["best"]] + plain["alternatives"]:
+            s = p["smc"]
+            self.assertIn(s["bias"], ("bullish", "bearish", "neutral"))
+            self.assertIn(s["zone"], ("premium", "discount", "equilibrium", None))
+            self.assertIsInstance(s["aligned"], bool)
+            self.assertTrue({"bullish_ob", "bullish_fvg", "buy_side_liquidity", "sell_side_liquidity"} <= set(s["nearest"]))
+            self.assertEqual(s["evidence_note"], SMC_EVIDENCE)
+        # intraday sample: the best pick (BEL) is not bullish, so with the filter nothing is eligible
+        job, _ = self.run_job("/api/pick", {"capital": 100000, "pct": 0.8, "period": "intraday", "risk_amount": 1000,
+                                            "universe": "nifty50", "smc_filter": True})
+        r = job["result"]
+        self.assertTrue(r["inputs"]["smc_filter"])
+        self.assertIsNone(r["best"])
+        self.assertIn("SMC", r["no_pick_reason"])
+        self.assertEqual([p["rank"] for p in r["alternatives"]], list(range(1, len(r["alternatives"]) + 1)))
+        for p in r["alternatives"]:
+            self.assertFalse(p["eligible"])
+            if p["smc"]["bias"] != "bullish":
+                self.assertIn("SMC structure", p["ineligible_reason"])
+        self.assertTrue(any("preference, not an edge" in w for w in r["warnings"]))
+        # the odds never change with the filter (SMC showed no edge)
+        job2, _ = self.run_job("/api/pick", {"capital": 100000, "pct": 0.8, "period": "intraday", "risk_amount": 1000,
+                                             "universe": "nifty50"})
+        before = {p["symbol"]: p["probability"]["target_first"] for p in [job2["result"]["best"]] + job2["result"]["alternatives"]}
+        after = {p["symbol"]: p["probability"]["target_first"] for p in r["alternatives"]}
+        self.assertEqual(before, after)
+        res, doc = self.c.json("POST", "/api/pick", {"capital": 100000, "pct": 3, "period": "1w", "smc_filter": "yes"})
+        self.assertEqual((res.status, doc.get("field")), (400, "smc_filter"))
+        self.assertFalse(server.parse_pick_request({"capital": 1, "pct": 1, "period": "1w"})["smc_filter"])
+        self.assertTrue(server.parse_pick_request({"capital": 1, "pct": 1, "period": "1w", "smc_filter": True})["smc_filter"])
+
+
+def urllib_quote(text):
+    import urllib.parse
+    return urllib.parse.quote(text)
+
+
+class AnalysisMockDataCase(unittest.TestCase):
+    """app/mock/analysis_*.json follow DESIGN 10.3 and the honesty rules of 10.1."""
+
+    def load(self, name):
+        with open(os.path.join(MOCK, name), encoding="utf-8") as f:
+            return json.load(f)
+
+    def test_contract_and_honesty(self):
+        tables = self.load("odds_v_tables.json")["curves"]
+        for name in ANALYSIS_MOCKS:
+            r = self.load(name)
+            self.assertTrue(ANALYSIS_KEYS <= set(r), (name, ANALYSIS_KEYS - set(r)))
+            self.assertEqual(server.mock_analysis_name(r["symbol"]), name)
+            o = r["odds"]
+            self.assertTrue(ODDS_KEYS <= set(o), (name, ODDS_KEYS - set(o)))
+            self.assertEqual(o["method"], "volatility-scaled pooled history (method V)")
+            hz = {h["key"]: h["sessions"] for h in o["horizons"]}
+            self.assertEqual(hz, {"1d": 1, "1w": 5, "2w": 10, "1m": 21, "3m": 63})
+            for key, rows in o["touch_up"].items():
+                ps = [x["p"] for x in sorted(rows, key=lambda x: x["pct"])]
+                self.assertEqual(ps, sorted(ps, reverse=True), (name, key))      # a bigger move is never likelier
+                for x in rows:
+                    self.assertTrue(0 <= x["p"] <= 1)
+                    # every number is method V on the stock's ATR, nothing added (DESIGN 10.1)
+                    self.assertAlmostEqual(x["p"], round(server._v_share(tables, "up", hz[key], x["pct"] / o["atr_pct"]), 3),
+                                           delta=0.006, msg=(name, key, x))
+            for key, c in o["confidence_upside"].items():
+                self.assertLess(c["80"], c["50"])
+                self.assertLess(c["50"], c["20"])
+            q = o["query"]
+            self.assertRegex(q["text"], r"^About \d+% chance of touching \+5% \(₹[\d,]+\.\d\d\) within 1 week; about \d+% of closing")
+            self.assertEqual(o["base_rate"]["touch_5pct_1w"], 0.162)
+            self.assertIn("79.9%", o["calibration"]["note"])
+            self.assertEqual(r["smc"]["evidence_note"], SMC_EVIDENCE)
+            self.assertEqual(set(r["smc"]["drawables"]), {"1d", "60m", "15m"})
+            self.assertEqual(set(r["smc"]["timeframes"]), {"1d", "60m", "15m"})
+            v = r["verdict"]
+            self.assertIn(v["label"], ("Bullish", "Neutral", "Bearish"))
+            self.assertIn("never changes the odds", v["honesty"])
+            self.assertAlmostEqual(sum(p["weight"] for p in v["pillars"].values()), 1.0, places=6)
+            want = sum(v["pillars"][k]["weight"] * r[k]["score"] for k in ("technical", "news", "big_money", "fundamentals"))
+            self.assertAlmostEqual(v["overall"], want, delta=0.06)
+            self.assertTrue(0 <= v["agreement"] <= 100)
+            cs = r["big_money"]["consensus"]
+            self.assertEqual(cs["note"], "From headlines in the last 30 days, not a full analyst consensus.")
+            self.assertEqual(cs["n"], len(r["big_money"]["broker_calls"]))
+            # no new Moneycontrol endpoints, no paywalled fields: headline links and NSE files only
+            blob = json.dumps(r)
+            for banned in ("priceapi.moneycontrol", "api.moneycontrol", "price-forecast", "mccode", "displayLock"):
+                self.assertNotIn(banned, blob, (name, banned))
+            for it in r["news"]["items"] + r["big_money"]["broker_calls"]:
+                self.assertTrue(it["url"].startswith("https://news.google.com/"), it["url"])
+            for l in r["fundamentals"]["links"]:
+                self.assertTrue(l["url"].startswith("https://nsearchives.nseindia.in/"), l["url"])
+            self.assertIn("not investment advice", r["disclaimer"])
+            dumped = json.dumps(r, allow_nan=False)
+            self.assertNotIn(ROOT, dumped)
+
+    def test_analysis_drawables_match_the_chart_files(self):
+        for name in ANALYSIS_MOCKS:
+            r = self.load(name)
+            for iv in ("1d", "60m", "15m"):
+                chart = self.load(server.mock_chart_name(r["symbol"], iv))
+                times = {b["time"] for b in chart["bars"]}
+                d = r["smc"]["drawables"][iv]
+                self.assertEqual([t for t in drawable_times(d) if t not in times], [], (name, iv))
+                self.assertEqual(d, self.load(server.mock_chart_name(r["symbol"], iv).replace("chart_", "smc_", 1))["drawables"])
+        rel = self.load("analysis_RELIANCE.json")
+        st = rel["smc"]["timeframes"]["1d"]
+        # smc-spec 12.1: the swing CHoCH of Wed 11 Nov above 1,333.00, premium of the 1,152.20 - 1,390.00 range
+        self.assertEqual((st["last_event"]["type"], st["last_event"]["time"], st["last_event"]["level"]), ("CHoCH", "2026-11-11", 1333.0))
+        self.assertEqual((st["premium_discount"]["zone"], st["premium_discount"]["range"]), ("premium", [1152.2, 1390.0]))
+
+    def test_ambiguous_and_search_samples(self):
+        amb = self.load("analysis_ambiguous.json")
+        self.assertEqual((amb["ok"], amb["reason"], amb["query"]), (False, "ambiguous", "tata motors"))
+        idx = self.load("search_index.json")
+        syms = {r["symbol"] for r in idx["rows"]}
+        self.assertTrue({"RELIANCE.NS", "M&M.NS", "TMPV.NS", "TMCV.NS", "SBIN.NS"} <= syms)
+        for alias, codes in idx["aliases"].items():
+            for c in codes:
+                self.assertIn(c + ".NS", syms, alias)
+
+
+class AnalyzeFrontEndCase(unittest.TestCase):
+    """Source-level guards for the analyze tab and the first screen's SMC (DESIGN 10.5, 10.7)."""
+
+    @classmethod
+    def setUpClass(cls):
+        def read(name):
+            with open(os.path.join(STATIC, name), encoding="utf-8") as f:
+                return f.read()
+        cls.js, cls.az, cls.smc, cls.css, cls.html = (read("app.js"), read("analyze.js"), read("smc-overlay.js"),
+                                                      read("styles.css"), read("index.html"))
+
+    def test_new_scripts_parse_and_load_in_order(self):
+        if os.path.exists(JSC):
+            for name in ("analyze.js", "smc-overlay.js"):
+                out = subprocess.run([JSC, "-e", 'checkSyntax("%s")' % os.path.join(STATIC, name)],
+                                     capture_output=True, text=True, timeout=60)
+                self.assertEqual(out.returncode, 0, (name, out.stdout, out.stderr))
+        h = self.html
+        self.assertLess(h.index("lightweight-charts.standalone"), h.index("/static/smc-overlay.js"))
+        self.assertLess(h.index("/static/smc-overlay.js"), h.index("/static/app.js"))
+        self.assertLess(h.index("/static/app.js"), h.index("/static/analyze.js"))
+        for src in (self.az, self.smc):
+            self.assertNotIn("innerHTML", src)                        # API text is inserted as text only
+            self.assertNotIn("eval(", src)
+
+    def test_tabs_search_and_states(self):
+        h = self.html
+        for needle in ('href="#find"', 'href="#analyze"', 'aria-current="page"', 'role="combobox"', 'aria-controls="az-list"',
+                       'aria-autocomplete="list"', 'role="listbox"', 'id="az-recent"', 'id="az-view"'):
+            self.assertIn(needle, h)
+        self.assertNotIn('id="analyze"', h)            # a hash route must not jump to an element
+        for needle in ("ArrowDown", "ArrowUp", "Escape", "aria-activedescendant", "aria-selected"):
+            self.assertIn(needle, self.az)
+        # recent searches live in localStorage, always inside try / catch
+        self.assertEqual(self.az.count("window.localStorage."), self.az.count("try { window.localStorage.") +
+                         self.az.count("JSON.parse(window.localStorage."))
+        self.assertIn("try {\n      const v = JSON.parse(window.localStorage.", self.az)
+        for text in ("about 20-40 s", "Which \u201c", "No NSE stock matches", "The analysis failed", "More than one match"):
+            self.assertIn(text, self.az)
+        self.assertIn('hashchange', self.js)
+        self.assertIn('"#analyze/" + encSym(', self.az)
+        self.assertIn("encodeURIComponent(s)", self.az)                 # M&M.NS -> M%26M.NS in the route and the API
+
+    def test_exact_honesty_wording(self):
+        # method doc 5.4 and DESIGN 10.1: "about N%", the horizon, the base rate, no SMC boost
+        for text in ("How far could it go? (from history, not a forecast)", "Forecasts like this came true ",
+                     "4 in 5 similar cases reached at least +", " · 1 in 2 reached +", " · 1 in 5 reached +",
+                     "and 1 in 2 dipped at least −", "close to a coin flip. None of the methods we tested could call the direction better than that.",
+                     "is a stretch for this stock: it happened in ", "is a 50/50 move.",
+                     "An 80% chance of +5% in one week has appeared in only about 1 in 1,000 past stock-weeks, all in crash-level volatility. Be wary of anyone promising it.",
+                     "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns.",
+                     "They do not change the chances in", "Overall: ", " · agreement ", "Stocks moving like ", "past cases.",
+                     "not a full analyst consensus", "Base rate", "under 3%", "over 97%"):
+            self.assertIn(text, self.az, text)
+        self.assertIn(SMC_EVIDENCE, self.az)
+        self.assertIn(SMC_EVIDENCE, self.smc)
+        self.assertIn(SMC_EVIDENCE, self.js)
+        self.assertNotIn("will rise", self.az.lower())
+        self.assertNotIn("guarantee", self.az.lower())
+        # probabilities are never printed with decimals
+        self.assertNotIn("p_touch * 100).toFixed", self.az)
+
+    def test_first_screen_smc_pieces(self):
+        h = self.html
+        self.assertIn('id="smc-filter"', h)
+        self.assertIn("Require bullish SMC structure", h)
+        self.assertIn("A preference, not an edge", h)
+        self.assertIn("smc_filter: smcFilter", self.js)
+        self.assertIn("function smcChips(p, r)", self.js)
+        self.assertIn('(S.smcOn ? "&smc=1" : "")', self.js)
+        self.assertIn("Search without the SMC filter", self.js)
+
+    def test_overlay_reads_both_drawable_shapes(self):
+        # spec 9.2's dict (the mock, the prototype) and nsetrader.smc.drawables()'s flat typed list
+        if not os.path.exists(JSC):
+            self.skipTest("JavaScriptCore jsc not available")
+        with open(os.path.join(MOCK, "smc_RELIANCE_1d.json"), encoding="utf-8") as f:
+            d = json.load(f)["drawables"]
+        flat = [dict(d["range"], type="range")] + [dict(z, type="zone") for z in d["zones"]] + \
+            [dict(x, type="line") for x in d["lines"]] + [dict(q, type="liquidity") for q in d["liquidity"]] + \
+            [dict(m, type="marker") for m in d["markers"]] + [dict(p, type="pivot") for p in d["pivots"]]
+        script = ("var window = this; load(%s); var a = NSESmc.normalize(%s), b = NSESmc.normalize(%s);"
+                  "var c = {up: '#22c55e', down: '#f04452', neutral: '#8591a3'};"
+                  "print(JSON.stringify([NSESmc.counts(a), NSESmc.counts(b), NSESmc.markers(b, c).length, NSESmc.rows(b).length,"
+                  " NSESmc.rgba('#22c55e', 0.13), NSESmc.normalize(null).zones.length, NSESmc.markers(b, c, {liquidity: false}).length]));"
+                  % (json.dumps(os.path.join(STATIC, "smc-overlay.js")), json.dumps(d), json.dumps(flat)))
+        out = subprocess.run([JSC, "-e", script], capture_output=True, text=True, timeout=60)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        a, b, nmarks, nrows, wash, empty, hidden = json.loads(out.stdout.strip().splitlines()[-1])
+        self.assertEqual(a, b)
+        self.assertEqual(a["zones"], len(d["zones"]))
+        self.assertEqual(nmarks, len(d["markers"]))
+        self.assertEqual(nrows, len(d["zones"]) + len(d["lines"]) + len(d["liquidity"]) + len(d["markers"]) + 1)
+        self.assertEqual(wash, "rgba(34,197,94,0.13)")
+        self.assertEqual((empty, hidden), (0, 0))
+
+    def test_smc_overlay_uses_primitives_and_never_the_entry_blue(self):
+        s = self.smc
+        for needle in ("attached(p)", "detached()", "updateAllViews()", "paneViews()", 'zOrder()', "useBitmapCoordinateSpace",
+                       "timeToCoordinate", "priceToCoordinate", '"bottom"', '"top"', "setLineDash"):
+            self.assertIn(needle, s)
+        self.assertIn('tok("--up")', s)
+        self.assertIn('tok("--down")', s)
+        self.assertIn('tok("--ink-3")', s)
+        for banned in ("--accent", "--entry-line", "--focus"):
+            self.assertNotIn(banned, s)
+        self.assertIn("candles.attachPrimitive(", self.az)
+        self.assertIn("candles.attachPrimitive(", self.js)
+        self.assertIn("SMC.markers(", self.az)
+        # 1D / 60m / 15m toggle and the four layer toggles
+        self.assertIn('["1d", "60m", "15m"]', self.az)
+        self.assertIn('LAYERS = ["zones", "structure", "liquidity", "range"]', s)
+        # the overlay is re-created with the chart on a theme change
+        self.assertIn('"nse:theme"', self.az)
+        self.assertIn('new CustomEvent("nse:theme"', self.js)
+
+    def test_heatmap_tokens_meet_contrast_and_exist_in_both_themes(self):
+        css = self.css
+
+        def block(start, end):
+            return dict(re.findall(r"(--[a-z0-9-]+):\s*([^;]+);", css[css.index(start):css.index(end)]))
+
+        dark = block(':root[data-theme="dark"]', ':root[data-theme="light"]')
+        light = block(':root[data-theme="light"]', "@media (prefers-color-scheme: light)")
+        nojs = block("@media (prefers-color-scheme: light)", "*, *::before, *::after")
+
+        def lum(hx):
+            hx = hx.strip().lstrip("#")
+            ch = [int(hx[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+            ch = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in ch]
+            return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+
+        def ratio(a, b):
+            la, lb = sorted((lum(a), lum(b)), reverse=True)
+            return (la + 0.05) / (lb + 0.05)
+
+        for theme, t in (("dark", dark), ("light", light)):
+            lums = []
+            for i in range(6):
+                bg, ink = t["--heat-%d" % i], t["--heat-ink-%d" % i]
+                self.assertGreaterEqual(ratio(bg, ink), 4.5, (theme, i))      # the value printed in every cell
+                lums.append(lum(bg))
+                if theme == "light":
+                    self.assertEqual(nojs["--heat-%d" % i].strip(), bg.strip())
+            # one hue, monotone lightness: light theme light -> dark, dark theme dark -> bright
+            self.assertEqual(lums, sorted(lums, reverse=(theme == "light")), theme)
+            self.assertGreaterEqual(ratio(t["--heat-4"], t["--surface"]), 3.0, theme)   # bars that use it as a mark
+        used = set(re.findall(r'tok\("(--[a-z0-9-]+)"\)', self.az + self.smc))
+        for name in used:
+            self.assertIn(name + ":", css[css.index(':root[data-theme="dark"]'):css.index(':root[data-theme="light"]')], name)
+            self.assertIn(name + ":", css[css.index(':root[data-theme="light"]'):css.index("@media (prefers-color-scheme: light)")], name)
+        self.assertIn(".heat-5 { background: var(--heat-5); color: var(--heat-ink-5); }", css)
+
+
+class AnalyzeRealModeCase(unittest.TestCase):
+    """Real mode keeps a clean seam: 503 naming the module until nsetrader.search / .analyze exist."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd = server.make_server(port=0, mock=False)
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        cls.thread.start()
+        cls.c = Client(cls.httpd.server_address[1])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    def test_search_and_analyze_seams(self):
+        if importlib.util.find_spec("nsetrader.search") is None:
+            res, doc = self.c.json("GET", "/api/search?q=reliance")
+            self.assertEqual(res.status, 503)
+            self.assertEqual(doc["missing"], "nsetrader.search")
+        res, doc = self.c.json("GET", "/api/search?q=r")
+        self.assertEqual(res.status, 400)                      # validation runs before the module check
+        if importlib.util.find_spec("nsetrader.analyze") is None:
+            res, doc = self.c.json("POST", "/api/analyze", {"query": "reliance"})
+            self.assertEqual(res.status, 503)
+            self.assertEqual(doc["missing"], "nsetrader.analyze")
+            self.assertIn("--mock", doc["error"])
+        res, doc = self.c.json("POST", "/api/analyze", {"query": ""})
+        self.assertEqual(res.status, 400)
+
+    def test_real_chart_60m_15m_and_smc_field(self):
+        with tempfile.TemporaryDirectory() as cache, env(NSETRADER_FIXTURES=FIXTURES, NSETRADER_NOW="2026-11-24 10:16",
+                                                          NSETRADER_PROVIDERS=None, NSETRADER_CACHE=cache):
+            for iv, per_day in (("60m", 7), ("15m", 25)):
+                res, doc = self.c.json("GET", "/api/chart?symbol=RELIANCE.NS&interval=%s&bars=120&smc=1" % iv)
+                if res.status == 503:
+                    self.skipTest("data layer not importable")
+                self.assertEqual(res.status, 200, doc)
+                self.assertEqual(len(doc["bars"]), 120)
+                self.assertIsInstance(doc["bars"][0]["time"], int)
+                self.assertIn("smc", doc)
+                self.assertIn("available", doc["smc"])
+                if not doc["smc"]["available"]:
+                    self.assertTrue(doc["smc"]["reason"])
+                gaps = {b2["time"] - b1["time"] for b1, b2 in zip(doc["bars"], doc["bars"][1:])}
+                self.assertIn({"60m": 3600, "15m": 900}[iv], gaps)
+
+
 if __name__ == "__main__":
     unittest.main()

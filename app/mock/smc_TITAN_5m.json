@@ -1,0 +1,318 @@
+{
+ "interval": "5m",
+ "drawables": {
+  "interval": "15m",
+  "as_of": "2026-11-23 15:00",
+  "zones": [
+   {
+    "kind": "ob",
+    "dir": -1,
+    "scope": "swing",
+    "colour": "down",
+    "top": 4687.1,
+    "bottom": 4653.8,
+    "mid": 4670.45,
+    "from": 1795100400,
+    "created": 1795167000,
+    "to": null,
+    "status": "mitigated"
+   },
+   {
+    "kind": "fvg",
+    "dir": -1,
+    "scope": null,
+    "colour": "down",
+    "top": 4712.0,
+    "bottom": 4710.0,
+    "mid": 4709.9,
+    "from": 1795002300,
+    "created": 1795003200,
+    "to": null,
+    "status": "partial"
+   },
+   {
+    "kind": "fvg",
+    "dir": -1,
+    "scope": null,
+    "colour": "down",
+    "top": 4722.0,
+    "bottom": 4716.8,
+    "mid": 4719.4,
+    "from": 1795001400,
+    "created": 1795002300,
+    "to": null,
+    "status": "open"
+   },
+   {
+    "kind": "fvg",
+    "dir": -1,
+    "scope": null,
+    "colour": "down",
+    "top": 4759.2,
+    "bottom": 4755.7,
+    "mid": 4756.2,
+    "from": 1794996900,
+    "created": 1794997800,
+    "to": null,
+    "status": "partial"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 4658.4,
+    "bottom": 4655.7,
+    "mid": 4660.55,
+    "from": 1795443300,
+    "created": 1795444200,
+    "to": null,
+    "status": "partial"
+   },
+   {
+    "kind": "ifvg",
+    "dir": -1,
+    "scope": null,
+    "colour": "up",
+    "top": 4661.4,
+    "bottom": 4648.5,
+    "mid": 4654.95,
+    "from": 1795434300,
+    "created": 1795435200,
+    "to": null,
+    "status": "inverse"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 4655.6,
+    "bottom": 4640.0,
+    "mid": 4647.8,
+    "from": 1795442400,
+    "created": 1795443300,
+    "to": null,
+    "status": "open"
+   }
+  ],
+  "lines": [
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 4900.5,
+    "from": 1794915000,
+    "to": 1794921300
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 4891.5,
+    "from": 1794920400,
+    "to": 1794993300
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 4675.4,
+    "from": 1795005000,
+    "to": 1795012200
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 4656.9,
+    "from": 1795095900,
+    "to": 1795099500
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 4681.2,
+    "from": 1795095000,
+    "to": 1795100400
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": -1,
+    "level": 4543.4,
+    "from": 1795079700,
+    "to": 1795167000
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 4589.7,
+    "from": 1795171500,
+    "to": 1795176000
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 4619.7,
+    "from": 1795184100,
+    "to": 1795425300
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 4650.0,
+    "from": 1795437900,
+    "to": 1795442400
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "swing",
+    "dir": 1,
+    "level": 4676.7,
+    "from": 1795433400,
+    "to": 1795446000
+   }
+  ],
+  "liquidity": [
+   {
+    "side": "bsl",
+    "level": 4687.1,
+    "label": "BSL",
+    "from": 1795100400,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 4710.0,
+    "label": "BSL",
+    "from": 1795009500,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 4916.8,
+    "label": "BSL",
+    "from": 1794924000,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 4624.6,
+    "label": "EQL",
+    "from": 1795428000,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 4569.0,
+    "label": "SSL",
+    "from": 1795175100,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 4524.0,
+    "label": "SSL",
+    "from": 1795167900,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 4543.4,
+    "label": "SSL",
+    "from": 1795079700,
+    "to": 1795167000,
+    "status": "taken"
+   },
+   {
+    "side": "bsl",
+    "level": 4676.7,
+    "label": "BSL",
+    "from": 1795433400,
+    "to": 1795446000,
+    "status": "taken"
+   }
+  ],
+  "markers": [
+   {
+    "time": 1794920400,
+    "side": "ssl",
+    "major": false,
+    "level": 4896.3,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1794927600,
+    "side": "ssl",
+    "major": false,
+    "level": 4891.5,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795095000,
+    "side": "bsl",
+    "major": false,
+    "level": 4678.0,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795184100,
+    "side": "bsl",
+    "major": false,
+    "level": 4617.8,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795433400,
+    "side": "bsl",
+    "major": false,
+    "level": 4674.2,
+    "text": "BSL swept"
+   }
+  ],
+  "pivots": [
+   {
+    "time": 1795167900,
+    "price": 4524.0,
+    "label": "LL",
+    "kind": "low",
+    "confirmed": 1795176900
+   },
+   {
+    "time": 1795433400,
+    "price": 4676.7,
+    "label": "LH",
+    "kind": "high",
+    "confirmed": 1795442400
+   }
+  ],
+  "range": {
+   "dir": 1,
+   "low": 4625.5,
+   "high": 4686.7,
+   "equilibrium": 4656.1,
+   "ote": [
+    4638.35,
+    4648.76
+   ],
+   "from": 1795439700
+  }
+ },
+ "summary": "15-minute structure bullish since Mon 23 Nov 15:00 (CHoCH above ₹4,676.70). ₹4,683.00 is in the premium half of the ₹4,625.50 - ₹4,686.70 range. Nearest bullish order block ₹4,601.90 - ₹4,607.60 (4.21 ATR below). Liquidity below: equal lows ₹4,624.60. Above: ₹4,687.10.",
+ "bias": "bullish",
+ "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+ "note": "15-minute structure drawn on the 5-minute chart (SMC is read on 15-minute bars).",
+ "symbol": "TITAN.NS",
+ "smc_interval": "15m"
+}

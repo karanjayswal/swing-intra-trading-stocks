@@ -69,6 +69,19 @@
   </div>
 </header>
 
+<nav class="tabs" aria-label="Sections">
+  <div class="tabs__inner">
+    <a class="tab" href="#find" data-tab="find" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 17l5-5 3.5 3.5L20 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M15 8h5v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Find a trade</span>
+    </a>
+    <a class="tab" href="#analyze" data-tab="analyze">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Analyze a stock</span>
+    </a>
+  </div>
+</nav>
+
 <main class="layout" id="main">
   <aside class="panel" aria-labelledby="form-title">
     <form class="card form" id="pick-form" novalidate>
@@ -175,6 +188,14 @@
             </div>
             <p class="field__error" id="universe-error" role="alert"></p>
           </div>
+          <div class="field field--check" id="field-smc">
+            <label class="check" for="smc-filter">
+              <input type="checkbox" id="smc-filter" name="smc_filter" aria-describedby="smc-hint">
+              <span class="check__box" aria-hidden="true"></span>
+              <span class="check__label">Require bullish SMC structure</span>
+            </label>
+            <p class="field__hint" id="smc-hint">A preference, not an edge: Smart Money Concepts showed no measurable edge on NSE history, so the odds and the ranking do not change. A stock whose structure is not bullish is still listed, but it cannot be the best pick.</p>
+          </div>
           <div class="field" id="field-symbols" hidden>
             <label class="field__label" for="symbols">Symbols</label>
             <textarea id="symbols" name="symbols" rows="3" spellcheck="false" autocapitalize="characters" placeholder="RELIANCE.NS, TCS.NS, M&amp;M.NS" aria-describedby="symbols-hint symbols-error"></textarea>
@@ -200,6 +221,33 @@
   </section>
 </main>
 
+<main class="az" id="az-tab" aria-labelledby="az-title" hidden>
+  <section class="card az-search" aria-labelledby="az-title">
+    <div class="az-search__head">
+      <h1 class="az-search__title" id="az-title">Analyze a stock</h1>
+      <p class="az-search__lede">Type a company name or an NSE symbol. You get the odds of a move from history, the chart with Smart Money Concepts, the results, the news and what big investors are doing.</p>
+    </div>
+    <form class="az-form" id="az-form" role="search" novalidate>
+      <div class="az-combo">
+        <label class="sr-only" for="az-q">Company name or NSE symbol</label>
+        <svg class="az-combo__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="az-q" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="az-list" aria-describedby="az-hint"
+               placeholder="Reliance, HDFC Bank, M&amp;M, TCS.NS…" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="search" maxlength="60">
+        <button class="az-clear" id="az-clear" type="button" aria-label="Clear the search" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+        <ul class="az-list" id="az-list" role="listbox" aria-label="Matching NSE stocks" hidden></ul>
+      </div>
+      <button class="btn-primary az-go" type="submit"><span>Analyze</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </form>
+    <p class="az-hint" id="az-hint">↑ ↓ to choose, Enter to analyze, Esc to close the list.</p>
+    <div class="az-recent" id="az-recent" hidden></div>
+  </section>
+  <div class="az-view" id="az-view"></div>
+</main>
+
 <footer class="footer" role="contentinfo">
   <div class="footer__inner">
     <p class="footer__disclaimer" id="disclaimer">Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises.</p>
@@ -217,7 +265,9 @@
 <div class="sr-only" aria-live="polite" id="live"></div>
 
 <script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
+<script src="/static/smc-overlay.js"></script>
 <script src="/static/money.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/analyze.js"></script>
 </body>
 </html>

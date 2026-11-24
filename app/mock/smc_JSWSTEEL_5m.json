@@ -1,0 +1,411 @@
+{
+ "interval": "5m",
+ "drawables": {
+  "interval": "15m",
+  "as_of": "2026-11-23 15:00",
+  "zones": [
+   {
+    "kind": "ifvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "down",
+    "top": 1307.8,
+    "bottom": 1306.3,
+    "mid": 1307.05,
+    "from": 1795441500,
+    "created": 1795442400,
+    "to": null,
+    "status": "inverse"
+   },
+   {
+    "kind": "ifvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "down",
+    "top": 1315.2,
+    "bottom": 1311.7,
+    "mid": 1313.45,
+    "from": 1795435200,
+    "created": 1795436100,
+    "to": null,
+    "status": "inverse"
+   },
+   {
+    "kind": "ob",
+    "dir": -1,
+    "scope": "internal",
+    "colour": "down",
+    "top": 1318.8,
+    "bottom": 1315.2,
+    "mid": 1317.0,
+    "from": 1795436100,
+    "created": 1795438800,
+    "to": null,
+    "status": "fresh"
+   },
+   {
+    "kind": "breaker",
+    "dir": 1,
+    "scope": "internal",
+    "colour": "down",
+    "top": 1319.2,
+    "bottom": 1316.4,
+    "mid": 1317.8,
+    "from": 1795178700,
+    "created": 1795181400,
+    "to": null,
+    "status": "breaker"
+   },
+   {
+    "kind": "ifvg",
+    "dir": -1,
+    "scope": null,
+    "colour": "up",
+    "top": 1302.9,
+    "bottom": 1301.9,
+    "mid": 1302.4,
+    "from": 1795169700,
+    "created": 1795170600,
+    "to": null,
+    "status": "inverse"
+   },
+   {
+    "kind": "ob",
+    "dir": 1,
+    "scope": "internal",
+    "colour": "up",
+    "top": 1301.9,
+    "bottom": 1295.7,
+    "mid": 1298.8,
+    "from": 1795170600,
+    "created": 1795173300,
+    "to": null,
+    "status": "fresh"
+   }
+  ],
+  "lines": [
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1333.8,
+    "from": 1794841200,
+    "to": 1794911400
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1335.4,
+    "from": 1794923100,
+    "to": 1794927600
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1329.2,
+    "from": 1794924900,
+    "to": 1794993300
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1313.1,
+    "from": 1794995100,
+    "to": 1795001400
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1311.9,
+    "from": 1795006800,
+    "to": 1795014000
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1319.0,
+    "from": 1795007700,
+    "to": 1795081500
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1318.7,
+    "from": 1795086000,
+    "to": 1795089600
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1323.4,
+    "from": 1795088700,
+    "to": 1795094100
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": 1,
+    "level": 1325.9,
+    "from": 1795085100,
+    "to": 1795097700
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "swing",
+    "dir": -1,
+    "level": 1312.4,
+    "from": 1795090500,
+    "to": 1795166100
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1310.9,
+    "from": 1795168800,
+    "to": 1795173300
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1321.0,
+    "from": 1795176900,
+    "to": 1795181400
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": -1,
+    "level": 1307.4,
+    "from": 1795425300,
+    "to": 1795438800
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1308.7,
+    "from": 1795435200,
+    "to": 1795438800
+   }
+  ],
+  "liquidity": [
+   {
+    "side": "bsl",
+    "level": 1314.2,
+    "label": "BSL",
+    "from": 1795443300,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 1318.8,
+    "label": "BSL",
+    "from": 1795436100,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 1332.5,
+    "label": "BSL",
+    "from": 1795425300,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1302.1,
+    "label": "SSL",
+    "from": 1795439700,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1295.7,
+    "label": "SSL",
+    "from": 1795170600,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1286.1,
+    "label": "SSL",
+    "from": 1795166100,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1312.0,
+    "label": "EQL",
+    "from": 1794906900,
+    "to": 1795006800,
+    "status": "swept"
+   },
+   {
+    "side": "bsl",
+    "level": 1319.1,
+    "label": "EQH",
+    "from": 1795004100,
+    "to": 1795081500,
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 1303.4,
+    "label": "SSL",
+    "from": 1795079700,
+    "to": 1795166100,
+    "status": "taken"
+   },
+   {
+    "side": "bsl",
+    "level": 1325.9,
+    "label": "BSL",
+    "from": 1795085100,
+    "to": 1795097700,
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 1312.4,
+    "label": "SSL",
+    "from": 1795090500,
+    "to": 1795166100,
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 1307.4,
+    "label": "SSL",
+    "from": 1795425300,
+    "to": 1795438800,
+    "status": "taken"
+   }
+  ],
+  "markers": [
+   {
+    "time": 1794910500,
+    "side": "bsl",
+    "major": false,
+    "level": 1333.8,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1794921300,
+    "side": "ssl",
+    "major": false,
+    "level": 1330.3,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1794924900,
+    "side": "ssl",
+    "major": false,
+    "level": 1329.6,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1794998700,
+    "side": "ssl",
+    "major": false,
+    "level": 1313.1,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795006800,
+    "side": "ssl",
+    "major": true,
+    "level": 1312.0,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795180500,
+    "side": "bsl",
+    "major": false,
+    "level": 1321.0,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795425300,
+    "side": "ssl",
+    "major": false,
+    "level": 1316.4,
+    "text": "SSL swept"
+   }
+  ],
+  "pivots": [
+   {
+    "time": 1795085100,
+    "price": 1325.9,
+    "label": "LH",
+    "kind": "high",
+    "confirmed": 1795094100
+   },
+   {
+    "time": 1795090500,
+    "price": 1312.4,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": 1795099500
+   },
+   {
+    "time": 1795100400,
+    "price": 1333.3,
+    "label": "HH",
+    "kind": "high",
+    "confirmed": 1795174200
+   },
+   {
+    "time": 1795166100,
+    "price": 1286.1,
+    "label": "LL",
+    "kind": "low",
+    "confirmed": 1795175100
+   },
+   {
+    "time": 1795425300,
+    "price": 1332.5,
+    "label": "LH",
+    "kind": "high",
+    "confirmed": 1795434300
+   },
+   {
+    "time": 1795425300,
+    "price": 1307.4,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": 1795434300
+   }
+  ],
+  "range": {
+   "dir": -1,
+   "low": 1302.1,
+   "high": 1329.7,
+   "equilibrium": 1315.9,
+   "ote": [
+    1319.21,
+    1323.9
+   ],
+   "from": 1795427100
+  }
+ },
+ "summary": "15-minute structure bearish since Mon 23 Nov 13:00 (BOS below ₹1,307.40). ₹1,307.80 is in the discount half of the ₹1,302.10 - ₹1,329.70 range. Nearest bullish order block ₹1,295.70 - ₹1,301.90 (1.05 ATR below). Liquidity below: ₹1,302.10. Above: ₹1,314.20.",
+ "bias": "bearish",
+ "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+ "note": "15-minute structure drawn on the 5-minute chart (SMC is read on 15-minute bars).",
+ "symbol": "JSWSTEEL.NS",
+ "smc_interval": "15m"
+}

@@ -10,14 +10,23 @@
   capture (--symbols A,B | --universe N) [--index "NIFTY 50"] --interval 1d --days 730 --out DIR
                                  writes fixture files <SYMBOL>_<interval>.json.gz (Series.to_dict())
   pick --capital 500000 --pct 3 --period 1w --risk 30000 [--universe nifty200] [--symbols A.NS,B.NS]
-       [--top 5] [--min-rr 1.0] [--json] [--write-plan [PATH]] [--now "YYYY-MM-DD HH:MM"]
+       [--top 5] [--min-rr 1.0] [--smc-filter] [--json] [--write-plan [PATH]] [--now "YYYY-MM-DD HH:MM"]
                                  the stock picker (nsetrader.picker): the best trade plan with entry, stop,
                                  target, duration, probability, quantity, worst case and exit steps.
                                  --risk takes rupees (30000, 30k, "Rs 30,000", "₹30,000") or "1%" of capital;
                                  the best pick needs reward:risk >= --min-rr (default 1.0) and a positive
-                                 average simulated outcome, else NO PICK with the closest candidates
+                                 average simulated outcome, else NO PICK with the closest candidates;
+                                 --smc-filter: the best pick also needs bullish SMC structure (a preference,
+                                 not an edge); every pick carries its descriptive "smc" block
+  analyze NAME [--pct 5] [--horizon 1w] [--json] [--now "YYYY-MM-DD HH:MM"]
+                                 one stock in depth (nsetrader.analyze, DESIGN §10): price, upside odds from
+                                 method V ("about N%" with the base rate), technical + SMC, fundamentals,
+                                 news, big money and the verdict. NAME is a company name ("reliance",
+                                 "tata motors", "m&m") or a .NS symbol; two or more equal matches list the
+                                 choices (exit status 3) instead of guessing
 
-Times are IST, money is ₹ with Indian digit grouping. Exit status: 0 ok, 1 error, 2 not available.
+Times are IST, money is ₹ with Indian digit grouping. Exit status: 0 ok, 1 error, 2 not available,
+3 analyze found no single stock for the name.
 """
 
 import argparse
@@ -359,7 +368,8 @@ def cmd_pick(a):
     t0 = time.time()
     try:
         res = picker.pick(capital, pct, a.period, risk_amount=risk_amount, risk_pct=risk_pct, universe=a.universe,
-                          symbols=syms, top=a.top, progress=progress, workers=a.workers, min_rr=a.min_rr)
+                          symbols=syms, top=a.top, progress=progress, workers=a.workers, min_rr=a.min_rr,
+                          smc_filter=bool(getattr(a, "smc_filter", False)))
     except picker.PickError as e:
         _err("error: %s" % e)
         return 1
@@ -393,6 +403,31 @@ def cmd_pick(a):
     if not a.quiet:
         _err("  done in %.1f s" % (time.time() - t0))
     return 0
+
+
+def cmd_analyze(a):
+    from nsetrader import analyze
+    if a.now:
+        market.parse_now(a.now)
+    query = " ".join(a.name).strip()
+
+    def progress(stage, done, total, message):
+        if not a.quiet:
+            _err("  %-12s %s" % (stage, (message or "")[:110]))
+
+    t0 = time.time()
+    try:
+        res = analyze.analyze(query, target_pct=a.pct, horizon=a.horizon, now=a.now or None, progress=progress)
+    except analyze.AnalyzeError as e:
+        _err("error: %s" % e)
+        return 1
+    if a.json:
+        _json(res)
+    else:
+        _out(analyze.format_text(res))
+    if not a.quiet:
+        _err("  done in %.1f s" % (time.time() - t0))
+    return 0 if res.get("ok") else 3
 
 
 # ------------------------------------------------------------------ parser
@@ -469,6 +504,9 @@ def build_parser():
     s.add_argument("--min-rr", type=float, default=None, metavar="R",
                    help="lowest reward:risk the best pick may have (default 1.0); the best pick also needs a "
                         "positive average simulated outcome")
+    s.add_argument("--smc-filter", action="store_true",
+                   help="only a candidate with bullish Smart Money Concepts structure can be the best pick (a "
+                        "preference, not an edge: SMC did not improve the odds on NSE history); others stay listed")
     s.add_argument("--workers", type=int, default=None, help="download threads (default 10)")
     s.add_argument("--now", help='pretend it is this IST time, e.g. "2026-11-25 10:16" (sets $NSETRADER_NOW)')
     s.add_argument("--write-plan", nargs="?", const=os.path.join("trader", "plan.json"), metavar="PATH",
@@ -476,6 +514,17 @@ def build_parser():
     s.add_argument("--quiet", action="store_true")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_pick)
+
+    s = sub.add_parser("analyze", help="one stock in depth: odds, technical + SMC, fundamentals, news, big money")
+    s.add_argument("name", nargs="+", help='company name or .NS symbol, e.g. reliance, "tata motors", M&M.NS')
+    s.add_argument("--pct", type=float, default=None,
+                   help="the rise you ask about, in %% (default 5): 'chance of touching +X%% within the horizon'")
+    s.add_argument("--horizon", default="1w", choices=("1d", "1w", "2w", "1m", "3m"),
+                   help="1d, 1w (default), 2w, 1m or 3m: the question's horizon and the verdict's weights")
+    s.add_argument("--now", help='pretend it is this IST time, e.g. "2026-11-24 10:00" (sets $NSETRADER_NOW)')
+    s.add_argument("--quiet", action="store_true", help="no progress lines on stderr")
+    s.add_argument("--json", action="store_true", help="print the DESIGN §10.3 JSON")
+    s.set_defaults(fn=cmd_analyze)
     return p
 
 

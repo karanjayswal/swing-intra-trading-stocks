@@ -12,6 +12,10 @@ even while they are missing; an endpoint that needs a missing module answers 503
 Demo URLs in --mock mode: /?demo=swing, /?demo=intraday, /?demo=next, /?demo=none
 (plus ?state=open|closed|holiday and ?theme=light|dark; without ?theme the page follows the OS
 preference until the Light / Dark switch is used).
+The "Analyze a stock" tab in --mock mode (DESIGN 10; samples built by app/mock/build_analysis.py):
+/#analyze/RELIANCE.NS, /#analyze/M%26M.NS, /#analyze/tata%20motors (two listings: the choice screen),
+/#analyze/qqxqzz (not found), /#analyze/ETERNAL.NS (no sample: the error screen). The result chart's SMC
+overlay (first screen) reads app/mock/smc_<SYM>_<interval>.json through /api/chart?smc=1.
 """
 
 import argparse
@@ -57,9 +61,15 @@ UNIVERSES = ("nifty50", "nifty100", "nifty200", "nifty500", "all", "custom")
 SYMBOL_RE = re.compile(r"^[A-Z0-9&\-]{1,20}\.NS$")
 MAX_SYMBOLS = 200
 JOB_ID_RE = re.compile(r"^[a-f0-9]{16}$")
-CHART_INTERVALS = ("1d", "5m")
+CHART_INTERVALS = ("1d", "5m", "15m", "60m")
+BARS_PER_SESSION = {"5m": 75, "15m": 25, "60m": 7}
 MOCK_STATES = ("open", "closed", "holiday")
 STAGES = ("Universe", "Prices", "Setups", "Simulation", "Ranking")
+# the "Analyze a stock" tab (DESIGN 10)
+ANALYZE_STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Verdict")
+ANALYZE_HORIZONS = ("1d", "1w", "2w", "1m", "3m")
+MAX_QUERY_LEN = 60
+SEARCH_LIMIT_MAX = 20
 
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -274,8 +284,51 @@ def parse_pick_request(body):
     symbols = parse_symbols(body.get("symbols"))
     if universe == "custom" and not symbols:
         raise InputError("symbols", "Add at least one .NS symbol for a custom list.")
+    # DESIGN 10.7: "Require bullish SMC structure" (a preference, not an edge: ranking weights do not change)
+    smc_filter = body.get("smc_filter", False)
+    if smc_filter in (None, ""):
+        smc_filter = False
+    if not isinstance(smc_filter, bool):
+        raise InputError("smc_filter", "smc_filter must be true or false.")
     return {"capital": capital, "pct": pct, "period": period, "risk_amount": risk_amount, "risk_pct": risk_pct,
-            "universe": universe, "symbols": symbols}
+            "universe": universe, "symbols": symbols, "smc_filter": smc_filter}
+
+
+def parse_analyze_request(body):
+    """Validate the POST /api/analyze body (DESIGN 10.4): {query or symbol, target_pct?, horizon?}."""
+    if not isinstance(body, dict):
+        raise InputError(None, "The request body must be a JSON object.")
+    raw_sym, raw_q = body.get("symbol"), body.get("query")
+    symbol = None
+    if raw_sym not in (None, ""):
+        if not isinstance(raw_sym, str):
+            raise InputError("symbol", "symbol must be text, like RELIANCE.NS.")
+        try:
+            symbol = normalize_symbol(raw_sym)
+        except InputError as exc:
+            raise InputError("symbol", exc.message)
+    query = None
+    if raw_q not in (None, ""):
+        if not isinstance(raw_q, str):
+            raise InputError("query", "query must be text, like a company name.")
+        query = " ".join(raw_q.split())
+        if len(query) > MAX_QUERY_LEN:
+            raise InputError("query", "Type at most %d characters." % MAX_QUERY_LEN)
+        if any(ord(ch) < 32 for ch in query):
+            raise InputError("query", "The name has control characters.")
+    if not symbol and not query:
+        raise InputError("query", "Type a company name or an NSE symbol, like Reliance or TCS.NS.")
+    if query is not None and not symbol and len(query) < 2:
+        raise InputError("query", "Type at least 2 characters.")
+    target_pct = None
+    if body.get("target_pct") not in (None, ""):
+        target_pct = _number(body.get("target_pct"), "target_pct", "Target %")
+        if not 0 < target_pct <= 50:
+            raise InputError("target_pct", "Target % must be more than 0 and at most 50.")
+    horizon = str(body.get("horizon") or "1w").strip().lower()
+    if horizon not in ANALYZE_HORIZONS:
+        raise InputError("horizon", "horizon must be one of: %s." % ", ".join(ANALYZE_HORIZONS))
+    return {"query": query or symbol, "symbol": symbol, "target_pct": target_pct, "horizon": horizon}
 
 
 # ----------------------------------------------------------------------------- jobs
@@ -359,9 +412,21 @@ def run_real_pick(job, params):
         universe = "nifty200"  # ignored by the picker when symbols are given
     try:
         job.set_progress("Universe", 0, 0, "Starting")
+        extra = {}
+        if params.get("smc_filter"):
+            # DESIGN 10.7; passed only to a picker that takes it, so an older engine still runs
+            try:
+                import inspect
+                if "smc_filter" in inspect.signature(picker.pick).parameters:
+                    extra["smc_filter"] = True
+            except (TypeError, ValueError):
+                pass
         result = picker.pick(capital=params["capital"], target_pct=params["pct"], period=params["period"],
                              risk_amount=params["risk_amount"], risk_pct=params["risk_pct"], universe=universe,
-                             symbols=params["symbols"], progress=progress)
+                             symbols=params["symbols"], progress=progress, **extra)
+        if params.get("smc_filter") and not extra and isinstance(result, dict):
+            result.setdefault("warnings", []).append(
+                "The SMC filter is not available in this engine yet; the search ran without it.")
         job.finish(clean_json(result))
     except Exception as exc:
         traceback.print_exc()
@@ -382,10 +447,59 @@ MOCK_NAMES = ["RELIANCE", "HDFCBANK", "ICICIBANK", "INFY", "TCS", "BHARTIARTL", 
               "HINDALCO", "JSWSTEEL", "TATASTEEL", "POWERGRID", "COALINDIA", "ONGC", "ASIANPAINT", "NESTLEIND"]
 
 
+def mock_pick_smc(result):
+    """Add each Pick's "smc" block (DESIGN 10.7) from app/mock/smc_picks.json (build_analysis.py)."""
+    path = os.path.join(MOCK_DIR, "smc_picks.json")
+    if not os.path.isfile(path):
+        return result
+    table = read_json_file(path).get("picks", {})
+    for p in ([result["best"]] if result.get("best") else []) + list(result.get("alternatives") or []):
+        block = table.get("%s|%s" % (p.get("symbol"), result.get("mode")))
+        if block:
+            p["smc"] = block
+    return result
+
+
+def mock_smc_filter(result):
+    """The picker's SMC filter on a mock result (DESIGN 10.7): a candidate whose SMC bias is not bullish is not
+    eligible for best (it stays listed, with the reason); the order does not change."""
+    picks = ([result["best"]] if result.get("best") else []) + list(result.get("alternatives") or [])
+    for p in picks:
+        bias = (p.get("smc") or {}).get("bias") or "unknown"
+        if bias != "bullish":
+            why = "Not eligible for the best pick: its SMC structure is %s and you asked for bullish SMC structure." % bias
+            if p.get("eligible") is False and p.get("ineligible_reason"):
+                p["ineligible_reason"] = p["ineligible_reason"].rstrip(". ") + "; its SMC structure is also %s." % bias
+            else:
+                p["ineligible_reason"] = why
+            p["eligible"] = False
+            p.setdefault("warnings", []).append(why)
+    eligible = [p for p in picks if p.get("eligible")]
+    rest = [p for p in picks if not p.get("eligible")]
+    result["inputs"]["smc_filter"] = True
+    result.setdefault("warnings", []).append(
+        "SMC filter on: only a stock with bullish SMC structure can be the best pick. It is a preference, not an edge: "
+        "SMC showed no measurable edge on NSE history, so the odds and the ranking are unchanged.")
+    if eligible:
+        result["best"], result["alternatives"] = eligible[0], eligible[1:] + rest
+    else:
+        result["best"], result["alternatives"] = None, rest
+        if result.get("no_pick_reason") is None:
+            result["no_pick_reason"] = ("No stock clears the bar with bullish SMC structure: the candidates that pass the "
+                                        "other checks do not have a bullish SMC structure, and the others miss the bar. "
+                                        "Turn the SMC filter off to see the plain ranking.")
+    for k, p in enumerate(([result["best"]] if result["best"] else []) + result["alternatives"], 1):
+        p["rank"] = k
+    return result
+
+
 def run_mock_pick(job, params, state, delay):
     """Staged progress over about `delay` seconds, then the canned result."""
     name = mock_pick_file(params, state)
-    result = read_json_file(os.path.join(MOCK_DIR, name))
+    result = mock_pick_smc(read_json_file(os.path.join(MOCK_DIR, name)))
+    result["inputs"]["smc_filter"] = False
+    if params.get("smc_filter"):
+        result = mock_smc_filter(result)
     sc = result.get("scanned") or {}
     universe = int(sc.get("universe") or 50)
     uni = str(result.get("inputs", {}).get("universe") or "nifty200")
@@ -409,6 +523,257 @@ def run_mock_pick(job, params, state, delay):
                 text = "%s bars · %s" % ("5-minute" if params["period"] == "intraday" else "Daily", sym)
             job.set_progress(stage, done, total, text)
             time.sleep(delay * share / steps)
+    job.finish(result)
+
+
+# ----------------------------------------------------------------------------- analysis (DESIGN 10): search + analyze
+# Seam for the integration: run_real_search / run_real_analysis / real_chart_smc call the nsetrader modules;
+# everything named mock_* reads app/mock (built by app/mock/build_analysis.py) and runs without the engine.
+
+def run_real_search(query, limit):
+    search = require_module("search", "Name search")
+    try:
+        rows = search.search(query, limit=limit)
+    except Exception as exc:
+        traceback.print_exc()
+        raise ApiError(502, "Name search failed: %s: %s" % (type(exc).__name__, exc))
+    return {"query": query, "results": clean_json(rows)}
+
+
+def run_real_analysis(job, params):
+    analyze = optional_module("analyze")
+    if analyze is None:
+        job.fail("The analysis (nsetrader.analyze) is not available: %s" % optional_module.errors.get("analyze"))
+        return
+
+    def progress(stage, done=0, total=0, message=""):
+        job.set_progress(stage, done, total, message)
+
+    try:
+        job.set_progress("Search", 0, 0, "Matching the name")
+        result = analyze.analyze(params["symbol"] or params["query"], target_pct=params["target_pct"],
+                                 horizon=params["horizon"], progress=progress)
+        job.finish(clean_json(result))
+    except Exception as exc:
+        bad_input = getattr(analyze, "AnalyzeError", None)
+        if bad_input is not None and isinstance(exc, bad_input):
+            job.fail("Cannot analyze that: %s." % str(exc).rstrip("."))     # the input, not the engine
+            return
+        traceback.print_exc()
+        job.fail("%s: %s" % (type(exc).__name__, exc))
+
+
+SMC_EVIDENCE_NOTE = ("SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond "
+                     "chance (see docs/research/smc-spec.md).")
+
+
+def real_chart_smc(series, interval, first_time=None):
+    """The /api/chart?smc=1 addition in real mode: {"available", "interval", "drawables", "summary",
+    "evidence_note"} from nsetrader.smc (a 5-minute chart gets the 15-minute structure, whose bar times are
+    5-minute bar times too), clipped to the chart's first bar; {"available": false, "reason"} otherwise."""
+    smc = optional_module("smc")
+    if smc is None or not hasattr(smc, "analyze_series") or not hasattr(smc, "drawables"):
+        return {"available": False, "reason": "SMC overlays are not available yet (nsetrader.smc)."}
+    smc_iv = "15m" if interval == "5m" else interval
+    try:
+        res = smc.analyze_series(series, smc_iv)
+        if not res or not res.get("available"):
+            return {"available": False, "reason": "No SMC reading: %s." % ((res or {}).get("reason") or "not enough bars")}
+        # the module's own window (the last 130 daily / 150 intraday bars, what the chart shows first); a
+        # 5-minute chart covers fewer 15-minute bars than that, so its objects are clipped to its first bar
+        try:
+            draw = smc.drawables(res, first_time=first_time) if (first_time is not None and smc_iv != interval) \
+                else smc.drawables(res)
+        except TypeError:
+            draw = smc.drawables(res)
+        out = {"available": True, "interval": interval, "smc_interval": smc_iv, "drawables": draw,
+               "summary": res.get("summary"), "bias": res.get("structure"),
+               "evidence_note": res.get("evidence_note") or SMC_EVIDENCE_NOTE}
+        if smc_iv != interval:
+            out["note"] = "15-minute structure drawn on the 5-minute chart (SMC is read on 15-minute bars)."
+        return clean_json(out)
+    except Exception as exc:
+        traceback.print_exc()
+        return {"available": False, "reason": "SMC could not be computed: %s" % type(exc).__name__}
+
+
+def mock_file_stem(symbol):
+    return re.sub(r"[^A-Z0-9\-]", lambda m: "_and_" if m.group(0) == "&" else "_", symbol[:-3])
+
+
+def mock_analysis_name(symbol):
+    return "analysis_%s.json" % mock_file_stem(symbol)
+
+
+_MOCK_SEARCH = {}
+
+
+def mock_search_index():
+    if not _MOCK_SEARCH:
+        doc = read_json_file(os.path.join(MOCK_DIR, "search_index.json"))
+        _MOCK_SEARCH.update(rows=doc["rows"], aliases=doc.get("aliases", {}))
+    return _MOCK_SEARCH
+
+
+def _words(text):
+    return re.findall(r"[a-z0-9]+", str(text).lower().replace("&", " and "))
+
+
+def mock_search(query, limit=8):
+    """A small stand-in for nsetrader.search over app/mock/search_index.json. Ranking as the research
+    recommends: exact symbol, alias, whole-word name, name prefix, symbol prefix."""
+    idx = mock_search_index()
+    q = " ".join(query.lower().split())
+    code = q.upper()[:-3] if q.upper().endswith(".NS") else q.upper()
+    by_code = {r["symbol"][:-3]: r for r in idx["rows"]}
+    qw = [w for w in _words(q) if w not in ("ltd", "limited", "the")]
+    found = {}
+
+    def add(row, match, score):
+        if row["symbol"] not in found or found[row["symbol"]]["score"] < score:
+            found[row["symbol"]] = dict(row, match=match, score=round(score, 3))
+
+    if code in by_code:
+        add(by_code[code], "symbol", 1.0)
+    for alias, codes in idx["aliases"].items():
+        if q == alias:
+            for c in codes:
+                if c in by_code:
+                    add(by_code[c], "alias", 0.95)
+    for r in idx["rows"]:
+        nw = [w for w in _words(r["name"]) if w not in ("ltd", "limited", "the")]
+        if qw and all(w in nw for w in qw):
+            add(r, "name", 0.8 + (0.05 if nw[:len(qw)] == qw else 0) - 0.002 * len(nw))
+        elif qw and all(any(n.startswith(w) for n in nw) for w in qw):
+            add(r, "prefix", 0.6 - 0.002 * len(nw))
+        elif len(code) >= 2 and r["symbol"].startswith(code):
+            add(r, "symbol_prefix", 0.5 - 0.01 * (len(r["symbol"]) - len(code)))
+    rows = sorted(found.values(), key=lambda x: (-x["score"], x["symbol"]))
+    return [{k: r.get(k) for k in ("symbol", "name", "industry", "match", "score")} for r in rows[:limit]]
+
+
+def mock_closest(query, n=5):
+    import difflib
+    rows = mock_search_index()["rows"]
+    names = {r["name"].lower(): r for r in rows}
+    names.update({r["symbol"][:-3].lower(): r for r in rows})
+    out = []
+    for key in difflib.get_close_matches(query.lower(), list(names), n=n * 2, cutoff=0.3):
+        r = names[key]
+        if r["symbol"] not in [x["symbol"] for x in out]:
+            out.append({"symbol": r["symbol"], "name": r["name"], "industry": r.get("industry")})
+    return out[:n]
+
+
+def mock_resolve(params):
+    """(symbol, result-or-None): a symbol to analyze, or a finished not-found / ambiguous answer."""
+    if params["symbol"]:
+        return params["symbol"], None
+    q = params["query"]
+    rows = mock_search(q, limit=8)
+    disclaimer = ("Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and "
+                  "unofficial. Probabilities are measured from past prices, not promises.")
+    gen = dt.datetime.now(IST).isoformat(timespec="seconds")
+    if not rows:
+        return None, {"ok": False, "kind": "analysis", "reason": "not_found", "query": q, "generated_at": gen,
+                      "message": "No NSE stock matches “%s”. Try the NSE symbol (for example SBIN) or the full "
+                                 "company name." % q[:40],
+                      "alternatives": mock_closest(q), "disclaimer": disclaimer}
+    top = rows[0]
+    ties = [r for r in rows if r["score"] >= top["score"] - 1e-9]
+    if top["match"] != "symbol" and len(ties) > 1:
+        path = os.path.join(MOCK_DIR, "analysis_ambiguous.json")
+        doc = read_json_file(path) if os.path.isfile(path) else {}
+        if doc.get("query") != q.lower():
+            doc = {"ok": False, "kind": "analysis", "reason": "ambiguous", "query": q, "disclaimer": disclaimer,
+                   "message": "“%s” matches %d NSE stocks. Choose one." % (q[:40], len(ties)),
+                   "alternatives": ties}
+        doc["generated_at"] = gen
+        return None, doc
+    return top["symbol"], None
+
+
+# method V for a typed question in mock mode: the Appendix A reference tables written by build_analysis.py
+def _v_share(table, kind, h, k):
+    pts = sorted([tuple(p) for p in table[str(h)][kind]])
+    if k <= pts[0][0]:
+        return pts[0][1]
+    for (k0, s0), (k1, s1) in zip(pts, pts[1:]):
+        if k0 <= k <= k1:
+            return s0 + (s1 - s0) * (k - k0) / ((k1 - k0) or 1)
+    (k0, s0), (k1, s1) = pts[-2], pts[-1]
+    return 0.0 if s0 <= 0 or s1 <= 0 else s1 * (s1 / s0) ** ((k - k1) / (k1 - k0))
+
+
+def mock_odds_query(odds, pct, horizon):
+    path = os.path.join(MOCK_DIR, "odds_v_tables.json")
+    if not os.path.isfile(path):
+        return odds.get("query")
+    table = read_json_file(path)["curves"]
+    hz = {h["key"]: h for h in odds.get("horizons", [])}
+    h = hz.get(horizon) or {"sessions": {"1d": 1, "1w": 5, "2w": 10, "1m": 21, "3m": 63}[horizon]}
+    sessions = h["sessions"]
+    atr = odds["atr_pct"]
+    pt = _v_share(table, "up", sessions, pct / atr)
+    pc = _v_share(table, "close", sessions, pct / atr)
+    c0 = odds.get("close")
+    word = lambda p: "under 3%" if p < 0.03 else "over 97%" if p > 0.97 else "about %d%%" % round(p * 100)  # noqa: E731
+    lo, hi = (pt - 0.02, pt + 0.02) if pt < 0.5 else (pt - 0.09, pt - 0.03) if pt < 0.8 else (pt - 0.05, pt)
+    label = {"1d": "1 day", "1w": "1 week", "2w": "2 weeks", "1m": "1 month", "3m": "3 months"}[horizon]
+    span = {"1d": "the next session", "1w": "the week", "2w": "the two weeks", "1m": "the month", "3m": "the three months"}[horizon]
+    price = round(c0 * (1 + pct / 100.0), 2) if c0 else None
+    pct_txt = ("%.2f" % pct).rstrip("0").rstrip(".")
+    text = "%s chance of touching +%s%%%s within %s; %s of closing %s at or above it." % (
+        word(pt).capitalize(), pct_txt, " (₹%s)" % format_indian_plain(price) if price else "", label, word(pc), span)
+    return {"pct": pct, "horizon": horizon, "p_touch": round(pt, 3), "p_close": round(pc, 3), "price": price,
+            "band": [round(max(0.0, lo), 3), round(min(1.0, hi), 3)], "cases": h.get("cases"), "text": text}
+
+
+def format_indian_plain(x):
+    """1418.55 -> '1,418.55' (Indian grouping, 2 decimals), for mock texts."""
+    s = "%.2f" % x
+    whole, frac = s.split(".")
+    neg = whole.startswith("-")
+    whole = whole.lstrip("-")
+    if len(whole) > 3:
+        head, tail = whole[:-3], whole[-3:]
+        head = ",".join([head[max(0, i - 2):i] for i in range(len(head), 0, -2)][::-1])
+        whole = head + "," + tail
+    return ("-" if neg else "") + whole + "." + frac
+
+
+def run_mock_analysis(job, params, delay):
+    """Staged progress over about `delay` seconds (the real first look takes 20-40 s), then the sample."""
+    symbol, early = mock_resolve(params)
+    job.set_progress("Search", 1, 1, "Matching “%s” to an NSE symbol" % params["query"][:40])
+    time.sleep(delay * 0.05)
+    if early is not None:
+        job.finish(early)
+        return
+    path = os.path.join(MOCK_DIR, mock_analysis_name(symbol))
+    if not os.path.isfile(path):
+        job.fail("Mock mode has sample analyses for RELIANCE.NS and M&M.NS only (try “reliance” or “m&m”). "
+                 "Start the server without --mock to analyze %s with live data." % symbol)
+        return
+    result = read_json_file(path)
+    result["query"] = params["query"]
+    if params["target_pct"] is not None or params["horizon"] != "1w":
+        odds = result.get("odds") or {}
+        if odds.get("available"):
+            odds["query"] = mock_odds_query(odds, params["target_pct"] or odds.get("query", {}).get("pct", 5.0),
+                                            params["horizon"])
+    plan = [("Prices", 3, 0.08, "Daily, 60-minute and 15-minute bars"),
+            ("Technical", 1, 0.04, "Trend, momentum, relative strength, volume"),
+            ("SMC", 3, 0.08, "Structure, order blocks, gaps and liquidity on 1D, 60m and 15m"),
+            ("Odds", 1, 0.03, "Pooled history scaled by volatility (method V)"),
+            ("Fundamentals", 4, 0.42, "NSE results filings (XBRL) and shareholding"),
+            ("News", 2, 0.14, "Google News headlines and NSE announcements"),
+            ("Big money", 4, 0.12, "Broker calls, holdings, deals, insider filings"),
+            ("Verdict", 1, 0.04, "Weighing the four readings")]
+    for stage, total, share, msg in plan:
+        for k in range(1, total + 1):
+            job.set_progress(stage, k, total, "%s · %s" % (msg, symbol))
+            time.sleep(delay * share / total)
     job.finish(result)
 
 
@@ -809,7 +1174,13 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_holidays(query)
         if path == "/api/ticker" and method in ("GET", "HEAD"):
             return self.api_ticker(query)
-        if path in ("/api/status", "/api/chart", "/api/holidays", "/api/ticker") or path.startswith("/api/job/"):
+        if path == "/api/search" and method in ("GET", "HEAD"):
+            return self.api_search(query)
+        if path == "/api/analyze":
+            if method != "POST":
+                raise ApiError(405, "Use POST for /api/analyze.")
+            return self.api_analyze(query)
+        if path in ("/api/status", "/api/chart", "/api/holidays", "/api/ticker", "/api/search") or path.startswith("/api/job/"):
             raise ApiError(405, "Method not allowed.")
         raise ApiError(404, "Unknown API path %s." % path[:60])
 
@@ -895,6 +1266,42 @@ class Handler(BaseHTTPRequestHandler):
         threading.Thread(target=target, args=args, name="pick-" + job.id, daemon=True).start()
         return self.send_json(200, {"job_id": job.id})
 
+    def api_search(self, query):
+        """Name -> .NS typeahead (DESIGN 10.4): {"query", "results": [{"symbol","name","industry","match","score"}]}."""
+        q = " ".join((query.get("q") or [""])[0].split())
+        if len(q) < 2:
+            raise InputError("q", "Type at least 2 characters.")
+        if len(q) > MAX_QUERY_LEN or any(ord(ch) < 32 for ch in q):
+            raise InputError("q", "Type at most %d characters of a company name or symbol." % MAX_QUERY_LEN)
+        try:
+            limit = int((query.get("limit") or ["8"])[0])
+        except ValueError:
+            raise InputError("limit", "limit must be a whole number.")
+        if not 1 <= limit <= SEARCH_LIMIT_MAX:
+            raise InputError("limit", "limit must be between 1 and %d." % SEARCH_LIMIT_MAX)
+        if self.server.mock:
+            return self.send_json(200, {"query": q, "results": mock_search(q, limit)})
+        return self.send_json(200, run_real_search(q, limit))
+
+    def api_analyze(self, query):
+        if not self.origin_ok():          # also checked in dispatch() for every non-GET method
+            raise ApiError(403, "Cross-site requests are not allowed.")
+        params = parse_analyze_request(self.read_body())
+        if self.server.mock:
+            job = self.server.jobs.create()
+            target, args = run_mock_analysis, (job, params, self.server.mock_delay)
+        else:
+            require_module("analyze", "The stock analysis")
+            job = self.server.jobs.create()
+            target, args = run_real_analysis, (job, params)
+        if getattr(self.server, "hosted", False):
+            target(*args)                 # serverless: the answer carries the finished job, as /api/pick
+            snap = job.snapshot()
+            snap["job_id"] = job.id
+            return self.send_json(200, snap)
+        threading.Thread(target=target, args=args, name="analyze-" + job.id, daemon=True).start()
+        return self.send_json(200, {"job_id": job.id})
+
     def api_job(self, job_id):
         if not JOB_ID_RE.match(job_id):
             raise ApiError(404, "Unknown job id.")
@@ -913,18 +1320,32 @@ class Handler(BaseHTTPRequestHandler):
             raise InputError("symbol", exc.message)
         interval = (query.get("interval") or ["1d"])[0].strip().lower()
         if interval not in CHART_INTERVALS:
-            raise InputError("interval", "interval must be 1d or 5m.")
+            raise InputError("interval", "interval must be 1d, 60m, 15m or 5m.")
         try:
             bars = int((query.get("bars") or ["180"])[0])
         except ValueError:
             raise InputError("bars", "bars must be a whole number.")
         if not 10 <= bars <= 2000:
             raise InputError("bars", "bars must be between 10 and 2000.")
+        want_smc = (query.get("smc") or ["0"])[0].strip().lower()
+        if want_smc not in ("0", "1", "true", "false", ""):
+            raise InputError("smc", "smc must be 1 or 0.")
+        want_smc = want_smc in ("1", "true")
         if self.server.mock:
             path = os.path.join(MOCK_DIR, mock_chart_name(symbol, interval))
             if not os.path.isfile(path):
                 raise ApiError(404, "No mock chart for %s (%s)." % (symbol, interval), symbol=symbol)
-            return self.send_json(200, slice_chart(read_json_file(path), bars))
+            doc = slice_chart(read_json_file(path), bars)
+            if want_smc:
+                smc_path = os.path.join(MOCK_DIR, mock_chart_name(symbol, interval).replace("chart_", "smc_", 1))
+                if os.path.isfile(smc_path):
+                    extra = read_json_file(smc_path)
+                    extra.pop("symbol", None)
+                    extra.setdefault("available", True)
+                    doc["smc"] = extra
+                else:
+                    doc["smc"] = {"available": False, "reason": "No SMC sample for %s (%s)." % (symbol, interval)}
+            return self.send_json(200, doc)
         data = require_module("data", "The data layer")
         if interval == "1d":
             # the picker's own 2 years, so EMA 20/50/200 (seeded from their first SMA) print the same
@@ -932,13 +1353,16 @@ class Handler(BaseHTTPRequestHandler):
             lookback = max(DAILY_CHART_LOOKBACK_DAYS, int((bars + 220) * 1.5) + 10) if bars > 300 \
                 else DAILY_CHART_LOOKBACK_DAYS
         else:
-            lookback = int(math.ceil((bars + 220) / 75.0) * 1.6) + 4
+            lookback = int(math.ceil((bars + 220) / float(BARS_PER_SESSION[interval])) * 1.6) + 4
         try:
             series = data.get_series(symbol, interval, lookback)
         except Exception as exc:
-            raise ApiError(502, "No %s chart data for %s from the data providers: %s"
-                           % ("daily" if interval == "1d" else "5-minute", symbol, exc), symbol=symbol)
-        return self.send_json(200, chart_from_series(series, symbol, interval, bars))
+            what = {"1d": "daily", "5m": "5-minute", "15m": "15-minute", "60m": "60-minute"}[interval]
+            raise ApiError(502, "No %s chart data for %s from the data providers: %s" % (what, symbol, exc), symbol=symbol)
+        doc = chart_from_series(series, symbol, interval, bars)
+        if want_smc:
+            doc["smc"] = real_chart_smc(series, interval, doc["bars"][0]["time"] if doc["bars"] else None)
+        return self.send_json(200, doc)
 
     def api_ticker(self, query):
         """The NIFTY 50 strip: index close and change, breadth, the constituents' last close (DESIGN 6.2)."""

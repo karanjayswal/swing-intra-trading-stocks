@@ -1,0 +1,320 @@
+{
+ "interval": "5m",
+ "drawables": {
+  "interval": "15m",
+  "as_of": "2026-11-23 15:00",
+  "zones": [
+   {
+    "kind": "ob",
+    "dir": -1,
+    "scope": "internal",
+    "colour": "down",
+    "top": 1391.0,
+    "bottom": 1389.0,
+    "mid": 1390.0,
+    "from": 1795185900,
+    "created": 1795425300,
+    "to": null,
+    "status": "fresh"
+   },
+   {
+    "kind": "ifvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "down",
+    "top": 1398.6,
+    "bottom": 1395.9,
+    "mid": 1397.25,
+    "from": 1795009500,
+    "created": 1795010400,
+    "to": null,
+    "status": "inverse"
+   },
+   {
+    "kind": "ob",
+    "dir": 1,
+    "scope": "swing",
+    "colour": "up",
+    "top": 1380.6,
+    "bottom": 1377.0,
+    "mid": 1378.8,
+    "from": 1794997800,
+    "created": 1795000500,
+    "to": null,
+    "status": "mitigated"
+   }
+  ],
+  "lines": [
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1383.6,
+    "from": 1794916800,
+    "to": 1794924000
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": 1,
+    "level": 1388.7,
+    "from": 1794924900,
+    "to": 1795000500
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1392.8,
+    "from": 1795000500,
+    "to": 1795004100
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1397.4,
+    "from": 1795004100,
+    "to": 1795009500
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1387.1,
+    "from": 1795006800,
+    "to": 1795079700
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1387.2,
+    "from": 1795090500,
+    "to": 1795095000
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1393.1,
+    "from": 1795091400,
+    "to": 1795100400
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1388.9,
+    "from": 1795178700,
+    "to": 1795184100
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "swing",
+    "dir": -1,
+    "level": 1383.8,
+    "from": 1795095900,
+    "to": 1795425300
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1386.2,
+    "from": 1795184100,
+    "to": 1795425300
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1381.2,
+    "from": 1795435200,
+    "to": 1795438800
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": -1,
+    "level": 1380.3,
+    "from": 1795426200,
+    "to": 1795439700
+   }
+  ],
+  "liquidity": [
+   {
+    "side": "bsl",
+    "level": 1385.0,
+    "label": "BSL",
+    "from": 1795433400,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 1394.0,
+    "label": "BSL",
+    "from": 1795425300,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 1395.8,
+    "label": "BSL",
+    "from": 1795177800,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1376.5,
+    "label": "SSL",
+    "from": 1795442400,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1369.1,
+    "label": "SSL",
+    "from": 1794907800,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1377.0,
+    "label": "EQL",
+    "from": 1794918600,
+    "to": 1795442400,
+    "status": "swept"
+   },
+   {
+    "side": "bsl",
+    "level": 1388.7,
+    "label": "BSL",
+    "from": 1794924900,
+    "to": 1794999600,
+    "status": "swept"
+   },
+   {
+    "side": "ssl",
+    "level": 1379.1,
+    "label": "SSL",
+    "from": 1795081500,
+    "to": 1795439700,
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 1383.8,
+    "label": "SSL",
+    "from": 1795095900,
+    "to": 1795425300,
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 1386.2,
+    "label": "EQL",
+    "from": 1795174200,
+    "to": 1795425300,
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 1380.3,
+    "label": "SSL",
+    "from": 1795426200,
+    "to": 1795439700,
+    "status": "taken"
+   }
+  ],
+  "markers": [
+   {
+    "time": 1794997800,
+    "side": "ssl",
+    "major": false,
+    "level": 1377.7,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1794999600,
+    "side": "bsl",
+    "major": true,
+    "level": 1388.7,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795100400,
+    "side": "bsl",
+    "major": false,
+    "level": 1395.0,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795442400,
+    "side": "ssl",
+    "major": true,
+    "level": 1377.0,
+    "text": "SSL swept"
+   }
+  ],
+  "pivots": [
+   {
+    "time": 1795010400,
+    "price": 1405.9,
+    "label": "HH",
+    "kind": "high",
+    "confirmed": 1795084200
+   },
+   {
+    "time": 1795081500,
+    "price": 1379.1,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": 1795090500
+   },
+   {
+    "time": 1795095900,
+    "price": 1383.8,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": 1795169700
+   },
+   {
+    "time": 1795167900,
+    "price": 1400.0,
+    "label": "LH",
+    "kind": "high",
+    "confirmed": 1795176900
+   },
+   {
+    "time": 1795426200,
+    "price": 1380.3,
+    "label": "LL",
+    "kind": "low",
+    "confirmed": 1795435200
+   }
+  ],
+  "range": {
+   "dir": -1,
+   "low": 1376.5,
+   "high": 1385.0,
+   "equilibrium": 1380.75,
+   "ote": [
+    1381.77,
+    1383.21
+   ],
+   "from": 1795433400
+  }
+ },
+ "summary": "15-minute structure bearish since Mon 23 Nov 13:15 (BOS below ₹1,380.30). ₹1,381.60 is in the premium half of the ₹1,376.50 - ₹1,385.00 range. Nearest bullish order block ₹1,377.00 - ₹1,380.60 (0.32 ATR below). Liquidity below: ₹1,376.50. Above: ₹1,385.00. Sell-side ₹1,377.00 swept Mon 23 Nov 14:00.",
+ "bias": "bearish",
+ "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+ "note": "15-minute structure drawn on the 5-minute chart (SMC is read on 15-minute bars).",
+ "symbol": "DRREDDY.NS",
+ "smc_interval": "15m"
+}

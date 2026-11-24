@@ -1,0 +1,2933 @@
+{
+ "ok": true,
+ "kind": "analysis",
+ "generated_at": "2026-11-24T10:00:00+05:30",
+ "query": "m&m",
+ "symbol": "M&M.NS",
+ "name": "Mahindra & Mahindra Ltd.",
+ "industry": "Automobile and Auto Components",
+ "isin": "INE101A01026",
+ "alternatives": [
+  {
+   "symbol": "M&MFIN.NS",
+   "name": "Mahindra & Mahindra Financial Services Limited"
+  }
+ ],
+ "price": {
+  "last": 3487.4,
+  "prev_close": 3545.0,
+  "change": -57.6,
+  "change_pct": -1.62,
+  "as_of": "2026-11-23T15:30:00+05:30",
+  "high_52w": 3839.9,
+  "low_52w": 2744.3,
+  "from_52w_high_pct": -9.2,
+  "position_52w": 0.678,
+  "provider": "moneycontrol",
+  "delayed": true,
+  "spark": [
+   3398.2,
+   3330.0,
+   3334.0,
+   3282.0,
+   3259.0,
+   3190.0,
+   3150.0,
+   3170.0,
+   3160.0,
+   3160.0,
+   3150.0,
+   3123.8,
+   3107.0,
+   3029.5,
+   3070.0,
+   3076.5,
+   3052.0,
+   3055.3,
+   3044.5,
+   3035.0,
+   2982.7,
+   3035.0,
+   2995.0,
+   2947.8,
+   2950.0,
+   2860.0,
+   2857.6,
+   2855.0,
+   2800.0,
+   2751.2,
+   2796.2,
+   2813.0,
+   2864.4,
+   2793.7,
+   2861.7,
+   2920.9,
+   2907.0,
+   2889.0,
+   2864.1,
+   2861.2,
+   2853.1,
+   2858.4,
+   2869.9,
+   2890.0,
+   2840.3,
+   2868.8,
+   2908.0,
+   2961.9,
+   3127.5,
+   3287.2,
+   3290.6,
+   3465.0,
+   3399.0,
+   3333.0,
+   3339.0,
+   3399.0,
+   3359.1,
+   3509.0,
+   3545.0,
+   3487.4
+  ]
+ },
+ "market": {
+  "now": "2026-11-24T10:16:03+05:30",
+  "date": "2026-11-24",
+  "state": "holiday",
+  "holiday_name": "Prakash Gurpurb Sri Guru Nanak Dev",
+  "next_open": "2026-11-25T09:15:00+05:30",
+  "next_session_date": "2026-11-25",
+  "flat_by": "15:05"
+ },
+ "odds": {
+  "available": true,
+  "method": "volatility-scaled pooled history (method V)",
+  "atr_pct": 2.62,
+  "close": 3487.4,
+  "as_of": "2026-11-23",
+  "horizons": [
+   {
+    "key": "1d",
+    "sessions": 1,
+    "label": "1 day",
+    "cases": 384000
+   },
+   {
+    "key": "1w",
+    "sessions": 5,
+    "label": "1 week",
+    "cases": 383000
+   },
+   {
+    "key": "2w",
+    "sessions": 10,
+    "label": "2 weeks",
+    "cases": 382000
+   },
+   {
+    "key": "1m",
+    "sessions": 21,
+    "label": "1 month",
+    "cases": 380000
+   },
+   {
+    "key": "3m",
+    "sessions": 63,
+    "label": "3 months",
+    "cases": 375000
+   }
+  ],
+  "touch_up": {
+   "1d": [
+    {
+     "pct": 1,
+     "p": 0.548,
+     "band": [
+      0.458,
+      0.518
+     ]
+    },
+    {
+     "pct": 2,
+     "p": 0.234,
+     "band": [
+      0.214,
+      0.254
+     ]
+    },
+    {
+     "pct": 3,
+     "p": 0.112,
+     "band": [
+      0.092,
+      0.132
+     ]
+    },
+    {
+     "pct": 5,
+     "p": 0.025,
+     "band": [
+      0.005,
+      0.045
+     ]
+    }
+   ],
+   "1w": [
+    {
+     "pct": 2,
+     "p": 0.595,
+     "band": [
+      0.505,
+      0.565
+     ]
+    },
+    {
+     "pct": 3,
+     "p": 0.438,
+     "band": [
+      0.418,
+      0.458
+     ]
+    },
+    {
+     "pct": 5,
+     "p": 0.217,
+     "band": [
+      0.197,
+      0.237
+     ]
+    },
+    {
+     "pct": 8,
+     "p": 0.075,
+     "band": [
+      0.055,
+      0.095
+     ]
+    },
+    {
+     "pct": 10,
+     "p": 0.041,
+     "band": [
+      0.021,
+      0.061
+     ]
+    }
+   ],
+   "2w": [
+    {
+     "pct": 3,
+     "p": 0.595,
+     "band": [
+      0.505,
+      0.565
+     ]
+    },
+    {
+     "pct": 5,
+     "p": 0.384,
+     "band": [
+      0.364,
+      0.404
+     ]
+    },
+    {
+     "pct": 8,
+     "p": 0.184,
+     "band": [
+      0.164,
+      0.204
+     ]
+    },
+    {
+     "pct": 10,
+     "p": 0.116,
+     "band": [
+      0.096,
+      0.136
+     ]
+    },
+    {
+     "pct": 15,
+     "p": 0.036,
+     "band": [
+      0.016,
+      0.056
+     ]
+    }
+   ],
+   "1m": [
+    {
+     "pct": 5,
+     "p": 0.567,
+     "band": [
+      0.477,
+      0.537
+     ]
+    },
+    {
+     "pct": 8,
+     "p": 0.365,
+     "band": [
+      0.345,
+      0.385
+     ]
+    },
+    {
+     "pct": 10,
+     "p": 0.267,
+     "band": [
+      0.247,
+      0.287
+     ]
+    },
+    {
+     "pct": 15,
+     "p": 0.116,
+     "band": [
+      0.096,
+      0.136
+     ]
+    },
+    {
+     "pct": 20,
+     "p": 0.054,
+     "band": [
+      0.034,
+      0.074
+     ]
+    }
+   ],
+   "3m": [
+    {
+     "pct": 10,
+     "p": 0.558,
+     "band": [
+      0.468,
+      0.528
+     ]
+    },
+    {
+     "pct": 15,
+     "p": 0.377,
+     "band": [
+      0.357,
+      0.397
+     ]
+    },
+    {
+     "pct": 20,
+     "p": 0.251,
+     "band": [
+      0.231,
+      0.271
+     ]
+    },
+    {
+     "pct": 30,
+     "p": 0.107,
+     "band": [
+      0.087,
+      0.127
+     ]
+    }
+   ]
+  },
+  "close_up": {
+   "1d": [
+    {
+     "pct": 0,
+     "p": 0.5
+    },
+    {
+     "pct": 1,
+     "p": 0.251
+    }
+   ],
+   "1w": [
+    {
+     "pct": 0,
+     "p": 0.517
+    },
+    {
+     "pct": 2,
+     "p": 0.299
+    },
+    {
+     "pct": 5,
+     "p": 0.106
+    }
+   ],
+   "2w": [
+    {
+     "pct": 0,
+     "p": 0.529
+    },
+    {
+     "pct": 3,
+     "p": 0.305
+    },
+    {
+     "pct": 5,
+     "p": 0.192
+    }
+   ],
+   "1m": [
+    {
+     "pct": 0,
+     "p": 0.548
+    },
+    {
+     "pct": 5,
+     "p": 0.299
+    },
+    {
+     "pct": 10,
+     "p": 0.136
+    }
+   ],
+   "3m": [
+    {
+     "pct": 0,
+     "p": 0.583
+    },
+    {
+     "pct": 10,
+     "p": 0.309
+    },
+    {
+     "pct": 20,
+     "p": 0.138
+    }
+   ]
+  },
+  "touch_down": {
+   "1d": [
+    {
+     "pct": 1,
+     "p": 0.48
+    },
+    {
+     "pct": 2,
+     "p": 0.195
+    },
+    {
+     "pct": 3,
+     "p": 0.086
+    },
+    {
+     "pct": 5,
+     "p": 0.017
+    }
+   ],
+   "1w": [
+    {
+     "pct": 2,
+     "p": 0.538
+    },
+    {
+     "pct": 3,
+     "p": 0.38
+    },
+    {
+     "pct": 5,
+     "p": 0.168
+    },
+    {
+     "pct": 8,
+     "p": 0.048
+    },
+    {
+     "pct": 10,
+     "p": 0.024
+    }
+   ],
+   "2w": [
+    {
+     "pct": 3,
+     "p": 0.523
+    },
+    {
+     "pct": 5,
+     "p": 0.309
+    },
+    {
+     "pct": 8,
+     "p": 0.126
+    },
+    {
+     "pct": 10,
+     "p": 0.071
+    },
+    {
+     "pct": 15,
+     "p": 0.017
+    }
+   ],
+   "1m": [
+    {
+     "pct": 5,
+     "p": 0.465
+    },
+    {
+     "pct": 8,
+     "p": 0.258
+    },
+    {
+     "pct": 10,
+     "p": 0.169
+    },
+    {
+     "pct": 15,
+     "p": 0.057
+    },
+    {
+     "pct": 20,
+     "p": 0.023
+    }
+   ],
+   "3m": [
+    {
+     "pct": 10,
+     "p": 0.373
+    },
+    {
+     "pct": 15,
+     "p": 0.198
+    },
+    {
+     "pct": 20,
+     "p": 0.108
+    },
+    {
+     "pct": 30,
+     "p": 0.03
+    }
+   ]
+  },
+  "confidence_upside": {
+   "1d": {
+    "80": 0.4,
+    "50": 1.1,
+    "20": 2.2,
+    "dip_50": 0.9
+   },
+   "1w": {
+    "80": 1.0,
+    "50": 2.5,
+    "20": 5.2,
+    "dip_50": 2.2
+   },
+   "2w": {
+    "80": 1.4,
+    "50": 3.8,
+    "20": 7.7,
+    "dip_50": 3.2
+   },
+   "1m": {
+    "80": 2.2,
+    "50": 5.9,
+    "20": 11.6,
+    "dip_50": 4.6
+   },
+   "3m": {
+    "80": 4.5,
+    "50": 11.4,
+    "20": 22.5,
+    "dip_50": 7.4
+   }
+  },
+  "direction": {
+   "1d": 0.5,
+   "1w": 0.517,
+   "2w": 0.529,
+   "1m": 0.548,
+   "3m": 0.583
+  },
+  "query": {
+   "pct": 5.0,
+   "horizon": "1w",
+   "p_touch": 0.217,
+   "p_close": 0.106,
+   "price": 3661.77,
+   "band": [
+    0.197,
+    0.237
+   ],
+   "cases": 383000,
+   "text": "About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it."
+  },
+  "base_rate": {
+   "label": "a typical NIFTY 50 stock",
+   "touch_5pct_1w": 0.162,
+   "upside_80_1w": 0.7,
+   "text": "A typical NIFTY 50 stock: about 16% for +5% within a week (2024-2026)."
+  },
+  "calibration": {
+   "brier_skill_pct": {
+    "touch_3pct_1w": 6.2,
+    "touch_5pct_1w": 7.9
+   },
+   "years": "2016-2026",
+   "stocks": 152,
+   "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."
+  },
+  "notes": [
+   "3-month numbers are probably optimistic: built from stocks that are still listed today.",
+   "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
+   "Same tables for every NSE stock, scaled by Mahindra & Mahindra's own volatility (ATR 2.62% a day)."
+  ]
+ },
+ "technical": {
+  "available": true,
+  "score": 75,
+  "label": "Bullish",
+  "trend": "up",
+  "signals": [
+   {
+    "name": "Trend",
+    "ok": true,
+    "value": "Close ₹3,487.40 > EMA20 ₹3,253.50, EMA20 > EMA50 ₹3,139.78, EMA50 < EMA200 ₹3,181.79"
+   },
+   {
+    "name": "Momentum",
+    "ok": true,
+    "value": "RSI(14) 69.0; MACD histogram positive"
+   },
+   {
+    "name": "Relative strength",
+    "ok": false,
+    "value": "63 sessions +1.8% vs NIFTY 50 +4.6% (-2.8 points)"
+   },
+   {
+    "name": "SMC structure",
+    "ok": true,
+    "value": "Daily bullish, CHoCH up Wed 4 Nov; premium of the dealing range"
+   },
+   {
+    "name": "Volume",
+    "ok": true,
+    "value": "20-day up / down volume 4.16"
+   }
+  ],
+  "parts": {
+   "trend": 20,
+   "momentum": 20,
+   "relative_strength": 5,
+   "smc": 20,
+   "volume": 10
+  },
+  "indicators": {
+   "rsi14": 69.0,
+   "adx14": 49.7,
+   "ema20": 3253.5,
+   "ema50": 3139.78,
+   "ema200": 3181.79,
+   "atr14": 91.43,
+   "macd_hist": 35.95
+  },
+  "levels": {
+   "support": [
+    {
+     "price": 3371.1,
+     "basis": "swing low"
+    },
+    {
+     "price": 3282.8,
+     "basis": "swing low"
+    }
+   ],
+   "resistance": [
+    {
+     "price": 3534.6,
+     "basis": "swing high"
+    },
+    {
+     "price": 3787.0,
+     "basis": "swing high"
+    },
+    {
+     "price": 3839.9,
+     "basis": "52-week high"
+    }
+   ]
+  },
+  "setups": [
+   {
+    "id": "smc_fvg_fill",
+    "label": "SMC: bullish fair value gap filled in an uptrend, close back above it",
+    "entry": 3487.4,
+    "stop": 3399.9,
+    "ta_target": 3534.6,
+    "entry_type": "market",
+    "score": 55,
+    "valid_until": "2026-11-26"
+   }
+  ],
+  "summary": "Mahindra & Mahindra: uptrend. RSI 69.0, ADX 49.7. SMC: bullish, all timeframes agree (1d bullish, 60m bullish, 15m bullish). Support ₹3,371.10, resistance ₹3,534.60."
+ },
+ "smc": {
+  "available": true,
+  "bias": {
+   "combined": "bullish",
+   "1d": "bullish",
+   "60m": "bullish",
+   "15m": "bullish",
+   "score": 1.0,
+   "label": "bullish, all timeframes agree",
+   "aligned": true
+  },
+  "timeframes": {
+   "1d": {
+    "as_of": "2026-11-23",
+    "close": 3487.4,
+    "atr": 91.43,
+    "bias": "bullish",
+    "internal": "bullish",
+    "structure": "bullish swing structure, internal bullish",
+    "last_event": {
+     "type": "CHoCH",
+     "dir": "up",
+     "time": "2026-11-04",
+     "level": 2938.6,
+     "scope": "swing",
+     "bars_ago": 12
+    },
+    "last_internal_event": {
+     "type": "BOS",
+     "dir": "up",
+     "time": "2026-11-19",
+     "level": 3465.0,
+     "scope": "internal",
+     "bars_ago": 2
+    },
+    "zones": {
+     "bullish_ob": [
+      {
+       "top": 3362.4,
+       "bottom": 3313.0,
+       "status": "fresh",
+       "scope": "internal",
+       "from_time": "2026-11-16",
+       "created_time": "2026-11-19",
+       "dist_atr": -1.37
+      }
+     ],
+     "bearish_ob": [
+      {
+       "top": 3787.0,
+       "bottom": 3616.3,
+       "status": "fresh",
+       "scope": "swing",
+       "from_time": "2026-02-10",
+       "created_time": "2026-03-04",
+       "dist_atr": 1.41
+      },
+      {
+       "top": 3729.9,
+       "bottom": 3650.1,
+       "status": "mitigated",
+       "scope": "internal",
+       "from_time": "2026-01-16",
+       "created_time": "2026-01-20",
+       "dist_atr": 1.78
+      }
+     ],
+     "bullish_fvg": [
+      {
+       "top": 3479.2,
+       "bottom": 3422.8,
+       "status": "partial",
+       "scope": null,
+       "from_time": "2026-11-19",
+       "created_time": "2026-11-20",
+       "dist_atr": -0.09
+      },
+      {
+       "top": 3368.0,
+       "bottom": 3305.0,
+       "status": "partial",
+       "scope": null,
+       "from_time": "2026-11-11",
+       "created_time": "2026-11-12",
+       "dist_atr": -1.31
+      },
+      {
+       "top": 3339.9,
+       "bottom": 3287.2,
+       "status": "partial",
+       "scope": null,
+       "from_time": "2026-11-09",
+       "created_time": "2026-11-11",
+       "dist_atr": -1.61
+      }
+     ],
+     "bearish_fvg": [
+      {
+       "top": 3582.2,
+       "bottom": 3549.5,
+       "status": "partial",
+       "scope": null,
+       "from_time": "2026-02-13",
+       "created_time": "2026-02-16",
+       "dist_atr": 0.68
+      },
+      {
+       "top": 3666.1,
+       "bottom": 3596.5,
+       "status": "open",
+       "scope": null,
+       "from_time": "2026-02-12",
+       "created_time": "2026-02-13",
+       "dist_atr": 1.19
+      }
+     ]
+    },
+    "liquidity": {
+     "buy_side": [
+      {
+       "level": 3787.0,
+       "kind": "swing",
+       "dist_atr": 3.28
+      },
+      {
+       "level": 3839.9,
+       "kind": "swing",
+       "dist_atr": 3.86
+      }
+     ],
+     "sell_side": [
+      {
+       "level": 3313.0,
+       "kind": "internal",
+       "dist_atr": -1.91
+      },
+      {
+       "level": 2802.4,
+       "kind": "internal",
+       "dist_atr": -7.49
+      },
+      {
+       "level": 2744.3,
+       "kind": "swing",
+       "dist_atr": -8.13
+      }
+     ]
+    },
+    "premium_discount": {
+     "zone": "premium",
+     "eq": 3186.2,
+     "range": [
+      2802.4,
+      3570.0
+     ],
+     "position": 0.892,
+     "ote": [
+      2963.6,
+      3094.09
+     ]
+    },
+    "recent_sweep": null,
+    "summary": "Daily structure bullish since Wed 4 Nov (CHoCH above ₹2,938.60). ₹3,487.40 is in the premium half of the ₹2,802.40 - ₹3,570.00 range. Nearest bullish order block ₹3,313.00 - ₹3,362.40 (1.37 ATR below). Liquidity below: ₹3,313.00. Above: ₹3,787.00."
+   },
+   "60m": {
+    "as_of": "2026-11-23 14:15",
+    "close": 3500.2,
+    "atr": 27.35,
+    "bias": "bullish",
+    "internal": "bullish",
+    "structure": "bullish swing structure, internal bullish",
+    "last_event": {
+     "type": "BOS",
+     "dir": "up",
+     "time": "2026-11-19 09:15",
+     "level": 3435.3,
+     "scope": "swing",
+     "bars_ago": 17
+    },
+    "last_internal_event": {
+     "type": "BOS",
+     "dir": "up",
+     "time": "2026-11-20 13:15",
+     "level": 3536.9,
+     "scope": "internal",
+     "bars_ago": 7
+    },
+    "zones": {
+     "bullish_ob": [
+      {
+       "top": 3519.5,
+       "bottom": 3493.9,
+       "status": "mitigated",
+       "scope": "internal",
+       "from_time": "2026-11-20 10:15",
+       "created_time": "2026-11-20 13:15",
+       "dist_atr": 0.71
+      },
+      {
+       "top": 3361.0,
+       "bottom": 3331.2,
+       "status": "fresh",
+       "scope": "swing",
+       "from_time": "2026-11-18 12:15",
+       "created_time": "2026-11-19 09:15",
+       "dist_atr": -5.09
+      },
+      {
+       "top": 3325.3,
+       "bottom": 3314.0,
+       "status": "fresh",
+       "scope": "internal",
+       "from_time": "2026-11-16 13:15",
+       "created_time": "2026-11-17 09:15",
+       "dist_atr": -6.4
+      }
+     ],
+     "bearish_ob": [],
+     "bullish_fvg": [
+      {
+       "top": 3493.0,
+       "bottom": 3471.0,
+       "status": "partial",
+       "scope": null,
+       "from_time": "2026-11-19 10:15",
+       "created_time": "2026-11-19 11:15",
+       "dist_atr": -0.26
+      },
+      {
+       "top": 2920.2,
+       "bottom": 2915.6,
+       "status": "open",
+       "scope": null,
+       "from_time": "2026-11-04 12:15",
+       "created_time": "2026-11-04 13:15",
+       "dist_atr": -21.21
+      }
+     ],
+     "bearish_fvg": []
+    },
+    "liquidity": {
+     "buy_side": [
+      {
+       "level": 3569.4,
+       "kind": "swing",
+       "dist_atr": 2.53
+      }
+     ],
+     "sell_side": [
+      {
+       "level": 3331.2,
+       "kind": "swing",
+       "dist_atr": -6.18
+      },
+      {
+       "level": 3314.0,
+       "kind": "swing",
+       "dist_atr": -6.81
+      },
+      {
+       "level": 3240.3,
+       "kind": "internal",
+       "dist_atr": -9.5
+      }
+     ]
+    },
+    "premium_discount": {
+     "zone": "premium",
+     "eq": 3450.3,
+     "range": [
+      3331.2,
+      3569.4
+     ],
+     "position": 0.709,
+     "ote": [
+      3381.22,
+      3421.72
+     ]
+    },
+    "recent_sweep": null,
+    "summary": "60-minute structure bullish since Thu 19 Nov 09:15 (BOS above ₹3,435.30). ₹3,500.20 is in the premium half of the ₹3,331.20 - ₹3,569.40 range. Nearest bullish order block ₹3,493.90 - ₹3,519.50 (0.71 ATR below). Liquidity below: ₹3,331.20. Above: ₹3,569.40."
+   },
+   "15m": {
+    "as_of": "2026-11-23 14:15",
+    "close": 3500.2,
+    "atr": 9.76,
+    "bias": "bullish",
+    "internal": "bearish",
+    "structure": "bullish swing structure, internal bearish",
+    "last_event": {
+     "type": "BOS",
+     "dir": "up",
+     "time": "2026-11-20 13:30",
+     "level": 3536.9,
+     "scope": "swing",
+     "bars_ago": 27
+    },
+    "last_internal_event": {
+     "type": "CHoCH",
+     "dir": "down",
+     "time": "2026-11-23 12:15",
+     "level": 3507.9,
+     "scope": "internal",
+     "bars_ago": 8
+    },
+    "zones": {
+     "bullish_ob": [
+      {
+       "top": 3506.4,
+       "bottom": 3488.0,
+       "status": "mitigated",
+       "scope": "swing",
+       "from_time": "2026-11-20 09:30",
+       "created_time": "2026-11-20 13:30",
+       "dist_atr": 0.64
+      },
+      {
+       "top": 3349.9,
+       "bottom": 3342.4,
+       "status": "fresh",
+       "scope": "internal",
+       "from_time": "2026-11-18 14:45",
+       "created_time": "2026-11-19 09:15",
+       "dist_atr": -15.4
+      },
+      {
+       "top": 3343.2,
+       "bottom": 3331.2,
+       "status": "fresh",
+       "scope": "swing",
+       "from_time": "2026-11-18 13:00",
+       "created_time": "2026-11-19 09:30",
+       "dist_atr": -16.09
+      }
+     ],
+     "bearish_ob": [
+      {
+       "top": 3526.0,
+       "bottom": 3513.2,
+       "status": "fresh",
+       "scope": "internal",
+       "from_time": "2026-11-23 11:00",
+       "created_time": "2026-11-23 12:15",
+       "dist_atr": 1.33
+      }
+     ],
+     "bullish_fvg": [
+      {
+       "top": 3474.0,
+       "bottom": 3471.0,
+       "status": "open",
+       "scope": null,
+       "from_time": "2026-11-19 10:15",
+       "created_time": "2026-11-19 10:30",
+       "dist_atr": -2.68
+      },
+      {
+       "top": 3460.0,
+       "bottom": 3445.5,
+       "status": "open",
+       "scope": null,
+       "from_time": "2026-11-19 09:45",
+       "created_time": "2026-11-19 10:00",
+       "dist_atr": -4.12
+      },
+      {
+       "top": 3436.5,
+       "bottom": 3401.4,
+       "status": "open",
+       "scope": null,
+       "from_time": "2026-11-19 09:30",
+       "created_time": "2026-11-19 09:45",
+       "dist_atr": -6.53
+      }
+     ],
+     "bearish_fvg": [
+      {
+       "top": 3513.0,
+       "bottom": 3511.6,
+       "status": "open",
+       "scope": null,
+       "from_time": "2026-11-23 11:45",
+       "created_time": "2026-11-23 12:00",
+       "dist_atr": 1.17
+      }
+     ]
+    },
+    "liquidity": {
+     "buy_side": [
+      {
+       "level": 3508.9,
+       "kind": "internal",
+       "dist_atr": 0.89
+      },
+      {
+       "level": 3526.0,
+       "kind": "internal",
+       "dist_atr": 2.64
+      },
+      {
+       "level": 3569.4,
+       "kind": "equal",
+       "dist_atr": 7.09
+      }
+     ],
+     "sell_side": [
+      {
+       "level": 3495.6,
+       "kind": "internal",
+       "dist_atr": -0.47
+      },
+      {
+       "level": 3483.8,
+       "kind": "internal",
+       "dist_atr": -1.68
+      },
+      {
+       "level": 3475.1,
+       "kind": "internal",
+       "dist_atr": -2.57
+      }
+     ]
+    },
+    "premium_discount": {
+     "zone": "discount",
+     "eq": 3528.7,
+     "range": [
+      3488.0,
+      3569.4
+     ],
+     "position": 0.15,
+     "ote": [
+      3505.09,
+      3518.93
+     ]
+    },
+    "recent_sweep": null,
+    "summary": "15-minute structure bullish since Fri 20 Nov 13:30 (BOS above ₹3,536.90). ₹3,500.20 is in the discount half of the ₹3,488.00 - ₹3,569.40 range. Nearest bullish order block ₹3,488.00 - ₹3,506.40 (0.64 ATR below). Liquidity below: ₹3,495.60. Above: ₹3,508.90."
+   }
+  },
+  "drawables": {
+   "1d": {
+    "interval": "1d",
+    "as_of": "2026-11-23",
+    "zones": [
+     {
+      "kind": "ifvg",
+      "dir": -1,
+      "scope": null,
+      "colour": "up",
+      "top": 3491.1,
+      "bottom": 3471.8,
+      "mid": 3481.45,
+      "from": "2026-08-11",
+      "created": "2026-08-12",
+      "to": null,
+      "status": "inverse"
+     },
+     {
+      "kind": "breaker",
+      "dir": 1,
+      "scope": "internal",
+      "colour": "down",
+      "top": 3598.8,
+      "bottom": 3519.1,
+      "mid": 3558.95,
+      "from": "2026-05-18",
+      "created": "2026-02-10",
+      "to": null,
+      "status": "breaker"
+     },
+     {
+      "kind": "fvg",
+      "dir": -1,
+      "scope": null,
+      "colour": "down",
+      "top": 3582.2,
+      "bottom": 3570.0,
+      "mid": 3565.85,
+      "from": "2026-05-18",
+      "created": "2026-02-16",
+      "to": null,
+      "status": "partial"
+     },
+     {
+      "kind": "ifvg",
+      "dir": 1,
+      "scope": null,
+      "colour": "down",
+      "top": 3601.0,
+      "bottom": 3590.0,
+      "mid": 3595.5,
+      "from": "2026-05-18",
+      "created": "2026-02-10",
+      "to": null,
+      "status": "inverse"
+     },
+     {
+      "kind": "fvg",
+      "dir": 1,
+      "scope": null,
+      "colour": "up",
+      "top": 3468.3,
+      "bottom": 3422.8,
+      "mid": 3451.0,
+      "from": "2026-11-19",
+      "created": "2026-11-20",
+      "to": null,
+      "status": "partial"
+     },
+     {
+      "kind": "fvg",
+      "dir": 1,
+      "scope": null,
+      "colour": "up",
+      "top": 3313.0,
+      "bottom": 3305.0,
+      "mid": 3336.5,
+      "from": "2026-11-11",
+      "created": "2026-11-12",
+      "to": null,
+      "status": "partial"
+     },
+     {
+      "kind": "ob",
+      "dir": 1,
+      "scope": "internal",
+      "colour": "up",
+      "top": 3362.4,
+      "bottom": 3313.0,
+      "mid": 3337.7,
+      "from": "2026-11-16",
+      "created": "2026-11-19",
+      "to": null,
+      "status": "fresh"
+     }
+    ],
+    "lines": [
+     {
+      "kind": "CHoCH",
+      "scope": "swing",
+      "dir": -1,
+      "level": 3032.2,
+      "from": "2026-05-18",
+      "to": "2026-06-01"
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": -1,
+      "level": 3033.0,
+      "from": "2026-05-20",
+      "to": "2026-06-01"
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": 1,
+      "level": 3167.0,
+      "from": "2026-06-15",
+      "to": "2026-06-25"
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "swing",
+      "dir": 1,
+      "level": 3217.1,
+      "from": "2026-07-07",
+      "to": "2026-07-23"
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": -1,
+      "level": 3371.1,
+      "from": "2026-08-19",
+      "to": "2026-08-27"
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": -1,
+      "level": 3142.5,
+      "from": "2026-09-02",
+      "to": "2026-09-10"
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "swing",
+      "dir": -1,
+      "level": 3079.4,
+      "from": "2026-07-15",
+      "to": "2026-09-15"
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": -1,
+      "level": 3029.5,
+      "from": "2026-09-15",
+      "to": "2026-09-24"
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "swing",
+      "dir": 1,
+      "level": 2938.6,
+      "from": "2026-10-19",
+      "to": "2026-11-04"
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": 1,
+      "level": 2912.9,
+      "from": "2026-10-29",
+      "to": "2026-11-04"
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": 1,
+      "level": 3465.0,
+      "from": "2026-11-11",
+      "to": "2026-11-19"
+     }
+    ],
+    "liquidity": [
+     {
+      "side": "bsl",
+      "level": 3787.0,
+      "label": "BSL",
+      "from": "2026-05-18",
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "bsl",
+      "level": 3839.9,
+      "label": "BSL",
+      "from": "2026-05-18",
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "ssl",
+      "level": 3313.0,
+      "label": "SSL",
+      "from": "2026-11-16",
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "ssl",
+      "level": 2802.4,
+      "label": "SSL",
+      "from": "2026-10-23",
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "ssl",
+      "level": 2744.3,
+      "label": "SSL",
+      "from": "2026-10-08",
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "ssl",
+      "level": 2896.0,
+      "label": "EQL",
+      "from": "2026-05-18",
+      "to": "2026-10-01",
+      "status": "taken"
+     },
+     {
+      "side": "ssl",
+      "level": 2928.1,
+      "label": "SSL",
+      "from": "2026-05-18",
+      "to": "2026-06-02",
+      "status": "swept"
+     },
+     {
+      "side": "ssl",
+      "level": 3032.2,
+      "label": "EQL",
+      "from": "2026-05-18",
+      "to": "2026-05-29",
+      "status": "swept"
+     },
+     {
+      "side": "bsl",
+      "level": 3399.0,
+      "label": "BSL",
+      "from": "2026-05-18",
+      "to": "2026-07-31",
+      "status": "swept"
+     },
+     {
+      "side": "bsl",
+      "level": 3173.7,
+      "label": "EQH",
+      "from": "2026-05-25",
+      "to": "2026-06-25",
+      "status": "taken"
+     },
+     {
+      "side": "ssl",
+      "level": 3025.0,
+      "label": "EQL",
+      "from": "2026-06-24",
+      "to": "2026-09-23",
+      "status": "swept"
+     },
+     {
+      "side": "bsl",
+      "level": 3217.1,
+      "label": "BSL",
+      "from": "2026-07-07",
+      "to": "2026-07-22",
+      "status": "swept"
+     },
+     {
+      "side": "ssl",
+      "level": 3079.4,
+      "label": "SSL",
+      "from": "2026-07-15",
+      "to": "2026-09-11",
+      "status": "swept"
+     },
+     {
+      "side": "bsl",
+      "level": 3534.6,
+      "label": "BSL",
+      "from": "2026-08-10",
+      "to": "2026-11-20",
+      "status": "taken"
+     },
+     {
+      "side": "bsl",
+      "level": 2938.6,
+      "label": "BSL",
+      "from": "2026-10-19",
+      "to": "2026-11-04",
+      "status": "taken"
+     }
+    ],
+    "markers": [
+     {
+      "time": "2026-05-20",
+      "side": "ssl",
+      "major": false,
+      "level": 3047.0,
+      "text": "SSL swept"
+     },
+     {
+      "time": "2026-05-29",
+      "side": "ssl",
+      "major": true,
+      "level": 3032.2,
+      "text": "SSL swept"
+     },
+     {
+      "time": "2026-06-02",
+      "side": "ssl",
+      "major": true,
+      "level": 2928.1,
+      "text": "SSL swept"
+     },
+     {
+      "time": "2026-06-11",
+      "side": "ssl",
+      "major": false,
+      "level": 2913.1,
+      "text": "SSL swept"
+     },
+     {
+      "time": "2026-07-06",
+      "side": "bsl",
+      "major": false,
+      "level": 3208.5,
+      "text": "BSL swept"
+     },
+     {
+      "time": "2026-07-15",
+      "side": "ssl",
+      "major": false,
+      "level": 3080.3,
+      "text": "SSL swept"
+     },
+     {
+      "time": "2026-07-22",
+      "side": "bsl",
+      "major": true,
+      "level": 3217.1,
+      "text": "BSL swept"
+     },
+     {
+      "time": "2026-07-31",
+      "side": "bsl",
+      "major": true,
+      "level": 3399.0,
+      "text": "BSL swept"
+     },
+     {
+      "time": "2026-09-08",
+      "side": "ssl",
+      "major": false,
+      "level": 3135.1,
+      "text": "SSL swept"
+     },
+     {
+      "time": "2026-09-11",
+      "side": "ssl",
+      "major": true,
+      "level": 3079.4,
+      "text": "SSL swept"
+     },
+     {
+      "time": "2026-09-23",
+      "side": "ssl",
+      "major": true,
+      "level": 3025.0,
+      "text": "SSL swept"
+     },
+     {
+      "time": "2026-11-05",
+      "side": "bsl",
+      "major": false,
+      "level": 3127.8,
+      "text": "BSL swept"
+     }
+    ],
+    "pivots": [
+     {
+      "time": "2026-06-11",
+      "price": 2900.4,
+      "label": "LL",
+      "kind": "low",
+      "confirmed": "2026-06-25"
+     },
+     {
+      "time": "2026-07-07",
+      "price": 3217.1,
+      "label": "LH",
+      "kind": "high",
+      "confirmed": "2026-07-21"
+     },
+     {
+      "time": "2026-07-15",
+      "price": 3079.4,
+      "label": "HL",
+      "kind": "low",
+      "confirmed": "2026-07-29"
+     },
+     {
+      "time": "2026-08-10",
+      "price": 3534.6,
+      "label": "HH",
+      "kind": "high",
+      "confirmed": "2026-08-24"
+     },
+     {
+      "time": "2026-10-08",
+      "price": 2744.3,
+      "label": "LL",
+      "kind": "low",
+      "confirmed": "2026-10-23"
+     },
+     {
+      "time": "2026-10-19",
+      "price": 2938.6,
+      "label": "LH",
+      "kind": "high",
+      "confirmed": "2026-11-03"
+     }
+    ],
+    "range": {
+     "dir": 1,
+     "low": 2802.4,
+     "high": 3570.0,
+     "equilibrium": 3186.2,
+     "ote": [
+      2963.6,
+      3094.09
+     ],
+     "from": "2026-10-23"
+    }
+   },
+   "60m": {
+    "interval": "60m",
+    "as_of": "2026-11-23 14:15",
+    "zones": [
+     {
+      "kind": "ob",
+      "dir": 1,
+      "scope": "internal",
+      "colour": "up",
+      "top": 3519.5,
+      "bottom": 3493.9,
+      "mid": 3506.7,
+      "from": 1795169700,
+      "created": 1795180500,
+      "to": null,
+      "status": "mitigated"
+     },
+     {
+      "kind": "ifvg",
+      "dir": 1,
+      "scope": null,
+      "colour": "down",
+      "top": 3538.0,
+      "bottom": 3529.1,
+      "mid": 3533.55,
+      "from": 1795180500,
+      "created": 1795184100,
+      "to": null,
+      "status": "inverse"
+     },
+     {
+      "kind": "fvg",
+      "dir": 1,
+      "scope": null,
+      "colour": "up",
+      "top": 3475.1,
+      "bottom": 3471.0,
+      "mid": 3482.0,
+      "from": 1795083300,
+      "created": 1795086900,
+      "to": null,
+      "status": "partial"
+     },
+     {
+      "kind": "ifvg",
+      "dir": -1,
+      "scope": null,
+      "colour": "up",
+      "top": 3378.0,
+      "bottom": 3369.5,
+      "mid": 3373.75,
+      "from": 1794996900,
+      "created": 1795000500,
+      "to": null,
+      "status": "inverse"
+     },
+     {
+      "kind": "ob",
+      "dir": 1,
+      "scope": "swing",
+      "colour": "up",
+      "top": 3361.0,
+      "bottom": 3331.2,
+      "mid": 3346.1,
+      "from": 1795004100,
+      "created": 1795079700,
+      "to": null,
+      "status": "fresh"
+     }
+    ],
+    "lines": [
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": -1,
+      "level": 2819.7,
+      "from": 1792667700,
+      "to": 1792746900
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": 1,
+      "level": 2875.0,
+      "from": 1792667700,
+      "to": 1793006100
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": -1,
+      "level": 2843.3,
+      "from": 1793092500,
+      "to": 1793178900
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": 1,
+      "level": 2869.0,
+      "from": 1793024100,
+      "to": 1793186100
+     },
+     {
+      "kind": "BOS",
+      "scope": "swing",
+      "dir": 1,
+      "level": 2881.9,
+      "from": 1793009700,
+      "to": 1793189700
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": 1,
+      "level": 2893.1,
+      "from": 1793189700,
+      "to": 1793276100
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": -1,
+      "level": 2869.3,
+      "from": 1793351700,
+      "to": 1793366100
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": 1,
+      "level": 2898.0,
+      "from": 1793621700,
+      "to": 1793700900
+     },
+     {
+      "kind": "BOS",
+      "scope": "swing",
+      "dir": 1,
+      "level": 2910.9,
+      "from": 1793283300,
+      "to": 1793794500
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": 1,
+      "level": 2934.5,
+      "from": 1793783700,
+      "to": 1793801700
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": 1,
+      "level": 3142.8,
+      "from": 1793880900,
+      "to": 1793956500
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": 1,
+      "level": 3302.2,
+      "from": 1794215700,
+      "to": 1794388500
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": -1,
+      "level": 3368.5,
+      "from": 1794485700,
+      "to": 1794561300
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": -1,
+      "level": 3332.0,
+      "from": 1794561300,
+      "to": 1794824100
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": 1,
+      "level": 3361.8,
+      "from": 1794820500,
+      "to": 1794906900
+     },
+     {
+      "kind": "BOS",
+      "scope": "swing",
+      "dir": 1,
+      "level": 3435.3,
+      "from": 1794921300,
+      "to": 1795079700
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": 1,
+      "level": 3510.0,
+      "from": 1795086900,
+      "to": 1795097700
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": 1,
+      "level": 3536.9,
+      "from": 1795166100,
+      "to": 1795180500
+     }
+    ],
+    "liquidity": [
+     {
+      "side": "bsl",
+      "level": 3569.4,
+      "label": "BSL",
+      "from": 1795180500,
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "ssl",
+      "level": 3331.2,
+      "label": "SSL",
+      "from": 1795004100,
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "ssl",
+      "level": 3314.0,
+      "label": "SSL",
+      "from": 1794834900,
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "ssl",
+      "level": 3240.3,
+      "label": "SSL",
+      "from": 1794219300,
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "bsl",
+      "level": 2934.9,
+      "label": "EQH",
+      "from": 1792667700,
+      "to": 1793798100,
+      "status": "swept"
+     },
+     {
+      "side": "bsl",
+      "level": 2881.9,
+      "label": "BSL",
+      "from": 1793009700,
+      "to": 1793186100,
+      "status": "swept"
+     },
+     {
+      "side": "bsl",
+      "level": 2910.9,
+      "label": "EQH",
+      "from": 1793283300,
+      "to": 1793783700,
+      "status": "swept"
+     },
+     {
+      "side": "bsl",
+      "level": 3449.0,
+      "label": "BSL",
+      "from": 1794395700,
+      "to": 1795079700,
+      "status": "taken"
+     },
+     {
+      "side": "bsl",
+      "level": 3435.3,
+      "label": "BSL",
+      "from": 1794921300,
+      "to": 1795079700,
+      "status": "taken"
+     }
+    ],
+    "markers": [
+     {
+      "time": 1793103300,
+      "side": "ssl",
+      "major": false,
+      "level": 2843.3,
+      "text": "SSL swept"
+     },
+     {
+      "time": 1793186100,
+      "side": "bsl",
+      "major": true,
+      "level": 2881.9,
+      "text": "BSL swept"
+     },
+     {
+      "time": 1793783700,
+      "side": "bsl",
+      "major": true,
+      "level": 2910.9,
+      "text": "BSL swept"
+     },
+     {
+      "time": 1793798100,
+      "side": "bsl",
+      "major": true,
+      "level": 2934.9,
+      "text": "BSL swept"
+     },
+     {
+      "time": 1794215700,
+      "side": "bsl",
+      "major": false,
+      "level": 3283.3,
+      "text": "BSL swept"
+     },
+     {
+      "time": 1794575700,
+      "side": "ssl",
+      "major": false,
+      "level": 3332.0,
+      "text": "SSL swept"
+     },
+     {
+      "time": 1794834900,
+      "side": "ssl",
+      "major": false,
+      "level": 3317.0,
+      "text": "SSL swept"
+     }
+    ],
+    "pivots": [
+     {
+      "time": 1792750500,
+      "price": 2803.1,
+      "label": "HL",
+      "kind": "low",
+      "confirmed": 1793013300
+     },
+     {
+      "time": 1793009700,
+      "price": 2881.9,
+      "label": "LH",
+      "kind": "high",
+      "confirmed": 1793099700
+     },
+     {
+      "time": 1793178900,
+      "price": 2826.1,
+      "label": "HL",
+      "kind": "low",
+      "confirmed": 1793268900
+     },
+     {
+      "time": 1793283300,
+      "price": 2910.9,
+      "label": "HH",
+      "kind": "high",
+      "confirmed": 1793610900
+     },
+     {
+      "time": 1793369700,
+      "price": 2839.0,
+      "label": "HL",
+      "kind": "low",
+      "confirmed": 1793697300
+     },
+     {
+      "time": 1794395700,
+      "price": 3449.0,
+      "label": "HH",
+      "kind": "high",
+      "confirmed": 1794485700
+     },
+     {
+      "time": 1794834900,
+      "price": 3314.0,
+      "label": "HL",
+      "kind": "low",
+      "confirmed": 1794924900
+     },
+     {
+      "time": 1794921300,
+      "price": 3435.3,
+      "label": "LH",
+      "kind": "high",
+      "confirmed": 1795011300
+     },
+     {
+      "time": 1795004100,
+      "price": 3331.2,
+      "label": "HL",
+      "kind": "low",
+      "confirmed": 1795094100
+     },
+     {
+      "time": 1795180500,
+      "price": 3569.4,
+      "label": "HH",
+      "kind": "high",
+      "confirmed": 1795443300
+     }
+    ],
+    "range": {
+     "dir": 1,
+     "low": 3331.2,
+     "high": 3569.4,
+     "equilibrium": 3450.3,
+     "ote": [
+      3381.22,
+      3421.72
+     ],
+     "from": 1795004100
+    }
+   },
+   "15m": {
+    "interval": "15m",
+    "as_of": "2026-11-23 14:15",
+    "zones": [
+     {
+      "kind": "ob",
+      "dir": 1,
+      "scope": "swing",
+      "colour": "up",
+      "top": 3506.4,
+      "bottom": 3488.0,
+      "mid": 3497.2,
+      "from": 1795167000,
+      "created": 1795181400,
+      "to": null,
+      "status": "mitigated"
+     },
+     {
+      "kind": "fvg",
+      "dir": -1,
+      "scope": null,
+      "colour": "down",
+      "top": 3513.0,
+      "bottom": 3511.6,
+      "mid": 3512.3,
+      "from": 1795434300,
+      "created": 1795435200,
+      "to": null,
+      "status": "open"
+     },
+     {
+      "kind": "ob",
+      "dir": -1,
+      "scope": "internal",
+      "colour": "down",
+      "top": 3526.0,
+      "bottom": 3513.2,
+      "mid": 3519.6,
+      "from": 1795431600,
+      "created": 1795436100,
+      "to": null,
+      "status": "fresh"
+     },
+     {
+      "kind": "ifvg",
+      "dir": 1,
+      "scope": null,
+      "colour": "down",
+      "top": 3543.1,
+      "bottom": 3534.5,
+      "mid": 3538.8,
+      "from": 1795181400,
+      "created": 1795182300,
+      "to": null,
+      "status": "inverse"
+     },
+     {
+      "kind": "ifvg",
+      "dir": -1,
+      "scope": null,
+      "colour": "up",
+      "top": 3493.2,
+      "bottom": 3488.8,
+      "mid": 3491.0,
+      "from": 1795091400,
+      "created": 1795092300,
+      "to": null,
+      "status": "inverse"
+     },
+     {
+      "kind": "fvg",
+      "dir": 1,
+      "scope": null,
+      "colour": "up",
+      "top": 3474.0,
+      "bottom": 3471.0,
+      "mid": 3472.5,
+      "from": 1795083300,
+      "created": 1795084200,
+      "to": null,
+      "status": "open"
+     },
+     {
+      "kind": "fvg",
+      "dir": 1,
+      "scope": null,
+      "colour": "up",
+      "top": 3460.0,
+      "bottom": 3445.5,
+      "mid": 3452.75,
+      "from": 1795081500,
+      "created": 1795082400,
+      "to": null,
+      "status": "open"
+     }
+    ],
+    "lines": [
+     {
+      "kind": "CHoCH",
+      "scope": "swing",
+      "dir": 1,
+      "level": 3361.8,
+      "from": 1794830400,
+      "to": 1794906900
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": 1,
+      "level": 3339.5,
+      "from": 1794830400,
+      "to": 1794906900
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": 1,
+      "level": 3399.8,
+      "from": 1794908700,
+      "to": 1794915900
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": 1,
+      "level": 3422.0,
+      "from": 1794918600,
+      "to": 1794923100
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": -1,
+      "level": 3400.7,
+      "from": 1794921300,
+      "to": 1794994200
+     },
+     {
+      "kind": "BOS",
+      "scope": "internal",
+      "dir": -1,
+      "level": 3356.2,
+      "from": 1794999600,
+      "to": 1795004100
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": 1,
+      "level": 3355.0,
+      "from": 1795009500,
+      "to": 1795079700
+     },
+     {
+      "kind": "BOS",
+      "scope": "swing",
+      "dir": 1,
+      "level": 3435.3,
+      "from": 1794924000,
+      "to": 1795080600
+     },
+     {
+      "kind": "BOS",
+      "scope": "swing",
+      "dir": 1,
+      "level": 3510.0,
+      "from": 1795088700,
+      "to": 1795100400
+     },
+     {
+      "kind": "BOS",
+      "scope": "swing",
+      "dir": 1,
+      "level": 3536.9,
+      "from": 1795166100,
+      "to": 1795181400
+     },
+     {
+      "kind": "CHoCH",
+      "scope": "internal",
+      "dir": -1,
+      "level": 3507.9,
+      "from": 1795430700,
+      "to": 1795436100
+     }
+    ],
+    "liquidity": [
+     {
+      "side": "bsl",
+      "level": 3508.9,
+      "label": "BSL",
+      "from": 1795440600,
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "bsl",
+      "level": 3526.0,
+      "label": "BSL",
+      "from": 1795432500,
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "bsl",
+      "level": 3569.4,
+      "label": "EQH",
+      "from": 1795183200,
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "ssl",
+      "level": 3495.6,
+      "label": "SSL",
+      "from": 1795439700,
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "ssl",
+      "level": 3483.8,
+      "label": "SSL",
+      "from": 1795166100,
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "ssl",
+      "level": 3475.1,
+      "label": "SSL",
+      "from": 1795093200,
+      "to": null,
+      "status": "active"
+     },
+     {
+      "side": "bsl",
+      "level": 3449.0,
+      "label": "BSL",
+      "from": 1794830400,
+      "to": 1795081500,
+      "status": "taken"
+     },
+     {
+      "side": "bsl",
+      "level": 3361.8,
+      "label": "BSL",
+      "from": 1794830400,
+      "to": 1794906900,
+      "status": "taken"
+     },
+     {
+      "side": "ssl",
+      "level": 3317.0,
+      "label": "SSL",
+      "from": 1794830400,
+      "to": 1794835800,
+      "status": "swept"
+     },
+     {
+      "side": "bsl",
+      "level": 3435.3,
+      "label": "BSL",
+      "from": 1794924000,
+      "to": 1795080600,
+      "status": "taken"
+     },
+     {
+      "side": "bsl",
+      "level": 3510.0,
+      "label": "BSL",
+      "from": 1795088700,
+      "to": 1795100400,
+      "status": "taken"
+     },
+     {
+      "side": "bsl",
+      "level": 3536.9,
+      "label": "BSL",
+      "from": 1795166100,
+      "to": 1795181400,
+      "status": "taken"
+     }
+    ],
+    "markers": [
+     {
+      "time": 1794835800,
+      "side": "ssl",
+      "major": true,
+      "level": 3317.0,
+      "text": "SSL swept"
+     },
+     {
+      "time": 1794907800,
+      "side": "bsl",
+      "major": false,
+      "level": 3393.0,
+      "text": "BSL swept"
+     },
+     {
+      "time": 1794926700,
+      "side": "ssl",
+      "major": false,
+      "level": 3400.7,
+      "text": "SSL swept"
+     },
+     {
+      "time": 1795003200,
+      "side": "ssl",
+      "major": false,
+      "level": 3356.2,
+      "text": "SSL swept"
+     },
+     {
+      "time": 1795435200,
+      "side": "ssl",
+      "major": false,
+      "level": 3507.9,
+      "text": "SSL swept"
+     }
+    ],
+    "pivots": [
+     {
+      "time": 1794837600,
+      "price": 3314.0,
+      "label": "LL",
+      "kind": "low",
+      "confirmed": 1794911400
+     },
+     {
+      "time": 1794924000,
+      "price": 3435.3,
+      "label": "HH",
+      "kind": "high",
+      "confirmed": 1794997800
+     },
+     {
+      "time": 1795006800,
+      "price": 3331.2,
+      "label": "HL",
+      "kind": "low",
+      "confirmed": 1795080600
+     },
+     {
+      "time": 1795088700,
+      "price": 3510.0,
+      "label": "HH",
+      "kind": "high",
+      "confirmed": 1795097700
+     },
+     {
+      "time": 1795166100,
+      "price": 3536.9,
+      "label": "HH",
+      "kind": "high",
+      "confirmed": 1795175100
+     },
+     {
+      "time": 1795183200,
+      "price": 3569.4,
+      "label": "HH",
+      "kind": "high",
+      "confirmed": 1795429800
+     }
+    ],
+    "range": {
+     "dir": 1,
+     "low": 3488.0,
+     "high": 3569.4,
+     "equilibrium": 3528.7,
+     "ote": [
+      3505.09,
+      3518.93
+     ],
+     "from": 1795167000
+    }
+   }
+  },
+  "summary": "Daily structure bullish since Wed 4 Nov (CHoCH above ₹2,938.60). ₹3,487.40 is in the premium half of the ₹2,802.40 - ₹3,570.00 range. Nearest bullish order block ₹3,313.00 - ₹3,362.40 (1.37 ATR below). Liquidity below: ₹3,313.00. Above: ₹3,787.00. 60-minute: bullish (BOS up Thu 19 Nov 09:15). 15-minute: bullish (BOS up Fri 20 Nov 13:30).",
+  "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+ },
+ "fundamentals": {
+  "available": true,
+  "score": 69,
+  "coverage": {
+   "points": 90,
+   "of": 100
+  },
+  "label": "Fair",
+  "basis": "consolidated",
+  "quarters": [
+   {
+    "period": "Q2 FY27",
+    "end": "2026-09-30",
+    "revenue_cr": 57553,
+    "ebitda_cr": 10221,
+    "pbt_cr": 6895,
+    "net_profit_cr": 4588,
+    "eps": 40.9,
+    "rev_yoy_pct": 24.8,
+    "profit_yoy_pct": 24.9,
+    "ebitda_margin_pct": 17.8,
+    "net_margin_pct": 8.0,
+    "filed": "2026-11-05",
+    "derived": false,
+    "url": "https://nsearchives.nseindia.in/corporate/ixbrl/INTEGRATED_FILING_INDAS_210367_05112026174042_iXBRL_WEB.html"
+   },
+   {
+    "period": "Q1 FY27",
+    "end": "2026-06-30",
+    "revenue_cr": 58188,
+    "ebitda_cr": 10565,
+    "pbt_cr": 7261,
+    "net_profit_cr": 5455,
+    "eps": 48.59,
+    "rev_yoy_pct": 27.8,
+    "profit_yoy_pct": 33.6,
+    "ebitda_margin_pct": 18.2,
+    "net_margin_pct": 9.4,
+    "filed": "2026-07-30",
+    "derived": false,
+    "url": "https://nsearchives.nseindia.in/corporate/ixbrl/INTEGRATED_FILING_INDAS_180552_30072026161119_iXBRL_WEB.html"
+   },
+   {
+    "period": "Q4 FY26",
+    "end": "2026-03-31",
+    "revenue_cr": 54982,
+    "ebitda_cr": 9716,
+    "pbt_cr": 6361,
+    "net_profit_cr": 4668,
+    "eps": 41.48,
+    "rev_yoy_pct": 29.1,
+    "profit_yoy_pct": 41.6,
+    "ebitda_margin_pct": 17.7,
+    "net_margin_pct": 8.5,
+    "filed": "2026-05-05",
+    "derived": false,
+    "url": "https://nsearchives.nseindia.in/corporate/ixbrl/INTEGRATED_FILING_INDAS_155574_05052026162813_iXBRL_WEB.html"
+   },
+   {
+    "period": "Q3 FY26",
+    "end": "2025-12-31",
+    "revenue_cr": 52100,
+    "ebitda_cr": 10107,
+    "pbt_cr": 6104,
+    "net_profit_cr": 4675,
+    "eps": 41.69,
+    "rev_yoy_pct": 25.6,
+    "profit_yoy_pct": 47.0,
+    "ebitda_margin_pct": 19.4,
+    "net_margin_pct": 9.0,
+    "filed": "2026-02-11",
+    "derived": false,
+    "url": "https://nsearchives.nseindia.in/corporate/ixbrl/INTEGRATED_FILING_INDAS_141858_11022026145420_iXBRL_WEB.html"
+   },
+   {
+    "period": "Q2 FY26",
+    "end": "2025-09-30",
+    "revenue_cr": 46106,
+    "ebitda_cr": 8929,
+    "pbt_cr": 5589,
+    "net_profit_cr": 3673,
+    "eps": 32.51,
+    "rev_yoy_pct": 21.6,
+    "profit_yoy_pct": 15.9,
+    "ebitda_margin_pct": 19.4,
+    "net_margin_pct": 8.0,
+    "filed": "2025-11-04",
+    "derived": false,
+    "url": "https://nsearchives.nseindia.in/corporate/ixbrl/INTEGRATED_FILING_INDAS_124413_04112025195824_iXBRL_WEB.html"
+   }
+  ],
+  "ttm": {
+   "revenue_cr": 222823,
+   "net_profit_cr": 19385,
+   "eps": 155.88,
+   "eps_filed_sum": 172.66
+  },
+  "valuation": {
+   "pe": 22.4,
+   "pb": null,
+   "eps_ttm": 155.88,
+   "bvps": null,
+   "roe_pct": 19.8,
+   "de": null,
+   "net_debt_equity": 1.44,
+   "interest_cover": 3.6,
+   "mcap_cr": 433658,
+   "div_yield_pct": null,
+   "sector_index": "NIFTY AUTO",
+   "sector_pe": 31.1,
+   "sector_pb": 4.45,
+   "nifty_pe": 20.65,
+   "as_of": "2026-09-30"
+  },
+  "shareholding": {
+   "available": false,
+   "reason": "The shareholding pattern was not read for this sample."
+  },
+  "items": [
+   {
+    "pillar": "Growth",
+    "item": "Revenue YoY",
+    "points": 8,
+    "of": 8,
+    "text": "Revenue +24.8% on the same quarter a year earlier (Q2 FY27)."
+   },
+   {
+    "pillar": "Growth",
+    "item": "Net profit YoY",
+    "points": 6,
+    "of": 8,
+    "text": "Net profit +24.9% (owners of the parent)."
+   },
+   {
+    "pillar": "Growth",
+    "item": "TTM revenue",
+    "points": 7,
+    "of": 7,
+    "text": "TTM revenue +26.8% on the previous TTM."
+   },
+   {
+    "pillar": "Growth",
+    "item": "Consistency",
+    "points": 7,
+    "of": 7,
+    "text": "Profit grew year on year in each of the last 4 quarters."
+   },
+   {
+    "pillar": "Profitability",
+    "item": "EBITDA margin trend",
+    "points": 4,
+    "of": 6,
+    "text": "EBITDA margin 17.8%, within 1 point of its recent median."
+   },
+   {
+    "pillar": "Profitability",
+    "item": "Net margin",
+    "points": 2,
+    "of": 4,
+    "text": "Net margin 8.0%, within 1 point of a year earlier."
+   },
+   {
+    "pillar": "Profitability",
+    "item": "ROE",
+    "points": 8,
+    "of": 10,
+    "text": "ROE 19.8%."
+   },
+   {
+    "pillar": "Earnings quality",
+    "item": "Cash flow vs profit",
+    "points": 0,
+    "of": 8,
+    "text": "Half-year operating cash flow -0.07 × net profit (consolidated: the lending arm)."
+   },
+   {
+    "pillar": "Earnings quality",
+    "item": "One-offs",
+    "points": 4,
+    "of": 4,
+    "text": "No exceptional items in Q2 FY27."
+   },
+   {
+    "pillar": "Earnings quality",
+    "item": "Profit vs PBT",
+    "points": 3,
+    "of": 3,
+    "text": "Net profit below profit before tax."
+   },
+   {
+    "pillar": "Balance sheet",
+    "item": "Net debt / equity",
+    "points": 2,
+    "of": 10,
+    "text": "Net debt / equity 1.44 (consolidated, includes Mahindra Finance)."
+   },
+   {
+    "pillar": "Balance sheet",
+    "item": "Interest cover",
+    "points": 1,
+    "of": 5,
+    "text": "Interest cover 3.6 × (consolidated)."
+   },
+   {
+    "pillar": "Valuation",
+    "item": "P/E vs sector",
+    "points": 10,
+    "of": 10,
+    "text": "P/E 22.4 (₹3,487.40 / TTM EPS ₹155.88) vs NIFTY AUTO P/E 31.1 (0.72 ×)."
+   },
+   {
+    "pillar": "Ownership",
+    "item": "Shareholding",
+    "points": null,
+    "of": 10,
+    "text": "Shareholding pattern not read: not scored."
+   }
+  ],
+  "reasons": [
+   "Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated).",
+   "Profit grew year on year in each of the last 4 quarters; TTM revenue +26.8%.",
+   "P/E 22.4 vs NIFTY AUTO P/E 31.1 (0.72 ×).",
+   "ROE 19.8%."
+  ],
+  "warnings": [
+   "Consolidated figures include Mahindra Finance: net debt / equity 1.44 and operating cash flow -0.07 × profit describe the lending arm, not the auto business. The standalone filing would score leverage and cash flow higher.",
+   "Filed diluted EPS adds up to ₹172.66 over four quarters, but profit to owners ÷ shares is ₹155.88 (a 10% gap: M&M most likely excludes the shares held by its own trusts). The P/E uses ₹155.88."
+  ],
+  "links": [
+   {
+    "label": "Q2 FY27 results (iXBRL)",
+    "url": "https://nsearchives.nseindia.in/corporate/ixbrl/INTEGRATED_FILING_INDAS_210367_05112026174042_iXBRL_WEB.html"
+   },
+   {
+    "label": "Q1 FY27 results (iXBRL)",
+    "url": "https://nsearchives.nseindia.in/corporate/ixbrl/INTEGRATED_FILING_INDAS_180552_30072026161119_iXBRL_WEB.html"
+   }
+  ],
+  "sources": [
+   "NSE integrated filings (XBRL)",
+   "NSE allIndices"
+  ]
+ },
+ "news": {
+  "available": true,
+  "score": 52,
+  "label": "Neutral",
+  "stories": 9,
+  "items_count": 9,
+  "days": 30,
+  "items": [
+   {
+    "title": "Mahindra & Mahindra (NSE:M&M) Issues Duplicate Share Certificate Notice: What Shareholders Should Know",
+    "source": "Kalkine Media",
+    "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxQQVhpVnpIU0FFQ2poWUNvWnpGdG9qcGs2ODF2bEsxcF9JcVNkX1poT2JCX2c0WWNVWW5JclAzUWJkTHhBLUJzb3luOWJMcXJua2dVWGIycThKMV9sUENGNkFYV094MWQzMTNZR2xEQmRienpaOWRFZGcwZzVxNU1JZXRveXREUnM1a2ZmeHJWeW1Mc3VYcXJNWnQ2RHItcl9UN1BoV09Dbm5NN3lWZl85NFFPcXNEc2tEQThwYzhCU2cybW5ESWI1ZktWUE4ybUVDQzQ4aUQwSTNDdw?oc=5",
+    "published": "2026-11-20T15:19:00+05:30",
+    "sentiment": 0.0,
+    "label": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 9,
+    "why": "procedural filing (loss of share certificate): weight 0",
+    "source_weight": 0.5
+   },
+   {
+    "title": "9 stocks to buy for the long term: Motilal Oswal bullish on BEL, M&M and BSE; sees up to 45% upside",
+    "source": "CNBC TV18",
+    "url": "https://news.google.com/rss/articles/CBMilwJBVV95cUxQemxRb25VdWJ3SUtYN2NZWk12Nm5tam04UUMtUXFxNVdrXzhEaUVrUzZ5eG1rRWJyR0hZUmY2QjFCS0o0VGtuNGxpazByVWVROXpjTkp0eGlweHhzWmN4OFUyLXdPbThwR2dLSzhLYnRRajhzNkRvRVdHRmVpUHB2NVFidVg1djlDT3c4NnVlV1Y1N1RMRldhUG16Mlc2TWVEVmxOVW1ER2VZSXpSRi1mMXE4SGNoOWhMOFJ5Y1NRTUwxOEJBWmdzS255UmR1bmR5dldINzk4Ym92aUFROG50T3VJNTFpdzlsM2dxSG9Mcm5lMFdFYmdpTzVqR1VWWmJnSXQ1a2tnanlBVDdFOWdoUGlUQzEycUXSAZwCQVVfeXFMTTg2NFVycDd6ZzhVaDBsaXBGLXJCcHhXbURZZFlnZ0tqUTFQd21NSW9fSjRYWTdRWEV3YXA3cHktM1lULUR0clU4TGNqbnRUU0JYYUxXMjlKVS1Kc2VhcDNrb2JrOEt4RDFPZEV6d05VbkhMWk9SX3R5MzhsanNWNXZGQlJaT25lZTIyS1JHWkNmR3hOSGFSUEdSS2dGMFFIYTZhbmxudHYtT003N3pCbTBsV2Z0NUlKZHdJNjhaWG9hSmN3cTFZZ3doWGRVNGRvcmoydTYwVVItN1pNNW5hdHBqMjVvQ29fT2V0ZzhSeWJoRU5wTi0xSm1oU3g5SGxyU3RPUHhINWdGV1ppaE9KOFk3U1V0dkEzcXNnREw?oc=5",
+    "published": "2026-11-16T18:13:47+05:30",
+    "sentiment": 1.5,
+    "label": "positive",
+    "tags": [
+     "analyst"
+    ],
+    "story": 1,
+    "why": "multi-stock list: quarter weight",
+    "source_weight": 0.25
+   },
+   {
+    "title": "Mahindra & Mahindra Ltd Surges 3.26% to Day's High of Rs 3423 — Outperforms Sector by 3.55 Percentage Points",
+    "source": "MarketsMojo",
+    "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxOYXJjWTBSX0NaSlF0LW13eWdyUVdQUVVjYUNnZXM0cy1jV0VVczFCQU5IVHc2U3pZZXVCdThFU2lDdTd1NmtKUXRhczN3Rk9lWEtJYWYxaUw5SDYyV2tVbllvQ0lkMGY2MnpPMkk1cEE0T20zMmkta2x1TkNsNDlmV2daQ0FqMW9iUDRXbnk5Z2ZLclI0VDBZcE5vWjNCUDdCbXg5NnoyUUszTnZSaGprbVhNeFBJY3pBNFhBTk8zWGlwSnFra05r?oc=5",
+    "published": "2026-11-11T13:30:00+05:30",
+    "sentiment": 1.5,
+    "label": "positive",
+    "tags": [
+     "price"
+    ],
+    "story": 2,
+    "why": "“surges 3.26%” (+1.5); price narration, aggregator",
+    "source_weight": 0.5
+   },
+   {
+    "title": "Buy Mahindra and Mahindra; target of Rs 3800: ICICI Securities",
+    "source": "Moneycontrol.com",
+    "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQb1diVjlDZDJuMXVPV2FZRWxSaHVlOGZyVElGWTlIRjhidlh3dlBHUFhBR2pzLUhIQVBWeGVoVkFxcE1qazNBTEU5SXkzTDJzOU1lU1FRaFpqNTdNUkQyNHIwV1J6emk5cG04SHlCWEc5dUVoaFVXRXhQUDVMTlM2OXVsLTFPdEItRWhkVkhHT01UbW9BYlNnWDdQRDhEcEtfWXQ0MkhZX0x0bk1KcmpYdHN0WnFYbWxY0gG-AUFVX3lxTE1UZ05Mck5adWl2eERGWWFFRjJiaEx4b1RPMjhLQlRrUmFXZjV0Mk5icGNnbGlEeTQ2X1V1OU5vQmo0VVY1RlhHdDNWZkU5aHAwckNYd3dGY0pPTWtOMkF3OFNhUmgyNTVKZmllWk0yQUVQYnl5VmVCdlNmUmtpZmxEeU1GdkNNMHpzX1U0NTQxY1ZkZVlTWnlEUWdKLW9vODY5QWRkYUVDa0d4SUk3QVJ2WnlzS0tWT21BbTRkT2c?oc=5",
+    "published": "2026-11-07T13:30:00+05:30",
+    "sentiment": 1.5,
+    "label": "positive",
+    "tags": [
+     "analyst"
+    ],
+    "story": 3,
+    "why": "“Buy” with a target (+1.5)"
+   },
+   {
+    "title": "M&M jumps 5% even as firm cuts tractor outlook; what's behind the rise?",
+    "source": "Business Standard",
+    "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxOSFl0b1lITG1FTUNSdWdMeDRvTUM3aUFrYWlXSFRrd25YUi1XQ0wtdTBjcGFRQy12M2stVnZCdTg3NHVNYnkxb3hqa0N6cUpDWVRPN3pWNEItb1JhY0hqdldqa2V5a0pSd2RlM1Vwd18xQktreGM0SjVDUzVQMUgyb091Ry1nQV9vNi1QMGJrdzhMX0ZqMjgtYkRPcFlBTXFJY1hORmQ3Y1paNnhqcDFqc2FTcjN3Ukx1aUxDNmF6U2NCLWU1ZDN3UkQ5X3BGT2xl0gHWAUFVX3lxTE54XzJtcHp0NTFSbVRiQjItOHZSRXBlNHlCUDh5enRwd3FIcWdkYXhrQTlYYnpaUEIzMlMxVlZjd2ljZDdBckZRVHV4ZE5vSE1EUlJvZlg5UW11UzdRRmN5RzVIVXNKdGg4UDF3MW1NTkZWLWxXTXA3OWJkUkRWYjhiRWo2SzJKckdKemVrOTBLT2lBN2dZWXMtdVlNTW5xeHl6emNvOXNnRndGcXh4UzlMc1V5ekgzZTR6WV9CM3JYcXo0dXB3WlRuZmZGV1QzR3drb3ZrSEE?oc=5",
+    "published": "2026-11-06T13:30:00+05:30",
+    "sentiment": 0.5,
+    "label": "neutral",
+    "tags": [
+     "results",
+     "price"
+    ],
+    "story": 4,
+    "why": "“jumps 5%” (+1.5) against “cuts outlook” (-2), halved: a question"
+   },
+   {
+    "title": "Buy Mahindra & Mahindra Ltd for Target Rs 4,130 by Elara Capital",
+    "source": "Investment Guru India",
+    "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNRlJJcWV4cXhnR0hGSnFnbjQzb2hacFI5SldBZFVpVDkyZnZLQWNZa0Z5YVhXS2QtZDBLeE54SXdzZUR4dUdwdkdxYl8xVUY2a1FsMV9kd0lJWDRQMmZNV1ZIREFBa3BKYjg4YXhydjVCMEE3T211OGpudnkzTVI4ZlJVakJHQlZ4eU90RUVMbzlZRERER2c4bVFucklJSmtXVGlpWWNlcF9pZ1pDdFdscA?oc=5",
+    "published": "2026-11-06T13:30:00+05:30",
+    "sentiment": 1.5,
+    "label": "positive",
+    "tags": [
+     "analyst"
+    ],
+    "story": 6,
+    "why": "“Buy” with a target",
+    "source_weight": 0.5
+   },
+   {
+    "title": "Buy Mahindra & Mahindra Ltd for the Target Rs. 4,000 by Choice Institutional Equities Ltd",
+    "source": "Investment Guru India",
+    "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQQlAwbDM4UE1HNmdoSjI1WlVhdUxIVHpxV0l3MGstN0JzbXBWWUVwM1VUNUVhNzZ5UlJFcDI5aEhGWXdaTHo2SWhzdzFldktVbEJnU2VvdTAtNm5oNHpsQnhwRTlVcmh2cnh1WXE0SVJkenpIZ0FxYnF0dzV3bHlySEpjUm80czNiMlJUSlZYU1lOcHRNRnd3RnhXZkFfRUJiUGFGdW5qNFQzZlRuR0pWNllWRFhqMmNUN1dFNmU5eWFOTDlTTnRIRW8zVEhzLUV3?oc=5",
+    "published": "2026-11-06T09:13:08+05:30",
+    "sentiment": 1.5,
+    "label": "positive",
+    "tags": [
+     "analyst"
+    ],
+    "story": 5,
+    "why": "“Buy” with a target",
+    "source_weight": 0.5
+   },
+   {
+    "title": "M&M shares surge 5% after Q2 results, brokerages maintain bullish outlook",
+    "source": "TradingView",
+    "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxQc2NPWU9PM2hxdGNKdlJxNjBZdEdUdlMzWVZ5enM0VHhKMG42Ny1KNWItS0tQX2FPbF9KTWwyZWJIQktsWlBpNkdxcmhNbGdILU9aUFFxQUlTSHl6RHFJSk8xMGNqOERyMGk1NDFNN2lTU29lVFE2RHdYZEpOVnFSLXktMktqUW1xQ0RZRVNMUnZwM0RrQ2M1cVhBR3daWmwzcFR0XzYya3RuSm5ULUFsWk1sbll3R3RhMzNnUDU3SXgwUmloMTJB?oc=5",
+    "published": "2026-11-05T13:30:00+05:30",
+    "sentiment": 2.0,
+    "label": "positive",
+    "tags": [
+     "results",
+     "analyst"
+    ],
+    "story": 7,
+    "why": "“surge 5% after Q2 results” (+2)",
+    "source_weight": 0.5
+   },
+   {
+    "title": "Diwali Picks 2026 : Mahindra & Mahindra Ltd for the Target Rs.4,377 by Axis Securities Ltd",
+    "source": "Investment Guru India",
+    "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPbUlmbERoRzN4cXgtV01GSm9hYlhubTFneUVtZmowWmNscG9KUUFSQkk5UHhEbERHWGxrQlVydkdwWHVSX3d2Sm5DQlBSQndDWGV2dGlLQjRoZjh3dGxQU0ZvMXgtYWt6RlhfZ0tsdVNyN3J6c3p1NW4ybG95SlYwSm1seDN0WDl0Y2pMYkJ6d3RiQm9aSTY0WWtaYTlJY3lYMEZ1dkdPOUJ6OWhrQmNQMmNRbkVuR2xoYUpWQXFRM1lQc2dXdnBiejZYUXdQVFdv?oc=5",
+    "published": "2026-11-02T13:30:00+05:30",
+    "sentiment": 1.5,
+    "label": "positive",
+    "tags": [
+     "analyst"
+    ],
+    "story": 8,
+    "why": "festival list pick: quarter weight",
+    "source_weight": 0.25
+   }
+  ],
+  "upcoming": [],
+  "upcoming_note": "No board meeting or results date filed with NSE yet.",
+  "summary": "9 stories in the last 30 days, mostly older brokerage lists after the Q2 results (5-7 Nov); with the 72-hour half-life for a 1-week view they add little now. The NSE filings since then are procedural (investor meetings, newspaper notices).",
+  "sources": [
+   "Google News (India)",
+   "NSE corporate announcements"
+  ],
+  "note": "Headlines are leads, not facts: open the story before acting on it. Price-narration headlines count less."
+ },
+ "big_money": {
+  "available": true,
+  "score": 58,
+  "label": "Mildly supportive",
+  "coverage": {
+   "sources": 2,
+   "of": 4
+  },
+  "broker_calls": [
+   {
+    "broker": "Motilal Oswal",
+    "rating": "Buy",
+    "stance": "buy",
+    "target": null,
+    "upside_pct": null,
+    "quoted_upside_pct": 45.0,
+    "date": "2026-11-16",
+    "title": "9 stocks to buy for the long term: Motilal Oswal bullish on BEL, M&M and BSE; sees up to 45% upside",
+    "source": "CNBC TV18",
+    "url": "https://news.google.com/rss/articles/CBMilwJBVV95cUxQemxRb25VdWJ3SUtYN2NZWk12Nm5tam04UUMtUXFxNVdrXzhEaUVrUzZ5eG1rRWJyR0hZUmY2QjFCS0o0VGtuNGxpazByVWVROXpjTkp0eGlweHhzWmN4OFUyLXdPbThwR2dLSzhLYnRRajhzNkRvRVdHRmVpUHB2NVFidVg1djlDT3c4NnVlV1Y1N1RMRldhUG16Mlc2TWVEVmxOVW1ER2VZSXpSRi1mMXE4SGNoOWhMOFJ5Y1NRTUwxOEJBWmdzS255UmR1bmR5dldINzk4Ym92aUFROG50T3VJNTFpdzlsM2dxSG9Mcm5lMFdFYmdpTzVqR1VWWmJnSXQ1a2tnanlBVDdFOWdoUGlUQzEycUXSAZwCQVVfeXFMTTg2NFVycDd6ZzhVaDBsaXBGLXJCcHhXbURZZFlnZ0tqUTFQd21NSW9fSjRYWTdRWEV3YXA3cHktM1lULUR0clU4TGNqbnRUU0JYYUxXMjlKVS1Kc2VhcDNrb2JrOEt4RDFPZEV6d05VbkhMWk9SX3R5MzhsanNWNXZGQlJaT25lZTIyS1JHWkNmR3hOSGFSUEdSS2dGMFFIYTZhbmxudHYtT003N3pCbTBsV2Z0NUlKZHdJNjhaWG9hSmN3cTFZZ3doWGRVNGRvcmoydTYwVVItN1pNNW5hdHBqMjVvQ29fT2V0ZzhSeWJoRU5wTi0xSm1oU3g5SGxyU3RPUHhINWdGV1ppaE9KOFk3U1V0dkEzcXNnREw?oc=5",
+    "source_weight": 0.25
+   },
+   {
+    "broker": "ICICI Securities",
+    "rating": "Buy",
+    "stance": "buy",
+    "target": 3800.0,
+    "upside_pct": 9.0,
+    "quoted_upside_pct": null,
+    "date": "2026-11-07",
+    "title": "Buy Mahindra and Mahindra; target of Rs 3800: ICICI Securities",
+    "source": "Moneycontrol.com",
+    "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQb1diVjlDZDJuMXVPV2FZRWxSaHVlOGZyVElGWTlIRjhidlh3dlBHUFhBR2pzLUhIQVBWeGVoVkFxcE1qazNBTEU5SXkzTDJzOU1lU1FRaFpqNTdNUkQyNHIwV1J6emk5cG04SHlCWEc5dUVoaFVXRXhQUDVMTlM2OXVsLTFPdEItRWhkVkhHT01UbW9BYlNnWDdQRDhEcEtfWXQ0MkhZX0x0bk1KcmpYdHN0WnFYbWxY0gG-AUFVX3lxTE1UZ05Mck5adWl2eERGWWFFRjJiaEx4b1RPMjhLQlRrUmFXZjV0Mk5icGNnbGlEeTQ2X1V1OU5vQmo0VVY1RlhHdDNWZkU5aHAwckNYd3dGY0pPTWtOMkF3OFNhUmgyNTVKZmllWk0yQUVQYnl5VmVCdlNmUmtpZmxEeU1GdkNNMHpzX1U0NTQxY1ZkZVlTWnlEUWdKLW9vODY5QWRkYUVDa0d4SUk3QVJ2WnlzS0tWT21BbTRkT2c?oc=5"
+   },
+   {
+    "broker": "Choice",
+    "rating": "Buy",
+    "stance": "buy",
+    "target": 4000.0,
+    "upside_pct": 14.7,
+    "quoted_upside_pct": null,
+    "date": "2026-11-06",
+    "title": "Buy Mahindra & Mahindra Ltd for the Target Rs. 4,000 by Choice Institutional Equities Ltd",
+    "source": "Investment Guru India",
+    "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQQlAwbDM4UE1HNmdoSjI1WlVhdUxIVHpxV0l3MGstN0JzbXBWWUVwM1VUNUVhNzZ5UlJFcDI5aEhGWXdaTHo2SWhzdzFldktVbEJnU2VvdTAtNm5oNHpsQnhwRTlVcmh2cnh1WXE0SVJkenpIZ0FxYnF0dzV3bHlySEpjUm80czNiMlJUSlZYU1lOcHRNRnd3RnhXZkFfRUJiUGFGdW5qNFQzZlRuR0pWNllWRFhqMmNUN1dFNmU5eWFOTDlTTnRIRW8zVEhzLUV3?oc=5"
+   },
+   {
+    "broker": "Elara",
+    "rating": "Buy",
+    "stance": "buy",
+    "target": 4130.0,
+    "upside_pct": 18.4,
+    "quoted_upside_pct": null,
+    "date": "2026-11-06",
+    "title": "Buy Mahindra & Mahindra Ltd for Target Rs 4,130 by Elara Capital",
+    "source": "Investment Guru India",
+    "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNRlJJcWV4cXhnR0hGSnFnbjQzb2hacFI5SldBZFVpVDkyZnZLQWNZa0Z5YVhXS2QtZDBLeE54SXdzZUR4dUdwdkdxYl8xVUY2a1FsMV9kd0lJWDRQMmZNV1ZIREFBa3BKYjg4YXhydjVCMEE3T211OGpudnkzTVI4ZlJVakJHQlZ4eU90RUVMbzlZRERER2c4bVFucklJSmtXVGlpWWNlcF9pZ1pDdFdscA?oc=5"
+   },
+   {
+    "broker": "Bajaj Broking",
+    "rating": "Buy",
+    "stance": "buy",
+    "target": null,
+    "upside_pct": null,
+    "quoted_upside_pct": null,
+    "date": "2026-11-03",
+    "title": "9 Stocks to Buy for Diwali 2026: Bajaj Broking picks M&M, ICICI Bank, Adani Power; check upside",
+    "source": "CNBC TV18",
+    "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQblMwMnJWQUVlWE5oZGdLdnMtQmRvOWZqVmlTQ2s1aG1Da3p5N1pNeEh4MDJsVUlsa2ZRMmJGUUl0ZmZZT1cwRVJUZmxqMENFNUdxQzFaU3BpX3BNd3dKbEotTDBGUVM3dzVGVFVJUWdxNV9zLXZNVTFMZEJvZUFBT2Y0UVJiUk9Mb29OZVoxVHBoQXRVZFRYSlVqYlBxNk81U2FaSE80ak9sVENXSF9NSURCelZWR3BJRUgxZERHazM3dmfSAcgBQVVfeXFMTzhuaklvU0VGakU1TkgxX1JMYVVQUjdYaGRlZ1oyVHNiNzRocUItU19OMUhWSGltSndMcWllRWtnOEdFbkFXaFRYQWlZb0RHaFpsRmNTZUd3OUZlbzVsTGZFREJFVXI5eVJMbG1CdkdxMTNEdUJoSW5MSnZ6SzMxenUwa1k3NWFpV2VWZXE2OG5MX1diVEFjVkRMdHJRRlE2SEsxdmpJZXd5NmpDN2JQLVlTeHRmSmpJT09KSk1rbFhSdG5UeGJHRDM?oc=5",
+    "source_weight": 0.25
+   },
+   {
+    "broker": "Axis Securities",
+    "rating": null,
+    "stance": "buy",
+    "target": 4377.0,
+    "upside_pct": 25.5,
+    "quoted_upside_pct": null,
+    "date": "2026-11-02",
+    "title": "Diwali Picks 2026 : Mahindra & Mahindra Ltd for the Target Rs.4,377 by Axis Securities Ltd",
+    "source": "Investment Guru India",
+    "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPbUlmbERoRzN4cXgtV01GSm9hYlhubTFneUVtZmowWmNscG9KUUFSQkk5UHhEbERHWGxrQlVydkdwWHVSX3d2Sm5DQlBSQndDWGV2dGlLQjRoZjh3dGxQU0ZvMXgtYWt6RlhfZ0tsdVNyN3J6c3p1NW4ybG95SlYwSm1seDN0WDl0Y2pMYkJ6d3RiQm9aSTY0WWtaYTlJY3lYMEZ1dkdPOUJ6OWhrQmNQMmNRbkVuR2xoYUpWQXFRM1lQc2dXdnBiejZYUXdQVFdv?oc=5",
+    "source_weight": 0.25
+   }
+  ],
+  "consensus": {
+   "n": 6,
+   "buy": 6,
+   "hold": 0,
+   "sell": 0,
+   "other": 0,
+   "median_target": 4065.0,
+   "upside_pct": 16.6,
+   "targets": 4,
+   "window_days": 30,
+   "note": "From headlines in the last 30 days, not a full analyst consensus."
+  },
+  "holdings_change": {
+   "available": false,
+   "reason": "Shareholding pattern not read for this sample."
+  },
+  "deals": [],
+  "deals_coverage": "latest session (Mon 23 Nov) plus the app's own log since 23 Nov 2026",
+  "deals_note": "No bulk or block deal in M&M recorded since 23 Nov 2026.",
+  "insider": [],
+  "insider_note": "NSE's insider feed returned nothing for 1 Jan - 24 Nov 2026; it looks incomplete for 2025-26, so this is not evidence of no trades.",
+  "sast": [],
+  "sast_note": "No SAST (Regulation 29) disclosures in NSE's latest 20.",
+  "fii_dii_market": {
+   "date": "2026-11-23",
+   "fii_net_cr": 5672.99,
+   "dii_net_cr": -2760.12
+  },
+  "reasons": [
+   "6 brokerage calls in the headlines, all buys; 3 of them are list picks (quarter weight).",
+   "Median of the 4 rupee targets ₹4,065.00 (+16.6% from ₹3,487.40).",
+   "No bulk or block deal recorded; insider feed empty (incomplete)."
+  ]
+ },
+ "verdict": {
+  "label": "Bullish",
+  "lean": null,
+  "overall": 67.2,
+  "agreement": 31,
+  "agreement_label": "Low",
+  "horizon": "1w",
+  "pillars": {
+   "technical": {
+    "score": 75,
+    "weight": 0.55,
+    "weight_used": 0.55
+   },
+   "news": {
+    "score": 52,
+    "weight": 0.2,
+    "weight_used": 0.2
+   },
+   "big_money": {
+    "score": 58,
+    "weight": 0.15,
+    "weight_used": 0.15
+   },
+   "fundamentals": {
+    "score": 69,
+    "weight": 0.1,
+    "weight_used": 0.1
+   }
+  },
+  "text": "Overall: Bullish · agreement Low (31/100). Weighted for 1 week: technical 55%, news 20%, big money 15%, fundamentals 10%.",
+  "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
+  "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
+  "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
+ },
+ "warnings": [
+  "The 23 Nov 5-minute data stops at 14:25 (provider gap), so the 60-minute and 15-minute views end there.",
+  "NSE is closed today (Prakash Gurpurb). Prices are the Mon 23 Nov close; the next session is Wed 25 Nov."
+ ],
+ "data": {
+  "providers": [
+   "moneycontrol",
+   "nse"
+  ],
+  "delayed": true,
+  "as_of": "2026-11-23T15:30:00+05:30",
+  "notes": [
+   "Sample analysis from real data captured on 24 Nov 2026 (NSE holiday); last session Mon 23 Nov.",
+   "Daily, 60-minute and 15-minute bars from Moneycontrol (60m and 15m built from 5-minute bars).",
+   "Results, shareholding, insider and deal data from NSE; headlines from Google News (India)."
+  ],
+  "timings_s": {
+   "search": 0.01,
+   "prices": 1.8,
+   "technical": 0.05,
+   "smc": 0.6,
+   "odds": 0.01,
+   "fundamentals": 19.8,
+   "news": 2.4,
+   "big_money": 3.1,
+   "verdict": 0.01
+  }
+ },
+ "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are measured from past prices, not promises."
+}

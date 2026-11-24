@@ -1,0 +1,319 @@
+{
+ "interval": "5m",
+ "drawables": {
+  "interval": "15m",
+  "as_of": "2026-11-23 15:00",
+  "zones": [
+   {
+    "kind": "ifvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "down",
+    "top": 1425.0,
+    "bottom": 1421.0,
+    "mid": 1423.0,
+    "from": 1795176000,
+    "created": 1795176900,
+    "to": null,
+    "status": "inverse"
+   },
+   {
+    "kind": "ifvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "down",
+    "top": 1430.0,
+    "bottom": 1427.7,
+    "mid": 1428.85,
+    "from": 1795176900,
+    "created": 1795177800,
+    "to": null,
+    "status": "inverse"
+   },
+   {
+    "kind": "breaker",
+    "dir": 1,
+    "scope": "internal",
+    "colour": "down",
+    "top": 1437.6,
+    "bottom": 1429.7,
+    "mid": 1433.65,
+    "from": 1795185000,
+    "created": 1795186800,
+    "to": null,
+    "status": "breaker"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 1387.0,
+    "bottom": 1382.5,
+    "mid": 1384.75,
+    "from": 1795167000,
+    "created": 1795167900,
+    "to": null,
+    "status": "open"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 1368.9,
+    "bottom": 1368.6,
+    "mid": 1369.1,
+    "from": 1795087800,
+    "created": 1795088700,
+    "to": null,
+    "status": "partial"
+   },
+   {
+    "kind": "fvg",
+    "dir": 1,
+    "scope": null,
+    "colour": "up",
+    "top": 1365.2,
+    "bottom": 1364.3,
+    "mid": 1364.75,
+    "from": 1795085100,
+    "created": 1795086000,
+    "to": null,
+    "status": "open"
+   }
+  ],
+  "lines": [
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1366.8,
+    "from": 1794910500,
+    "to": 1794915000
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1365.0,
+    "from": 1794920400,
+    "to": 1794997800
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1362.0,
+    "from": 1794998700,
+    "to": 1795006800
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1358.4,
+    "from": 1795008600,
+    "to": 1795013100
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1363.4,
+    "from": 1795011300,
+    "to": 1795081500
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1370.8,
+    "from": 1795083300,
+    "to": 1795088700
+   },
+   {
+    "kind": "BOS",
+    "scope": "swing",
+    "dir": 1,
+    "level": 1374.7,
+    "from": 1794922200,
+    "to": 1795095000
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1378.0,
+    "from": 1795095000,
+    "to": 1795100400
+   },
+   {
+    "kind": "BOS",
+    "scope": "internal",
+    "dir": 1,
+    "level": 1442.5,
+    "from": 1795179600,
+    "to": 1795186800
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "swing",
+    "dir": -1,
+    "level": 1400.0,
+    "from": 1795426200,
+    "to": 1795442400
+   },
+   {
+    "kind": "CHoCH",
+    "scope": "internal",
+    "dir": -1,
+    "level": 1401.4,
+    "from": 1795434300,
+    "to": 1795442400
+   }
+  ],
+  "liquidity": [
+   {
+    "side": "bsl",
+    "level": 1419.5,
+    "label": "BSL",
+    "from": 1795432500,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 1457.5,
+    "label": "BSL",
+    "from": 1795425300,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1371.6,
+    "label": "SSL",
+    "from": 1795099500,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1369.9,
+    "label": "SSL",
+    "from": 1795094100,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "ssl",
+    "level": 1356.5,
+    "label": "SSL",
+    "from": 1795014000,
+    "to": null,
+    "status": "active"
+   },
+   {
+    "side": "bsl",
+    "level": 1374.7,
+    "label": "BSL",
+    "from": 1794922200,
+    "to": 1795095000,
+    "status": "taken"
+   },
+   {
+    "side": "ssl",
+    "level": 1400.0,
+    "label": "SSL",
+    "from": 1795426200,
+    "to": 1795442400,
+    "status": "taken"
+   }
+  ],
+  "markers": [
+   {
+    "time": 1794922200,
+    "side": "bsl",
+    "major": false,
+    "level": 1374.0,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1794995100,
+    "side": "ssl",
+    "major": false,
+    "level": 1365.0,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795005000,
+    "side": "ssl",
+    "major": false,
+    "level": 1362.0,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795012200,
+    "side": "ssl",
+    "major": false,
+    "level": 1358.4,
+    "text": "SSL swept"
+   },
+   {
+    "time": 1795079700,
+    "side": "bsl",
+    "major": false,
+    "level": 1363.4,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795089600,
+    "side": "bsl",
+    "major": false,
+    "level": 1371.7,
+    "text": "BSL swept"
+   },
+   {
+    "time": 1795438800,
+    "side": "ssl",
+    "major": false,
+    "level": 1401.4,
+    "text": "SSL swept"
+   }
+  ],
+  "pivots": [
+   {
+    "time": 1795425300,
+    "price": 1457.5,
+    "label": "HH",
+    "kind": "high",
+    "confirmed": 1795434300
+   },
+   {
+    "time": 1795426200,
+    "price": 1400.0,
+    "label": "HL",
+    "kind": "low",
+    "confirmed": 1795435200
+   }
+  ],
+  "range": {
+   "dir": -1,
+   "low": 1391.6,
+   "high": 1419.5,
+   "equilibrium": 1405.55,
+   "ote": [
+    1408.9,
+    1413.64
+   ],
+   "from": 1795432500
+  }
+ },
+ "summary": "15-minute structure bearish since Mon 23 Nov 14:00 (CHoCH below ₹1,400.00). ₹1,392.10 is in the discount half of the ₹1,391.60 - ₹1,419.50 range. Nearest bullish order block ₹1,359.20 - ₹1,364.30 (4.26 ATR below). Liquidity below: ₹1,371.60. Above: ₹1,419.50.",
+ "bias": "bearish",
+ "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+ "note": "15-minute structure drawn on the 5-minute chart (SMC is read on 15-minute bars).",
+ "symbol": "AXISBANK.NS",
+ "smc_interval": "15m"
+}
