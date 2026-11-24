@@ -1250,3 +1250,43 @@ odds exactly as "about N%" with the base rate, never inflating them with SMC/new
   a candidate whose SMC bias is not bullish is not eligible for best (reason says so); still listed.
   Ranking weights do not change (SMC showed no edge); the UI says the filter is a preference, not an edge.
 - The result chart shows SMC overlays (toggle) via `/api/chart?smc=1`.
+
+### 10.8 As built (2026-11-24): additions to the contracts above
+
+Everything above still holds; these are the additive keys and arguments the implementation settled on.
+
+- **Signatures.** `analyze(query, *, target_pct=None, horizon="1w", now=None, progress=None, timeouts=None)`
+  raises `analyze.AnalyzeError` (a ValueError) on bad input; data problems never raise. A name that does not
+  resolve to one stock returns `{ok: false, kind: "analysis", reason: "ambiguous"|"not_found", query, message,
+  alternatives, generated_at, disclaimer}` (CLI exit code 3). `odds(series, *, horizons, thresholds, query,
+  name=None, events=None, tables=None)`; `fundamentals(symbol, *, now=None, timeout=60, price=None)`;
+  `fundamentals.shareholding(symbol, *, quarters=2, now=None, timeout=30)`; `news(symbol, *, days=30, now=None,
+  horizon="1w", results=None)`; `big_money(symbol, *, news_items=None, shareholding=None, now=None,
+  last_price=None, daily=None)`; `smc.analyze_series(series, timeframe=None, *, params=None, keep_bars=400,
+  events=60)` (resamples a finer intraday series); `smc.multi_timeframe(symbol, *, daily=None, now=None,
+  intraday=None, max_items=40)`; `smc.drawables(result, *, max_items=40, bars=None, first_time=None)` returns a
+  flat typed list (`range|zone|line|liquidity|pivot|marker`), clipped to the last 130 daily / 150 intraday bars
+  by default; `search.resolve(query)`, `search.closest`, `search.lookup`. New shared module `nsetrader/xbrl.py`
+  (the NSE XBRL reader used by `fundamentals` and the trader-analyst skill); the trader-news feed code lives in
+  `nsetrader/newsscore.py` (the hosted app does not ship `.claude/`).
+- **odds block** adds `symbol, as_of, close, bars, cases, direction {h: p}, confidence_downside,
+  confidence_upside[h].dip_50, warnings`, a `price` and a `band` on every cell; probabilities are stored to 4
+  decimals. `query` adds `sessions, label, price, k, p_dip, band, cases, headline, came_true, confidence_row,
+  direction, base_rate {label, p_touch, text}` (the base rate of the question asked), `stretch` (P < 20%),
+  `warning` (1d/1w and pct >= 5), `note` (3 months: survivorship) and `default` (true when no target was given;
+  the question is then +5% within the horizon). Calibration quotes the shipped tables (475 NIFTY 500 stocks,
+  held-out 2016-2026): Brier skill +5.9% (+3%/1w), +7.1% (+5%/1w); the 80% level came true 79.5% of the time
+  (docs/research/odds-calibration.md).
+- **verdict** adds `lean, overall, agreement_label, conflict, missing, footnote, agreement_help` and per pillar
+  `weight_used, label, used, why_not`. Coverage gates: fundamentals need a score (>= 50 points of coverage),
+  news >= 2 scored stories, big money >= 1 component. Weights for 2w: technical .50, news .20, big money .15,
+  fundamentals .15. The footnote names the odds card ("the chances in “How far could it go?”"), because the
+  page shows the verdict first.
+- **Pick `smc` block** (§10.7) adds `available, range_position, timeframes, parts, as_of, evidence_note`, and
+  `last_event` carries `scope` (swing|internal), `bars_ago`, `timeframe`. `inputs.smc_filter`; with the filter
+  on, `picker.SMC_FILTER_NOTE` is in `warnings`. The SMC setups' reasons end with `smc.EVIDENCE_NOTE`; intraday
+  `smc_*_15m` variants read a 15m bar only on the 5-minute bar that completes it.
+- **HTTP.** `/api/search`: `q` 2-60 characters, `limit` 1-20. `/api/analyze`: `query` 2-60 characters or
+  `symbol` (the .NS regex), `target_pct` in (0, 50], `horizon` in 1d|1w|2w|1m|3m; same CSRF / 415 / 413 rules as
+  `/api/pick`; hosted mode answers inline. `/api/chart` takes `interval` 1d|60m|15m|5m and `smc=1|0`; a 5-minute
+  chart gets the 15-minute structure. `/api/pick` takes `smc_filter` (bool).
