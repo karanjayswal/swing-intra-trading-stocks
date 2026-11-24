@@ -1,0 +1,1069 @@
+{
+ "ok": true,
+ "generated_at": "2026-11-23T16:40:00+05:30",
+ "inputs": {
+  "capital": 100000,
+  "target_pct": 1.0,
+  "period": "intraday",
+  "risk_amount": 1000.0,
+  "risk_pct": null,
+  "risk_budget": 1000.0,
+  "universe": "nifty50",
+  "symbols": null
+ },
+ "mode": "intraday",
+ "horizon": {
+  "sessions": 1,
+  "label": "Plan for Wed 25 Nov, flat by 15:05",
+  "start": "2026-11-25",
+  "end": "2026-11-25",
+  "flat_by": "15:05",
+  "entry_window": [
+   "09:30",
+   "14:30"
+  ],
+  "session_date": "2026-11-25",
+  "next_session_plan": true
+ },
+ "market": {
+  "now": "2026-11-23T16:40:00+05:30",
+  "date": "2026-11-23",
+  "state": "closed",
+  "holiday_name": null,
+  "open": "09:15",
+  "close": "15:30",
+  "flat_by": "15:05",
+  "entry_window": [
+   "09:30",
+   "14:30"
+  ],
+  "in_entry_window": false,
+  "minutes_to_flat_by": null,
+  "next_open": "2026-11-25T09:15:00+05:30",
+  "next_session_date": "2026-11-25",
+  "last_session_date": "2026-11-23",
+  "holidays_known_through": "2026-12-31",
+  "timezone": "IST (UTC+05:30)",
+  "warnings": []
+ },
+ "regime": {
+  "index": "NIFTY 50",
+  "trend": "sideways",
+  "close": 25349.65,
+  "above_ema20": true,
+  "above_ema50": true,
+  "above_ema200": true,
+  "note": "NIFTY 50 is mixed against its EMAs: expect more false breakouts than usual."
+ },
+ "data": {
+  "providers_used": [
+   "moneycontrol"
+  ],
+  "delayed": true,
+  "as_of": "2026-11-23T15:30:00+05:30",
+  "notes": [
+   "Yahoo answered HTTP 429; used Moneycontrol",
+   "Moneycontrol has not published the 23 Nov daily bar yet; it was built from 5-minute bars",
+   "20 of 50 symbols skipped: their 23 Nov session is incomplete in the feed (ADANIENT.NS, ADANIPORTS.NS, APOLLOHOSP.NS, ...)"
+  ]
+ },
+ "scanned": {
+  "universe": 50,
+  "with_data": 30,
+  "liquid": 30,
+  "with_setup": 13,
+  "simulated": 13
+ },
+ "best": {
+  "rank": 1,
+  "symbol": "DRREDDY.NS",
+  "name": "Dr. Reddy's Laboratories Ltd.",
+  "industry": "Healthcare",
+  "last_price": 1380.1,
+  "last_time": "2026-11-23T15:30:00+05:30",
+  "setup": {
+   "id": "next_trend_range",
+   "label": "Clean uptrend with enough daily range for the target",
+   "score": 72
+  },
+  "entry": {
+   "type": "stop",
+   "price": 1394.1,
+   "zone": null,
+   "valid_until": "2026-11-25T14:30:00+05:30",
+   "instruction": "Buy above the higher of the 09:15-09:30 opening-range high and ₹1,394.10 (SL buy, MIS: limit 0.1% above the trigger, ₹1,395.50 for ₹1,394.10), after 09:30 on Wed 25 Nov; entries until 14:30; flat by 15:05",
+   "trigger": 1394.1,
+   "qty": 53,
+   "limit": 1395.5
+  },
+  "stop": {
+   "price": 1381.7,
+   "pct": -0.89,
+   "basis": "half a daily ATR below entry; moves to the opening-range midpoint after 09:30"
+  },
+  "target": {
+   "price": 1408.0,
+   "pct": 1.0,
+   "basis": "your 1% target",
+   "ta_target": null,
+   "ta_basis": null
+  },
+  "reward_risk": 1.12,
+  "probability": {
+   "target_first": 0.43,
+   "stop_first": 0.32,
+   "neither": 0.25,
+   "p_fill": 0.39,
+   "conditional_on_fill": true,
+   "target_first_overall": 0.1677,
+   "method": "3,000 simulated sessions from the same 5-minute slots of the last 60 sessions, blended with 0 past setups; the odds assume the buy-stop has filled: it fills on about 39% of simulated paths",
+   "history": {
+    "n": 0,
+    "target_first": 0,
+    "stop_first": 0,
+    "neither": 0,
+    "hit_rate": null
+   }
+  },
+  "duration": {
+   "median": 95,
+   "p25": 55,
+   "p75": 160,
+   "unit": "minutes",
+   "label": "about 1h 35m (55 min to 2h 40m)",
+   "eta": "11:05",
+   "eta_label": "by about 11:05 IST",
+   "likely_within_period": true
+  },
+  "position": {
+   "qty": 53,
+   "value": 73961.5,
+   "capital_used_pct": 74.0,
+   "limited_by": "risk",
+   "product": "MIS",
+   "risk_budget": 1000.0,
+   "risk_budget_source": "amount",
+   "budget_used_pct": 99.0,
+   "max_loss": 916.9,
+   "max_loss_net": 989.6,
+   "profit_at_target": 662.5,
+   "profit_at_target_net": 588.74,
+   "return_on_capital_pct": 0.59,
+   "charges": {
+    "at_target": {
+     "brokerage": 40.0,
+     "stt": 19.0,
+     "exchange": 4.56,
+     "sebi": 0.15,
+     "stamp": 2.0,
+     "gst": 8.05,
+     "dp": 0.0,
+     "total": 73.76
+    },
+    "at_stop": {
+     "brokerage": 40.0,
+     "stt": 18.0,
+     "exchange": 4.51,
+     "sebi": 0.15,
+     "stamp": 2.0,
+     "gst": 8.04,
+     "dp": 0.0,
+     "total": 72.7
+    }
+   },
+   "skip_reason": null,
+   "limit_note": "Your risk budget decided the size: 53 shares lose about ₹990 at the stop including charges, 99% of your ₹1,000 budget. They cost ₹73,961.50, so ₹26,039 of your ₹1,00,000 capital stays free (capital alone would allow 71 shares).",
+   "cash_needed": 73989.86,
+   "buy_limit": 1395.5,
+   "stop_limit": 1378.2,
+   "sized_on": "the buy limit ₹1,395.50 and the stop's limit ₹1,378.20 (the worst prices the orders allow)"
+  },
+  "orders": {
+   "entry_type": "stop",
+   "trigger": 1394.1,
+   "buy_limit": 1395.5,
+   "stop_trigger": 1381.7,
+   "stop_limit": 1378.2,
+   "target": 1408.0,
+   "entry_buffer_pct": 0.1,
+   "stop_limit_gap_pct": 0.25,
+   "exit_order": "one SL sell, modified to the target"
+  },
+  "exit_plan": {
+   "target": {
+    "price": 1408.0,
+    "action": "Sell all at ₹1,408.00: when price gets there, modify the stop order into a LIMIT sell at ₹1,408.00 (one exit order, never two)"
+   },
+   "stop": {
+    "price": 1381.7,
+    "action": "Stop-loss sell at ₹1,381.70 (SL order, limit ₹1,378.20), placed right after the buy fills; it is the only exit order"
+   },
+   "time_exit": {
+    "at": "2026-11-25 15:05",
+    "action": "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+   },
+   "trail": "When price reaches ₹1,401.10 (halfway to the target), modify the stop order up to the entry ₹1,394.10; after that trail it under the low of the last completed 15-minute bar",
+   "breakeven_at": 1401.1,
+   "steps": [
+    "On Wed 25 Nov wait for the 09:15-09:30 opening range; do not buy before 09:30 IST",
+    "Buy 53 shares of DRREDDY.NS (MIS, intraday) only if price trades above ₹1,394.10 (or above the opening-range high, whichever is higher) between 09:30 and 14:30 IST: an SL buy with its limit 0.1% above the trigger (₹1,395.50 for ₹1,394.10); otherwise skip the trade",
+    "After 09:30 confirm the levels: the entry is the higher of ₹1,394.10 and one tick above the 09:15-09:30 high; the stop is one tick below the 09:15-09:30 midpoint, kept 0.3% to 2% below that entry; then re-size so the loss at the stop's limit including charges stays within your ₹1,000 budget (re-run the pick after 09:30 for the confirmed numbers)",
+    "Right after the fill, place ONE stop-loss order: an SL sell for all 53 shares, trigger ₹1,381.70, limit ₹1,378.20. It is the only exit order: when price reaches the target ₹1,408.00, modify it into a LIMIT sell at ₹1,408.00. Never place a separate target sell (if one filled, the other could open a short MIS position), and cancel the stop if you exit any other way",
+    "Worst case at the stop: about ₹990 including charges if you buy at the limit ₹1,395.50 and the stop fills at its limit ₹1,378.20 (99% of your ₹1,000 risk budget); a gap through the stop can lose more",
+    "Best case at the target: about ₹589 profit after charges (0.59% on your ₹1,00,000 capital)",
+    "When price reaches ₹1,401.10 (halfway to the target), modify the stop order up to the entry ₹1,394.10; after that trail it under the low of the last completed 15-minute bar",
+    "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+   ]
+  },
+  "signals": [
+   {
+    "name": "Trend (daily)",
+    "value": "Close > EMA20 > EMA50",
+    "ok": true
+   },
+   {
+    "name": "Close",
+    "value": "Closed 79% below the day's high, -0.73% on the day",
+    "ok": false
+   },
+   {
+    "name": "Entry distance",
+    "value": "Entry ₹1,394.10 is 1.0% above the close; it fills on about 39% of days",
+    "ok": true
+   },
+   {
+    "name": "Volume",
+    "value": "0.2× the 20-day average",
+    "ok": false
+   },
+   {
+    "name": "Range",
+    "value": "ATR 1.8% a day vs your 1%",
+    "ok": true
+   }
+  ],
+  "reasons": [
+   "Clean uptrend (close above EMA20, EMA50 and EMA200) and a daily range big enough to cover the target in one session.",
+   "The plan waits for the first 15 minutes: no buy unless price clears both the opening-range high and ₹1,394.10."
+  ],
+  "warnings": [
+   "Intraday (MIS): exit everything by 15:05 IST, target or not (15:05 while the closing-auction rules run, until 4 Dec 2026).",
+   "This is a plan for Wed 25 Nov: the levels are confirmed only after the 09:30 opening range."
+  ],
+  "realistic_target_pct": 0.9,
+  "scores": {
+   "rank_score": 0.3644,
+   "setup": 54,
+   "p_hit": 0.43,
+   "ev_r": 0.16,
+   "liquidity_cr": 232.3
+  },
+  "chart": {
+   "interval": "5m",
+   "levels": {
+    "entry": 1394.1,
+    "stop": 1381.7,
+    "target": 1408.0,
+    "ta_target": null
+   }
+  },
+  "eligible": true,
+  "ineligible_reason": null
+ },
+ "alternatives": [
+  {
+   "rank": 2,
+   "symbol": "AXISBANK.NS",
+   "name": "Axis Bank Ltd.",
+   "industry": "Financial Services",
+   "last_price": 1388.6,
+   "last_time": "2026-11-23T15:30:00+05:30",
+   "setup": {
+    "id": "next_trend_range",
+    "label": "Clean uptrend with enough daily range for the target",
+    "score": 72
+   },
+   "entry": {
+    "type": "stop",
+    "price": 1457.6,
+    "zone": null,
+    "valid_until": "2026-11-25T14:30:00+05:30",
+    "instruction": "Buy above the higher of the 09:15-09:30 opening-range high and ₹1,457.60 (SL buy, MIS: limit 0.1% above the trigger, ₹1,459.10 for ₹1,457.60), after 09:30 on Wed 25 Nov; entries until 14:30; flat by 15:05",
+    "trigger": 1457.6,
+    "qty": 42,
+    "limit": 1459.1
+   },
+   "stop": {
+    "price": 1440.7,
+    "pct": -1.16,
+    "basis": "half a daily ATR below entry; moves to the opening-range midpoint after 09:30"
+   },
+   "target": {
+    "price": 1472.1,
+    "pct": 0.99,
+    "basis": "your 1% target",
+    "ta_target": null,
+    "ta_basis": null
+   },
+   "reward_risk": 0.86,
+   "probability": {
+    "target_first": 0.48,
+    "stop_first": 0.19,
+    "neither": 0.33,
+    "p_fill": 0.02,
+    "conditional_on_fill": true,
+    "target_first_overall": 0.0096,
+    "method": "3,000 simulated sessions from the same 5-minute slots of the last 60 sessions, blended with 0 past setups; the odds assume the buy-stop has filled: it fills on about 2% of simulated paths",
+    "history": {
+     "n": 0,
+     "target_first": 0,
+     "stop_first": 0,
+     "neither": 0,
+     "hit_rate": null
+    }
+   },
+   "duration": {
+    "median": 90,
+    "p25": 50,
+    "p75": 175,
+    "unit": "minutes",
+    "label": "about 1h 30m (50 min to 2h 55m)",
+    "eta": "11:00",
+    "eta_label": "by about 11:00 IST",
+    "likely_within_period": true
+   },
+   "position": {
+    "qty": 42,
+    "value": 61282.2,
+    "capital_used_pct": 61.3,
+    "limited_by": "risk",
+    "product": "MIS",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "budget_used_pct": 99.3,
+    "max_loss": 928.2,
+    "max_loss_net": 992.8,
+    "profit_at_target": 546.0,
+    "profit_at_target_net": 480.82,
+    "return_on_capital_pct": 0.48,
+    "charges": {
+     "at_target": {
+      "brokerage": 36.93,
+      "stt": 15.0,
+      "exchange": 3.78,
+      "sebi": 0.12,
+      "stamp": 2.0,
+      "gst": 7.35,
+      "dp": 0.0,
+      "total": 65.18
+     },
+     "at_stop": {
+      "brokerage": 36.49,
+      "stt": 15.0,
+      "exchange": 3.73,
+      "sebi": 0.12,
+      "stamp": 2.0,
+      "gst": 7.26,
+      "dp": 0.0,
+      "total": 64.6
+     }
+    },
+    "skip_reason": null,
+    "limit_note": "Your risk budget decided the size: 42 shares lose about ₹993 at the stop including charges, 99.3% of your ₹1,000 budget. They cost ₹61,282.20, so ₹38,718 of your ₹1,00,000 capital stays free (capital alone would allow 68 shares).",
+    "cash_needed": 61308.18,
+    "buy_limit": 1459.1,
+    "stop_limit": 1437.0,
+    "sized_on": "the buy limit ₹1,459.10 and the stop's limit ₹1,437.00 (the worst prices the orders allow)"
+   },
+   "orders": {
+    "entry_type": "stop",
+    "trigger": 1457.6,
+    "buy_limit": 1459.1,
+    "stop_trigger": 1440.7,
+    "stop_limit": 1437.0,
+    "target": 1472.1,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "one SL sell, modified to the target"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 1472.1,
+     "action": "Sell all at ₹1,472.10: when price gets there, modify the stop order into a LIMIT sell at ₹1,472.10 (one exit order, never two)"
+    },
+    "stop": {
+     "price": 1440.7,
+     "action": "Stop-loss sell at ₹1,440.70 (SL order, limit ₹1,437.00), placed right after the buy fills; it is the only exit order"
+    },
+    "time_exit": {
+     "at": "2026-11-25 15:05",
+     "action": "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    },
+    "trail": "When price reaches ₹1,464.90 (halfway to the target), modify the stop order up to the entry ₹1,457.60; after that trail it under the low of the last completed 15-minute bar",
+    "breakeven_at": 1464.9,
+    "steps": [
+     "On Wed 25 Nov wait for the 09:15-09:30 opening range; do not buy before 09:30 IST",
+     "Buy 42 shares of AXISBANK.NS (MIS, intraday) only if price trades above ₹1,457.60 (or above the opening-range high, whichever is higher) between 09:30 and 14:30 IST: an SL buy with its limit 0.1% above the trigger (₹1,459.10 for ₹1,457.60); otherwise skip the trade",
+     "After 09:30 confirm the levels: the entry is the higher of ₹1,457.60 and one tick above the 09:15-09:30 high; the stop is one tick below the 09:15-09:30 midpoint, kept 0.3% to 2% below that entry; then re-size so the loss at the stop's limit including charges stays within your ₹1,000 budget (re-run the pick after 09:30 for the confirmed numbers)",
+     "Right after the fill, place ONE stop-loss order: an SL sell for all 42 shares, trigger ₹1,440.70, limit ₹1,437.00. It is the only exit order: when price reaches the target ₹1,472.10, modify it into a LIMIT sell at ₹1,472.10. Never place a separate target sell (if one filled, the other could open a short MIS position), and cancel the stop if you exit any other way",
+     "Worst case at the stop: about ₹993 including charges if you buy at the limit ₹1,459.10 and the stop fills at its limit ₹1,437.00 (99.3% of your ₹1,000 risk budget); a gap through the stop can lose more",
+     "Best case at the target: about ₹481 profit after charges (0.48% on your ₹1,00,000 capital)",
+     "When price reaches ₹1,464.90 (halfway to the target), modify the stop order up to the entry ₹1,457.60; after that trail it under the low of the last completed 15-minute bar",
+     "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    ]
+   },
+   "signals": [
+    {
+     "name": "Trend (daily)",
+     "value": "Close > EMA20 > EMA50",
+     "ok": true
+    },
+    {
+     "name": "Close",
+     "value": "Closed 105% below the day's high, -3.97% on the day",
+     "ok": false
+    },
+    {
+     "name": "Entry distance",
+     "value": "Entry ₹1,457.60 is 5.0% above the close; it fills on about 2% of days",
+     "ok": false
+    },
+    {
+     "name": "Volume",
+     "value": "1.5× the 20-day average",
+     "ok": true
+    },
+    {
+     "name": "Range",
+     "value": "ATR 2.4% a day vs your 1%",
+     "ok": true
+    }
+   ],
+   "reasons": [
+    "Clean uptrend (close above EMA20, EMA50 and EMA200) and a daily range big enough to cover the target in one session.",
+    "The plan waits for the first 15 minutes: no buy unless price clears both the opening-range high and ₹1,457.60."
+   ],
+   "warnings": [
+    "Intraday (MIS): exit everything by 15:05 IST, target or not (15:05 while the closing-auction rules run, until 4 Dec 2026).",
+    "Reward:risk is 0.86, below 1.0.",
+    "This is a plan for Wed 25 Nov: the levels are confirmed only after the 09:30 opening range."
+   ],
+   "realistic_target_pct": 0.9,
+   "scores": {
+    "rank_score": 0.3624,
+    "setup": 54,
+    "p_hit": 0.48,
+    "ev_r": 0.2,
+    "liquidity_cr": 953.9
+   },
+   "chart": {
+    "interval": "5m",
+    "levels": {
+     "entry": 1457.6,
+     "stop": 1440.7,
+     "target": 1472.1,
+     "ta_target": null
+    }
+   },
+   "eligible": false,
+   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.86 is below the 1.0 minimum; the chance of the target first counting the fill is under 10% (1.0%: 48% if filled x 2% fill)."
+  },
+  {
+   "rank": 3,
+   "symbol": "JSWSTEEL.NS",
+   "name": "JSW Steel Ltd.",
+   "industry": "Metals & Mining",
+   "last_price": 1311.9,
+   "last_time": "2026-11-23T15:30:00+05:30",
+   "setup": {
+    "id": "next_inside_day",
+    "label": "Inside day in an uptrend: buy the break of the range",
+    "score": 75
+   },
+   "entry": {
+    "type": "stop",
+    "price": 1332.6,
+    "zone": null,
+    "valid_until": "2026-11-25T14:30:00+05:30",
+    "instruction": "Buy above the higher of the 09:15-09:30 opening-range high and ₹1,332.60 (SL buy, MIS: limit 0.1% above the trigger, ₹1,334.00 for ₹1,332.60), after 09:30 on Wed 25 Nov; entries until 14:30; flat by 15:05",
+    "trigger": 1332.6,
+    "qty": 45,
+    "limit": 1334.0
+   },
+   "stop": {
+    "price": 1316.8,
+    "pct": -1.19,
+    "basis": "half a daily ATR below entry; moves to the opening-range midpoint after 09:30"
+   },
+   "target": {
+    "price": 1345.9,
+    "pct": 1.0,
+    "basis": "your 1% target",
+    "ta_target": 1370.0,
+    "ta_basis": "60-day high"
+   },
+   "reward_risk": 0.84,
+   "probability": {
+    "target_first": 0.44,
+    "stop_first": 0.24,
+    "neither": 0.32,
+    "p_fill": 0.3,
+    "conditional_on_fill": true,
+    "target_first_overall": 0.132,
+    "method": "3,000 simulated sessions from the same 5-minute slots of the last 60 sessions, blended with 0 past setups; the odds assume the buy-stop has filled: it fills on about 30% of simulated paths",
+    "history": {
+     "n": 0,
+     "target_first": 0,
+     "stop_first": 0,
+     "neither": 0,
+     "hit_rate": null
+    }
+   },
+   "duration": {
+    "median": 60,
+    "p25": 40,
+    "p75": 160,
+    "unit": "minutes",
+    "label": "about 1h 00m (40 min to 2h 40m)",
+    "eta": "10:30",
+    "eta_label": "by about 10:30 IST",
+    "likely_within_period": true
+   },
+   "position": {
+    "qty": 45,
+    "value": 60030.0,
+    "capital_used_pct": 60.0,
+    "limited_by": "risk",
+    "product": "MIS",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "budget_used_pct": 98.6,
+    "max_loss": 922.5,
+    "max_loss_net": 986.13,
+    "profit_at_target": 535.5,
+    "profit_at_target_net": 471.3,
+    "return_on_capital_pct": 0.47,
+    "charges": {
+     "at_target": {
+      "brokerage": 36.18,
+      "stt": 15.0,
+      "exchange": 3.7,
+      "sebi": 0.12,
+      "stamp": 2.0,
+      "gst": 7.2,
+      "dp": 0.0,
+      "total": 64.2
+     },
+     "at_stop": {
+      "brokerage": 35.74,
+      "stt": 15.0,
+      "exchange": 3.66,
+      "sebi": 0.12,
+      "stamp": 2.0,
+      "gst": 7.11,
+      "dp": 0.0,
+      "total": 63.63
+     }
+    },
+    "skip_reason": null,
+    "limit_note": "Your risk budget decided the size: 45 shares lose about ₹986 at the stop including charges, 98.6% of your ₹1,000 budget. They cost ₹60,030.00, so ₹39,970 of your ₹1,00,000 capital stays free (capital alone would allow 74 shares).",
+    "cash_needed": 60055.49,
+    "buy_limit": 1334.0,
+    "stop_limit": 1313.5,
+    "sized_on": "the buy limit ₹1,334.00 and the stop's limit ₹1,313.50 (the worst prices the orders allow)"
+   },
+   "orders": {
+    "entry_type": "stop",
+    "trigger": 1332.6,
+    "buy_limit": 1334.0,
+    "stop_trigger": 1316.8,
+    "stop_limit": 1313.5,
+    "target": 1345.9,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "one SL sell, modified to the target"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 1345.9,
+     "action": "Sell all at ₹1,345.90: when price gets there, modify the stop order into a LIMIT sell at ₹1,345.90 (one exit order, never two)"
+    },
+    "stop": {
+     "price": 1316.8,
+     "action": "Stop-loss sell at ₹1,316.80 (SL order, limit ₹1,313.50), placed right after the buy fills; it is the only exit order"
+    },
+    "time_exit": {
+     "at": "2026-11-25 15:05",
+     "action": "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    },
+    "trail": "When price reaches ₹1,339.30 (halfway to the target), modify the stop order up to the entry ₹1,332.60; after that trail it under the low of the last completed 15-minute bar",
+    "breakeven_at": 1339.3,
+    "steps": [
+     "On Wed 25 Nov wait for the 09:15-09:30 opening range; do not buy before 09:30 IST",
+     "Buy 45 shares of JSWSTEEL.NS (MIS, intraday) only if price trades above ₹1,332.60 (or above the opening-range high, whichever is higher) between 09:30 and 14:30 IST: an SL buy with its limit 0.1% above the trigger (₹1,334.00 for ₹1,332.60); otherwise skip the trade",
+     "After 09:30 confirm the levels: the entry is the higher of ₹1,332.60 and one tick above the 09:15-09:30 high; the stop is one tick below the 09:15-09:30 midpoint, kept 0.3% to 2% below that entry; then re-size so the loss at the stop's limit including charges stays within your ₹1,000 budget (re-run the pick after 09:30 for the confirmed numbers)",
+     "Right after the fill, place ONE stop-loss order: an SL sell for all 45 shares, trigger ₹1,316.80, limit ₹1,313.50. It is the only exit order: when price reaches the target ₹1,345.90, modify it into a LIMIT sell at ₹1,345.90. Never place a separate target sell (if one filled, the other could open a short MIS position), and cancel the stop if you exit any other way",
+     "Worst case at the stop: about ₹986 including charges if you buy at the limit ₹1,334.00 and the stop fills at its limit ₹1,313.50 (98.6% of your ₹1,000 risk budget); a gap through the stop can lose more",
+     "Best case at the target: about ₹471 profit after charges (0.47% on your ₹1,00,000 capital)",
+     "When price reaches ₹1,339.30 (halfway to the target), modify the stop order up to the entry ₹1,332.60; after that trail it under the low of the last completed 15-minute bar",
+     "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    ]
+   },
+   "signals": [
+    {
+     "name": "Trend (daily)",
+     "value": "Close > EMA50",
+     "ok": true
+    },
+    {
+     "name": "Close",
+     "value": "Closed 68% below the day's high, -1.88% on the day",
+     "ok": false
+    },
+    {
+     "name": "Entry distance",
+     "value": "Entry ₹1,332.60 is 1.6% above the close; it fills on about 30% of days",
+     "ok": false
+    },
+    {
+     "name": "Volume",
+     "value": "1.5× the 20-day average",
+     "ok": true
+    },
+    {
+     "name": "Range",
+     "value": "ATR 2.4% a day vs your 1%",
+     "ok": true
+    }
+   ],
+   "reasons": [
+    "Traded inside the previous day's range while the trend stays up: a break of the range tends to run.",
+    "The plan waits for the first 15 minutes: no buy unless price clears both the opening-range high and ₹1,332.60."
+   ],
+   "warnings": [
+    "Intraday (MIS): exit everything by 15:05 IST, target or not (15:05 while the closing-auction rules run, until 4 Dec 2026).",
+    "Reward:risk is 0.84, below 1.0.",
+    "This is a plan for Wed 25 Nov: the levels are confirmed only after the 09:30 opening range."
+   ],
+   "realistic_target_pct": 0.9,
+   "scores": {
+    "rank_score": 0.363,
+    "setup": 57,
+    "p_hit": 0.44,
+    "ev_r": 0.1,
+    "liquidity_cr": 283.5
+   },
+   "chart": {
+    "interval": "5m",
+    "levels": {
+     "entry": 1332.6,
+     "stop": 1316.8,
+     "target": 1345.9,
+     "ta_target": 1370.0
+    }
+   },
+   "eligible": false,
+   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.84 is below the 1.0 minimum."
+  },
+  {
+   "rank": 4,
+   "symbol": "TRENT.NS",
+   "name": "Trent Ltd.",
+   "industry": "Consumer Services",
+   "last_price": 3208.0,
+   "last_time": "2026-11-23T15:30:00+05:30",
+   "setup": {
+    "id": "next_trend_range",
+    "label": "Clean uptrend with enough daily range for the target",
+    "score": 72
+   },
+   "entry": {
+    "type": "stop",
+    "price": 3278.2,
+    "zone": null,
+    "valid_until": "2026-11-25T14:30:00+05:30",
+    "instruction": "Buy above the higher of the 09:15-09:30 opening-range high and ₹3,278.20 (SL buy, MIS: limit 0.1% above the trigger, ₹3,281.50 for ₹3,278.20), after 09:30 on Wed 25 Nov; entries until 14:30; flat by 15:05",
+    "trigger": 3278.2,
+    "qty": 17,
+    "limit": 3281.5
+   },
+   "stop": {
+    "price": 3237.0,
+    "pct": -1.26,
+    "basis": "half a daily ATR below entry; moves to the opening-range midpoint after 09:30"
+   },
+   "target": {
+    "price": 3310.9,
+    "pct": 1.0,
+    "basis": "your 1% target",
+    "ta_target": null,
+    "ta_basis": null
+   },
+   "reward_risk": 0.79,
+   "probability": {
+    "target_first": 0.51,
+    "stop_first": 0.28,
+    "neither": 0.21,
+    "p_fill": 0.2,
+    "conditional_on_fill": true,
+    "target_first_overall": 0.102,
+    "method": "3,000 simulated sessions from the same 5-minute slots of the last 60 sessions, blended with 0 past setups; the odds assume the buy-stop has filled: it fills on about 20% of simulated paths",
+    "history": {
+     "n": 0,
+     "target_first": 0,
+     "stop_first": 0,
+     "neither": 0,
+     "hit_rate": null
+    }
+   },
+   "duration": {
+    "median": 55,
+    "p25": 25,
+    "p75": 140,
+    "unit": "minutes",
+    "label": "about 55 min (25 min to 2h 20m)",
+    "eta": "10:25",
+    "eta_label": "by about 10:25 IST",
+    "likely_within_period": true
+   },
+   "position": {
+    "qty": 17,
+    "value": 55785.5,
+    "capital_used_pct": 55.8,
+    "limited_by": "risk",
+    "product": "MIS",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "budget_used_pct": 95.4,
+    "max_loss": 894.2,
+    "max_loss_net": 953.53,
+    "profit_at_target": 499.8,
+    "profit_at_target_net": 439.93,
+    "return_on_capital_pct": 0.44,
+    "charges": {
+     "at_target": {
+      "brokerage": 33.63,
+      "stt": 14.0,
+      "exchange": 3.44,
+      "sebi": 0.11,
+      "stamp": 2.0,
+      "gst": 6.69,
+      "dp": 0.0,
+      "total": 59.87
+     },
+     "at_stop": {
+      "brokerage": 33.21,
+      "stt": 14.0,
+      "exchange": 3.4,
+      "sebi": 0.11,
+      "stamp": 2.0,
+      "gst": 6.61,
+      "dp": 0.0,
+      "total": 59.33
+     }
+    },
+    "skip_reason": null,
+    "limit_note": "Your risk budget decided the size: 17 shares lose about ₹954 at the stop including charges, 95.4% of your ₹1,000 budget. They cost ₹55,785.50, so ₹44,215 of your ₹1,00,000 capital stays free (capital alone would allow 30 shares).",
+    "cash_needed": 55809.34,
+    "buy_limit": 3281.5,
+    "stop_limit": 3228.9,
+    "sized_on": "the buy limit ₹3,281.50 and the stop's limit ₹3,228.90 (the worst prices the orders allow)"
+   },
+   "orders": {
+    "entry_type": "stop",
+    "trigger": 3278.2,
+    "buy_limit": 3281.5,
+    "stop_trigger": 3237.0,
+    "stop_limit": 3228.9,
+    "target": 3310.9,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "one SL sell, modified to the target"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 3310.9,
+     "action": "Sell all at ₹3,310.90: when price gets there, modify the stop order into a LIMIT sell at ₹3,310.90 (one exit order, never two)"
+    },
+    "stop": {
+     "price": 3237.0,
+     "action": "Stop-loss sell at ₹3,237.00 (SL order, limit ₹3,228.90), placed right after the buy fills; it is the only exit order"
+    },
+    "time_exit": {
+     "at": "2026-11-25 15:05",
+     "action": "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    },
+    "trail": "When price reaches ₹3,294.60 (halfway to the target), modify the stop order up to the entry ₹3,278.20; after that trail it under the low of the last completed 15-minute bar",
+    "breakeven_at": 3294.6,
+    "steps": [
+     "On Wed 25 Nov wait for the 09:15-09:30 opening range; do not buy before 09:30 IST",
+     "Buy 17 shares of TRENT.NS (MIS, intraday) only if price trades above ₹3,278.20 (or above the opening-range high, whichever is higher) between 09:30 and 14:30 IST: an SL buy with its limit 0.1% above the trigger (₹3,281.50 for ₹3,278.20); otherwise skip the trade",
+     "After 09:30 confirm the levels: the entry is the higher of ₹3,278.20 and one tick above the 09:15-09:30 high; the stop is one tick below the 09:15-09:30 midpoint, kept 0.3% to 2% below that entry; then re-size so the loss at the stop's limit including charges stays within your ₹1,000 budget (re-run the pick after 09:30 for the confirmed numbers)",
+     "Right after the fill, place ONE stop-loss order: an SL sell for all 17 shares, trigger ₹3,237.00, limit ₹3,228.90. It is the only exit order: when price reaches the target ₹3,310.90, modify it into a LIMIT sell at ₹3,310.90. Never place a separate target sell (if one filled, the other could open a short MIS position), and cancel the stop if you exit any other way",
+     "Worst case at the stop: about ₹954 including charges if you buy at the limit ₹3,281.50 and the stop fills at its limit ₹3,228.90 (95.4% of your ₹1,000 risk budget); a gap through the stop can lose more",
+     "Best case at the target: about ₹440 profit after charges (0.44% on your ₹1,00,000 capital)",
+     "When price reaches ₹3,294.60 (halfway to the target), modify the stop order up to the entry ₹3,278.20; after that trail it under the low of the last completed 15-minute bar",
+     "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    ]
+   },
+   "signals": [
+    {
+     "name": "Trend (daily)",
+     "value": "Close > EMA20 > EMA50",
+     "ok": true
+    },
+    {
+     "name": "Close",
+     "value": "Closed 87% below the day's high, -1.48% on the day",
+     "ok": false
+    },
+    {
+     "name": "Entry distance",
+     "value": "Entry ₹3,278.20 is 2.2% above the close; it fills on about 20% of days",
+     "ok": false
+    },
+    {
+     "name": "Volume",
+     "value": "0.4× the 20-day average",
+     "ok": false
+    },
+    {
+     "name": "Range",
+     "value": "ATR 2.6% a day vs your 1%",
+     "ok": true
+    }
+   ],
+   "reasons": [
+    "Clean uptrend (close above EMA20, EMA50 and EMA200) and a daily range big enough to cover the target in one session.",
+    "The plan waits for the first 15 minutes: no buy unless price clears both the opening-range high and ₹3,278.20."
+   ],
+   "warnings": [
+    "Intraday (MIS): exit everything by 15:05 IST, target or not (15:05 while the closing-auction rules run, until 4 Dec 2026).",
+    "Reward:risk is 0.79, below 1.0.",
+    "This is a plan for Wed 25 Nov: the levels are confirmed only after the 09:30 opening range."
+   ],
+   "realistic_target_pct": 0.9,
+   "scores": {
+    "rank_score": 0.408,
+    "setup": 54,
+    "p_hit": 0.51,
+    "ev_r": 0.08,
+    "liquidity_cr": 244.2
+   },
+   "chart": {
+    "interval": "5m",
+    "levels": {
+     "entry": 3278.2,
+     "stop": 3237.0,
+     "target": 3310.9,
+     "ta_target": null
+    }
+   },
+   "eligible": false,
+   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.79 is below the 1.0 minimum."
+  },
+  {
+   "rank": 5,
+   "symbol": "TITAN.NS",
+   "name": "Titan Company Ltd.",
+   "industry": "Consumer Durables",
+   "last_price": 4680.0,
+   "last_time": "2026-11-23T15:30:00+05:30",
+   "setup": {
+    "id": "next_strong_close",
+    "label": "Strong close near the high: buy the next session's breakout",
+    "score": 68
+   },
+   "entry": {
+    "type": "stop",
+    "price": 4686.8,
+    "zone": null,
+    "valid_until": "2026-11-25T14:30:00+05:30",
+    "instruction": "Buy above the higher of the 09:15-09:30 opening-range high and ₹4,686.80 (SL buy, MIS: limit 0.1% above the trigger, ₹4,691.50 for ₹4,686.80), after 09:30 on Wed 25 Nov; entries until 14:30; flat by 15:05",
+    "trigger": 4686.8,
+    "qty": 12,
+    "limit": 4691.5
+   },
+   "stop": {
+    "price": 4625.0,
+    "pct": -1.32,
+    "basis": "half a daily ATR below entry; moves to the opening-range midpoint after 09:30"
+   },
+   "target": {
+    "price": 4733.6,
+    "pct": 1.0,
+    "basis": "your 1% target",
+    "ta_target": 5186.7,
+    "ta_basis": "60-day high"
+   },
+   "reward_risk": 0.76,
+   "probability": {
+    "target_first": 0.4,
+    "stop_first": 0.17,
+    "neither": 0.44,
+    "p_fill": 0.82,
+    "conditional_on_fill": true,
+    "target_first_overall": 0.328,
+    "method": "3,000 simulated sessions from the same 5-minute slots of the last 60 sessions, blended with 0 past setups; the odds assume the buy-stop has filled: it fills on about 82% of simulated paths",
+    "history": {
+     "n": 0,
+     "target_first": 0,
+     "stop_first": 0,
+     "neither": 0,
+     "hit_rate": null
+    }
+   },
+   "duration": {
+    "median": 70,
+    "p25": 35,
+    "p75": 170,
+    "unit": "minutes",
+    "label": "about 1h 10m (35 min to 2h 50m)",
+    "eta": "10:40",
+    "eta_label": "by about 10:40 IST",
+    "likely_within_period": true
+   },
+   "position": {
+    "qty": 12,
+    "value": 56298.0,
+    "capital_used_pct": 56.3,
+    "limited_by": "risk",
+    "product": "MIS",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "budget_used_pct": 99.7,
+    "max_loss": 937.2,
+    "max_loss_net": 996.91,
+    "profit_at_target": 505.2,
+    "profit_at_target_net": 444.94,
+    "return_on_capital_pct": 0.44,
+    "charges": {
+     "at_target": {
+      "brokerage": 33.93,
+      "stt": 14.0,
+      "exchange": 3.47,
+      "sebi": 0.11,
+      "stamp": 2.0,
+      "gst": 6.75,
+      "dp": 0.0,
+      "total": 60.26
+     },
+     "at_stop": {
+      "brokerage": 33.5,
+      "stt": 14.0,
+      "exchange": 3.43,
+      "sebi": 0.11,
+      "stamp": 2.0,
+      "gst": 6.67,
+      "dp": 0.0,
+      "total": 59.71
+     }
+    },
+    "skip_reason": null,
+    "limit_note": "Your risk budget decided the size: 12 shares lose about ₹997 at the stop including charges, 99.7% of your ₹1,000 budget. They cost ₹56,298.00, so ₹43,702 of your ₹1,00,000 capital stays free (capital alone would allow 21 shares).",
+    "cash_needed": 56322.04,
+    "buy_limit": 4691.5,
+    "stop_limit": 4613.4,
+    "sized_on": "the buy limit ₹4,691.50 and the stop's limit ₹4,613.40 (the worst prices the orders allow)"
+   },
+   "orders": {
+    "entry_type": "stop",
+    "trigger": 4686.8,
+    "buy_limit": 4691.5,
+    "stop_trigger": 4625.0,
+    "stop_limit": 4613.4,
+    "target": 4733.6,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "one SL sell, modified to the target"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 4733.6,
+     "action": "Sell all at ₹4,733.60: when price gets there, modify the stop order into a LIMIT sell at ₹4,733.60 (one exit order, never two)"
+    },
+    "stop": {
+     "price": 4625.0,
+     "action": "Stop-loss sell at ₹4,625.00 (SL order, limit ₹4,613.40), placed right after the buy fills; it is the only exit order"
+    },
+    "time_exit": {
+     "at": "2026-11-25 15:05",
+     "action": "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    },
+    "trail": "When price reaches ₹4,710.20 (halfway to the target), modify the stop order up to the entry ₹4,686.80; after that trail it under the low of the last completed 15-minute bar",
+    "breakeven_at": 4710.2,
+    "steps": [
+     "On Wed 25 Nov wait for the 09:15-09:30 opening range; do not buy before 09:30 IST",
+     "Buy 12 shares of TITAN.NS (MIS, intraday) only if price trades above ₹4,686.80 (or above the opening-range high, whichever is higher) between 09:30 and 14:30 IST: an SL buy with its limit 0.1% above the trigger (₹4,691.50 for ₹4,686.80); otherwise skip the trade",
+     "After 09:30 confirm the levels: the entry is the higher of ₹4,686.80 and one tick above the 09:15-09:30 high; the stop is one tick below the 09:15-09:30 midpoint, kept 0.3% to 2% below that entry; then re-size so the loss at the stop's limit including charges stays within your ₹1,000 budget (re-run the pick after 09:30 for the confirmed numbers)",
+     "Right after the fill, place ONE stop-loss order: an SL sell for all 12 shares, trigger ₹4,625.00, limit ₹4,613.40. It is the only exit order: when price reaches the target ₹4,733.60, modify it into a LIMIT sell at ₹4,733.60. Never place a separate target sell (if one filled, the other could open a short MIS position), and cancel the stop if you exit any other way",
+     "Worst case at the stop: about ₹997 including charges if you buy at the limit ₹4,691.50 and the stop fills at its limit ₹4,613.40 (99.7% of your ₹1,000 risk budget); a gap through the stop can lose more",
+     "Best case at the target: about ₹445 profit after charges (0.44% on your ₹1,00,000 capital)",
+     "When price reaches ₹4,710.20 (halfway to the target), modify the stop order up to the entry ₹4,686.80; after that trail it under the low of the last completed 15-minute bar",
+     "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    ]
+   },
+   "signals": [
+    {
+     "name": "Trend (daily)",
+     "value": "Close < EMA50",
+     "ok": false
+    },
+    {
+     "name": "Close",
+     "value": "Closed 11% below the day's high, +1.30% on the day",
+     "ok": true
+    },
+    {
+     "name": "Entry distance",
+     "value": "Entry ₹4,686.80 is 0.1% above the close; it fills on about 82% of days",
+     "ok": true
+    },
+    {
+     "name": "Volume",
+     "value": "0.9× the 20-day average",
+     "ok": false
+    },
+    {
+     "name": "Range",
+     "value": "ATR 2.6% a day vs your 1%",
+     "ok": true
+    }
+   ],
+   "reasons": [
+    "Closed up and near the day's high: strength into the close often carries into the next open.",
+    "The plan waits for the first 15 minutes: no buy unless price clears both the opening-range high and ₹4,686.80."
+   ],
+   "warnings": [
+    "Intraday (MIS): exit everything by 15:05 IST, target or not (15:05 while the closing-auction rules run, until 4 Dec 2026).",
+    "Reward:risk is 0.76, below 1.0.",
+    "This is a plan for Wed 25 Nov: the levels are confirmed only after the 09:30 opening range."
+   ],
+   "realistic_target_pct": 0.8,
+   "scores": {
+    "rank_score": 0.382,
+    "setup": 60,
+    "p_hit": 0.4,
+    "ev_r": 0.08,
+    "liquidity_cr": 448.0
+   },
+   "chart": {
+    "interval": "5m",
+    "levels": {
+     "entry": 4686.8,
+     "stop": 4625.0,
+     "target": 4733.6,
+     "ta_target": 5186.7
+    }
+   },
+   "eligible": false,
+   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.76 is below the 1.0 minimum."
+  }
+ ],
+ "no_pick_reason": null,
+ "warnings": [
+  "NSE is closed now. This is a plan for Wed 25 Nov (Tue 24 Nov is a holiday: Prakash Gurpurb Sri Guru Nanak Dev); levels are confirmed after the 09:15-09:30 opening range.",
+  "NIFTY 50 is mixed against its EMAs: expect more false breakouts than usual."
+ ],
+ "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises."
+}

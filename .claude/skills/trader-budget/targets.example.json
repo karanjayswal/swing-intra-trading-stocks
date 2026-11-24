@@ -1,0 +1,11 @@
+{
+  "source": "Example long-term split across five NIFTY 50 stocks (illustrative weights, not a recommendation)",
+  "as_of": "2026-11-23",
+  "weights": [
+    {"ticker": "RELIANCE.NS", "name": "Reliance Industries", "weight": 30},
+    {"ticker": "HDFCBANK.NS", "name": "HDFC Bank", "weight": 25},
+    {"ticker": "TCS.NS", "name": "Tata Consultancy Services", "weight": 20},
+    {"ticker": "M&M.NS", "name": "Mahindra & Mahindra", "weight": 15},
+    {"ticker": "BAJAJ-AUTO.NS", "name": "Bajaj Auto", "weight": 10}
+  ]
+}

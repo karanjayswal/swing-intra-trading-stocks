@@ -1,0 +1,13 @@
+{
+  "_comment": "Claude Code, live account: order and GTT tools ask every time (Allow once), alerts stay denied (ATO alerts place baskets with no Kite approval). Never put mcp__kite__orders, mcp__kite__gtt or mcp__kite__* in allow.",
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "ask": [
+      "mcp__kite__orders", "mcp__kite__gtt",
+      "mcp__kite__place_order", "mcp__kite__modify_order", "mcp__kite__cancel_order",
+      "mcp__kite__place_gtt_order", "mcp__kite__modify_gtt_order", "mcp__kite__delete_gtt_order"
+    ],
+    "deny": ["mcp__kite__alerts"],
+    "allow": ["mcp__kite__portfolio", "mcp__kite__market", "mcp__kite__help"]
+  }
+}

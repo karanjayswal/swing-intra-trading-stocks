@@ -1,0 +1,13 @@
+{
+  "as_of": "2026-11-24",
+  "source": "test copy of nsetrader/data/tick_sizes.json (NSE circular NSE/CMTR/67133, price-band ticks); pinned so the trader-exit and trader-timemachine tests do not move when the bundled table is refreshed",
+  "default": 0.05,
+  "bands": [
+    {"max_price": 250, "tick": 0.01},
+    {"max_price": 1000.01, "tick": 0.05},
+    {"max_price": 5000.01, "tick": 0.10},
+    {"max_price": 10000.01, "tick": 0.50},
+    {"max_price": 20000.01, "tick": 1.00},
+    {"max_price": null, "tick": 5.00}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "_comment": "Claude Code, paper trading (the default): Kite's read tools allowed, every tool that can change the account denied. Merge into .claude/settings.json (server added as `kite`).",
+  "permissions": {
+    "disableBypassPermissionsMode": "disable",
+    "deny": [
+      "mcp__kite__orders", "mcp__kite__gtt", "mcp__kite__alerts",
+      "mcp__kite__place_order", "mcp__kite__modify_order", "mcp__kite__cancel_order",
+      "mcp__kite__place_gtt_order", "mcp__kite__modify_gtt_order", "mcp__kite__delete_gtt_order"
+    ],
+    "allow": [
+      "mcp__kite__portfolio", "mcp__kite__market", "mcp__kite__help",
+      "mcp__kite__get_holdings", "mcp__kite__get_positions", "mcp__kite__get_margins",
+      "mcp__kite__get_ltp", "mcp__kite__get_quotes", "mcp__kite__get_ohlc"
+    ]
+  }
+}

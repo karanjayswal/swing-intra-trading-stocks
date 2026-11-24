@@ -1,0 +1,1114 @@
+{
+ "ok": true,
+ "generated_at": "2026-11-24T10:16:03+05:30",
+ "inputs": {
+  "capital": 100000,
+  "target_pct": 4.0,
+  "period": "1w",
+  "risk_amount": 1000.0,
+  "risk_pct": null,
+  "risk_budget": 1000.0,
+  "universe": "nifty50",
+  "symbols": null
+ },
+ "mode": "swing",
+ "horizon": {
+  "sessions": 5,
+  "label": "1 week (5 sessions)",
+  "start": "2026-11-25",
+  "end": "2026-12-01",
+  "flat_by": null,
+  "entry_window": null,
+  "session_date": null,
+  "next_session_plan": false
+ },
+ "market": {
+  "now": "2026-11-24T10:16:03+05:30",
+  "date": "2026-11-24",
+  "state": "holiday",
+  "holiday_name": "Prakash Gurpurb Sri Guru Nanak Dev",
+  "open": "09:15",
+  "close": "15:30",
+  "flat_by": "15:05",
+  "entry_window": [
+   "09:30",
+   "14:30"
+  ],
+  "in_entry_window": false,
+  "minutes_to_flat_by": null,
+  "next_open": "2026-11-25T09:15:00+05:30",
+  "next_session_date": "2026-11-25",
+  "last_session_date": "2026-11-23",
+  "holidays_known_through": "2026-12-31",
+  "timezone": "IST (UTC+05:30)",
+  "warnings": []
+ },
+ "regime": {
+  "index": "NIFTY 50",
+  "trend": "sideways",
+  "close": 25349.65,
+  "above_ema20": true,
+  "above_ema50": true,
+  "above_ema200": true,
+  "note": "NIFTY 50 is mixed against its EMAs: expect more false breakouts than usual."
+ },
+ "data": {
+  "providers_used": [
+   "moneycontrol"
+  ],
+  "delayed": true,
+  "as_of": "2026-11-23T15:30:00+05:30",
+  "notes": [
+   "Yahoo answered HTTP 429; used Moneycontrol",
+   "Moneycontrol has not published the 23 Nov daily bar yet; it was built from 5-minute bars",
+   "20 of 50 symbols skipped: their 23 Nov session is incomplete in the feed (ADANIENT.NS, ADANIPORTS.NS, APOLLOHOSP.NS, ...)"
+  ]
+ },
+ "scanned": {
+  "universe": 50,
+  "with_data": 30,
+  "liquid": 30,
+  "with_setup": 12,
+  "simulated": 12
+ },
+ "best": {
+  "rank": 1,
+  "symbol": "BSE.NS",
+  "name": "BSE Ltd.",
+  "industry": "Financial Services",
+  "last_price": 3757.0,
+  "last_time": "2026-11-23T15:30:00+05:30",
+  "setup": {
+   "id": "pullback_ema20",
+   "label": "Pullback to the 20-day EMA in an uptrend",
+   "score": 89
+  },
+  "entry": {
+   "type": "stop",
+   "price": 3816.2,
+   "zone": null,
+   "valid_until": "2026-11-26",
+   "instruction": "Buy above ₹3,816.20 (SL buy, CNC: trigger ₹3,816.20, limit ₹3,820.10), valid until Thu 26 Nov",
+   "trigger": 3816.2,
+   "qty": 6,
+   "limit": 3820.1
+  },
+  "stop": {
+   "price": 3693.9,
+   "pct": -3.2,
+   "basis": "below the 10-day swing low"
+  },
+  "target": {
+   "price": 3968.8,
+   "pct": 4.0,
+   "basis": "your 4% target",
+   "ta_target": 4003.3,
+   "ta_basis": "60-day high"
+  },
+  "reward_risk": 1.25,
+  "probability": {
+   "target_first": 0.43,
+   "stop_first": 0.45,
+   "neither": 0.12,
+   "p_fill": 0.63,
+   "conditional_on_fill": true,
+   "target_first_overall": 0.2709,
+   "method": "3,000 simulated paths from 2 years of daily bars, blended with 14 past setups; the odds assume the buy-stop has filled: it fills on about 63% of simulated paths",
+   "history": {
+    "n": 14,
+    "target_first": 6,
+    "stop_first": 6,
+    "neither": 2,
+    "hit_rate": 0.43
+   }
+  },
+  "duration": {
+   "median": 2,
+   "p25": 1,
+   "p75": 3,
+   "unit": "sessions",
+   "label": "about 2 sessions (1 to 3)",
+   "eta": "2026-11-26",
+   "eta_label": "by Thu 26 Nov",
+   "likely_within_period": true
+  },
+  "position": {
+   "qty": 6,
+   "value": 22920.6,
+   "capital_used_pct": 22.9,
+   "limited_by": "risk",
+   "product": "CNC",
+   "risk_budget": 1000.0,
+   "risk_budget_source": "amount",
+   "budget_used_pct": 87.8,
+   "max_loss": 813.0,
+   "max_loss_net": 878.03,
+   "profit_at_target": 892.2,
+   "profit_at_target_net": 825.11,
+   "return_on_capital_pct": 0.83,
+   "charges": {
+    "at_target": {
+     "brokerage": 0.0,
+     "stt": 47.0,
+     "exchange": 1.43,
+     "sebi": 0.05,
+     "stamp": 3.0,
+     "gst": 2.61,
+     "dp": 13.0,
+     "total": 67.09
+    },
+    "at_stop": {
+     "brokerage": 0.0,
+     "stt": 45.0,
+     "exchange": 1.38,
+     "sebi": 0.05,
+     "stamp": 3.0,
+     "gst": 2.6,
+     "dp": 13.0,
+     "total": 65.03
+    }
+   },
+   "skip_reason": null,
+   "limit_note": "Your risk budget decided the size: 6 shares lose about ₹878 at the stop including charges, 87.8% of your ₹1,000 budget. They cost ₹22,920.60, so ₹77,079 of your ₹1,00,000 capital stays free (capital alone would allow 26 shares).",
+   "cash_needed": 22947.45,
+   "buy_limit": 3820.1,
+   "stop_limit": 3684.6,
+   "sized_on": "the buy limit ₹3,820.10 and the stop's limit ₹3,684.60 (the worst prices the orders allow)"
+  },
+  "orders": {
+   "entry_type": "stop",
+   "trigger": 3816.2,
+   "buy_limit": 3820.1,
+   "stop_trigger": 3693.9,
+   "stop_limit": 3684.6,
+   "target": 3968.8,
+   "entry_buffer_pct": 0.1,
+   "stop_limit_gap_pct": 0.25,
+   "exit_order": "gtt_oco"
+  },
+  "exit_plan": {
+   "target": {
+    "price": 3968.8,
+    "action": "Sell all at ₹3,968.80 (the GTT OCO target leg)"
+   },
+   "stop": {
+    "price": 3693.9,
+    "action": "Stop-loss sell at ₹3,693.90, limit ₹3,684.60 (the GTT OCO stop leg), placed right after the buy fills"
+   },
+   "time_exit": {
+    "at": "2026-12-01 15:05",
+    "action": "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+   },
+   "trail": "When price reaches ₹3,938.50 (+1R), modify the GTT's stop leg up to the entry ₹3,816.20; after that trail it under the previous session's low",
+   "breakeven_at": 3938.5,
+   "steps": [
+    "Buy 6 shares of BSE.NS (CNC, delivery) only if price trades above ₹3,816.20 by Thu 26 Nov: an SL buy with trigger ₹3,816.20 and limit ₹3,820.10, so a gap above ₹3,820.10 does not fill; otherwise skip the trade",
+    "Right after the fill, place ONE GTT OCO sell order for the 6 shares: stop leg trigger ₹3,693.90 (limit ₹3,684.60) and target leg ₹3,968.80. It holds both exits across sessions and cancels the other leg when one fills; never add a second sell order for the same shares",
+    "Worst case at the stop: about ₹878 including charges if you buy at the limit ₹3,820.10 and the stop fills at its limit ₹3,684.60 (87.8% of your ₹1,000 risk budget); a gap through the stop can lose more",
+    "Best case at the target: about ₹825 profit after charges (0.83% on your ₹1,00,000 capital)",
+    "When price reaches ₹3,938.50 (+1R), modify the GTT's stop leg up to the entry ₹3,816.20; after that trail it under the previous session's low",
+    "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+   ]
+  },
+  "signals": [
+   {
+    "name": "Trend",
+    "value": "Close > EMA20 > EMA50 > EMA200",
+    "ok": true
+   },
+   {
+    "name": "Momentum",
+    "value": "RSI(14) 58",
+    "ok": true
+   },
+   {
+    "name": "Trend strength",
+    "value": "ADX(14) 37",
+    "ok": true
+   },
+   {
+    "name": "Relative strength",
+    "value": "+9.5% vs NIFTY 50 over 3 months",
+    "ok": true
+   },
+   {
+    "name": "Volume",
+    "value": "0.6× the 20-day average",
+    "ok": false
+   },
+   {
+    "name": "Range",
+    "value": "ATR 3.0% a day; about 6.8% over 5 sessions",
+    "ok": true
+   },
+   {
+    "name": "Room to resistance",
+    "value": "Chart target ₹4,003.30 is above your target",
+    "ok": true
+   }
+  ],
+  "reasons": [
+   "In an uptrend (EMA20 above EMA50 above EMA200) and pulled back to the 20-day EMA (₹3,699.95) without breaking it.",
+   "The entry needs a trade above ₹3,816.10, today's high, so it waits for buyers to show up.",
+   "This setup appeared 14 times on this stock in the last ~2 years; 6 reached the same % target first.",
+   "The chart's own target, ₹4,003.30 (60-day high), leaves room above your target."
+  ],
+  "warnings": [
+   "Entry ₹3,816.20 is above the last close ₹3,757.00: it only fills if price trades through it by Thu 26 Nov.",
+   "Your 4% is above what this stock usually does in 5 sessions (about 3.6%)."
+  ],
+  "realistic_target_pct": 3.6,
+  "scores": {
+   "rank_score": 0.3902,
+   "setup": 89,
+   "p_hit": 0.43,
+   "ev_r": 0.1,
+   "liquidity_cr": 1339.7
+  },
+  "chart": {
+   "interval": "1d",
+   "levels": {
+    "entry": 3816.2,
+    "stop": 3693.9,
+    "target": 3968.8,
+    "ta_target": 4003.3
+   }
+  },
+  "eligible": true,
+  "ineligible_reason": null
+ },
+ "alternatives": [
+  {
+   "rank": 2,
+   "symbol": "BAJFINANCE.NS",
+   "name": "Bajaj Finance Ltd.",
+   "industry": "Financial Services",
+   "last_price": 1095.5,
+   "last_time": "2026-11-23T15:30:00+05:30",
+   "setup": {
+    "id": "bull_flag",
+    "label": "Bull flag after a strong run",
+    "score": 90
+   },
+   "entry": {
+    "type": "stop",
+    "price": 1130.5,
+    "zone": null,
+    "valid_until": "2026-11-26",
+    "instruction": "Buy above ₹1,130.50 (SL buy, CNC: trigger ₹1,130.50, limit ₹1,131.70), valid until Thu 26 Nov",
+    "trigger": 1130.5,
+    "qty": 16,
+    "limit": 1131.7
+   },
+   "stop": {
+    "price": 1078.0,
+    "pct": -4.64,
+    "basis": "below the flag low"
+   },
+   "target": {
+    "price": 1175.7,
+    "pct": 4.0,
+    "basis": "your 4% target",
+    "ta_target": 1301.4,
+    "ta_basis": "flagpole measured move"
+   },
+   "reward_risk": 0.86,
+   "probability": {
+    "target_first": 0.33,
+    "stop_first": 0.21,
+    "neither": 0.46,
+    "p_fill": 0.2,
+    "conditional_on_fill": true,
+    "target_first_overall": 0.066,
+    "method": "3,000 simulated paths from 2 years of daily bars, blended with 6 past setups; the odds assume the buy-stop has filled: it fills on about 20% of simulated paths",
+    "history": {
+     "n": 6,
+     "target_first": 2,
+     "stop_first": 2,
+     "neither": 2,
+     "hit_rate": 0.33
+    }
+   },
+   "duration": {
+    "median": 4,
+    "p25": 2,
+    "p75": 4,
+    "unit": "sessions",
+    "label": "about 4 sessions (2 to 4)",
+    "eta": "2026-11-30",
+    "eta_label": "by Mon 30 Nov",
+    "likely_within_period": true
+   },
+   "position": {
+    "qty": 16,
+    "value": 18107.2,
+    "capital_used_pct": 18.1,
+    "limited_by": "risk",
+    "product": "CNC",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "budget_used_pct": 95.7,
+    "max_loss": 902.4,
+    "max_loss_net": 957.06,
+    "profit_at_target": 704.0,
+    "profit_at_target_net": 647.28,
+    "return_on_capital_pct": 0.65,
+    "charges": {
+     "at_target": {
+      "brokerage": 0.0,
+      "stt": 37.0,
+      "exchange": 1.13,
+      "sebi": 0.04,
+      "stamp": 3.0,
+      "gst": 2.55,
+      "dp": 13.0,
+      "total": 56.72
+     },
+     "at_stop": {
+      "brokerage": 0.0,
+      "stt": 35.0,
+      "exchange": 1.08,
+      "sebi": 0.04,
+      "stamp": 3.0,
+      "gst": 2.54,
+      "dp": 13.0,
+      "total": 54.66
+     }
+    },
+    "skip_reason": null,
+    "limit_note": "Your risk budget decided the size: 16 shares lose about ₹957 at the stop including charges, 95.7% of your ₹1,000 budget. They cost ₹18,107.20, so ₹81,893 of your ₹1,00,000 capital stays free (capital alone would allow 88 shares).",
+    "cash_needed": 18128.88,
+    "buy_limit": 1131.7,
+    "stop_limit": 1075.3,
+    "sized_on": "the buy limit ₹1,131.70 and the stop's limit ₹1,075.30 (the worst prices the orders allow)"
+   },
+   "orders": {
+    "entry_type": "stop",
+    "trigger": 1130.5,
+    "buy_limit": 1131.7,
+    "stop_trigger": 1078.0,
+    "stop_limit": 1075.3,
+    "target": 1175.7,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "gtt_oco"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 1175.7,
+     "action": "Sell all at ₹1,175.70 (the GTT OCO target leg)"
+    },
+    "stop": {
+     "price": 1078.0,
+     "action": "Stop-loss sell at ₹1,078.00, limit ₹1,075.30 (the GTT OCO stop leg), placed right after the buy fills"
+    },
+    "time_exit": {
+     "at": "2026-12-01 15:05",
+     "action": "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+    },
+    "trail": "When price reaches ₹1,153.10 (halfway to the target), modify the GTT's stop leg up to the entry ₹1,130.50; after that trail it under the previous session's low",
+    "breakeven_at": 1153.1,
+    "steps": [
+     "Buy 16 shares of BAJFINANCE.NS (CNC, delivery) only if price trades above ₹1,130.50 by Thu 26 Nov: an SL buy with trigger ₹1,130.50 and limit ₹1,131.70, so a gap above ₹1,131.70 does not fill; otherwise skip the trade",
+     "Right after the fill, place ONE GTT OCO sell order for the 16 shares: stop leg trigger ₹1,078.00 (limit ₹1,075.30) and target leg ₹1,175.70. It holds both exits across sessions and cancels the other leg when one fills; never add a second sell order for the same shares",
+     "Worst case at the stop: about ₹957 including charges if you buy at the limit ₹1,131.70 and the stop fills at its limit ₹1,075.30 (95.7% of your ₹1,000 risk budget); a gap through the stop can lose more",
+     "Best case at the target: about ₹647 profit after charges (0.65% on your ₹1,00,000 capital)",
+     "When price reaches ₹1,153.10 (halfway to the target), modify the GTT's stop leg up to the entry ₹1,130.50; after that trail it under the previous session's low",
+     "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+    ]
+   },
+   "signals": [
+    {
+     "name": "Trend",
+     "value": "Close > EMA20 > EMA50 > EMA200",
+     "ok": true
+    },
+    {
+     "name": "Momentum",
+     "value": "RSI(14) 61",
+     "ok": true
+    },
+    {
+     "name": "Trend strength",
+     "value": "ADX(14) 38",
+     "ok": true
+    },
+    {
+     "name": "Relative strength",
+     "value": "-4.6% vs NIFTY 50 over 3 months",
+     "ok": false
+    },
+    {
+     "name": "Volume",
+     "value": "1.0× the 20-day average",
+     "ok": true
+    },
+    {
+     "name": "Range",
+     "value": "ATR 2.8% a day; about 6.3% over 5 sessions",
+     "ok": true
+    },
+    {
+     "name": "Room to resistance",
+     "value": "Chart target ₹1,301.40 is above your target",
+     "ok": true
+    }
+   ],
+   "reasons": [
+    "Ran 18.2% in two weeks, then paused in a tight flag above the 20-day EMA.",
+    "The entry needs a trade above ₹1,130.40, today's high, so it waits for buyers to show up.",
+    "This setup appeared 6 times on this stock in the last ~2 years; 2 reached the same % target first.",
+    "The chart's own target, ₹1,301.40 (flagpole measured move), leaves room above your target."
+   ],
+   "warnings": [
+    "Reward:risk is 0.86, below 1.0: the stop is further away than the target.",
+    "Entry ₹1,130.50 is above the last close ₹1,095.50: it only fills if price trades through it by Thu 26 Nov.",
+    "Your 4% is above what this stock usually does in 5 sessions (about 2.7%)."
+   ],
+   "realistic_target_pct": 2.7,
+   "scores": {
+    "rank_score": 0.264,
+    "setup": 90,
+    "p_hit": 0.33,
+    "ev_r": 0.03,
+    "liquidity_cr": 980.0
+   },
+   "chart": {
+    "interval": "1d",
+    "levels": {
+     "entry": 1130.5,
+     "stop": 1078.0,
+     "target": 1175.7,
+     "ta_target": 1301.4
+    }
+   },
+   "eligible": false,
+   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.86 is below the 1.0 minimum; the chance of the target first counting the fill is under 10% (6.6%: 33% if filled x 20% fill)."
+  },
+  {
+   "rank": 3,
+   "symbol": "LT.NS",
+   "name": "Larsen & Toubro Ltd.",
+   "industry": "Construction",
+   "last_price": 4099.9,
+   "last_time": "2026-11-23T15:30:00+05:30",
+   "setup": {
+    "id": "bull_flag",
+    "label": "Bull flag after a strong run",
+    "score": 90
+   },
+   "entry": {
+    "type": "stop",
+    "price": 4230.5,
+    "zone": null,
+    "valid_until": "2026-11-26",
+    "instruction": "Buy above ₹4,230.50 (SL buy, CNC: trigger ₹4,230.50, limit ₹4,234.80), valid until Thu 26 Nov",
+    "trigger": 4230.5,
+    "qty": 6,
+    "limit": 4234.8
+   },
+   "stop": {
+    "price": 4105.0,
+    "pct": -2.97,
+    "basis": "below the flag low"
+   },
+   "target": {
+    "price": 4399.7,
+    "pct": 4.0,
+    "basis": "your 4% target",
+    "ta_target": 4498.8,
+    "ta_basis": "flagpole measured move"
+   },
+   "reward_risk": 1.35,
+   "probability": {
+    "target_first": 0.2,
+    "stop_first": 0.31,
+    "neither": 0.49,
+    "p_fill": 0.14,
+    "conditional_on_fill": true,
+    "target_first_overall": 0.028,
+    "method": "3,000 simulated paths from 2 years of daily bars, blended with 5 past setups; the odds assume the buy-stop has filled: it fills on about 14% of simulated paths",
+    "history": {
+     "n": 5,
+     "target_first": 1,
+     "stop_first": 3,
+     "neither": 1,
+     "hit_rate": 0.2
+    }
+   },
+   "duration": {
+    "median": 4,
+    "p25": 2,
+    "p75": 4,
+    "unit": "sessions",
+    "label": "about 4 sessions (2 to 4)",
+    "eta": "2026-11-30",
+    "eta_label": "by Mon 30 Nov",
+    "likely_within_period": true
+   },
+   "position": {
+    "qty": 6,
+    "value": 25408.8,
+    "capital_used_pct": 25.4,
+    "limited_by": "risk",
+    "product": "CNC",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "budget_used_pct": 91.2,
+    "max_loss": 840.6,
+    "max_loss_net": 911.8,
+    "profit_at_target": 989.4,
+    "profit_at_target_net": 916.12,
+    "return_on_capital_pct": 0.92,
+    "charges": {
+     "at_target": {
+      "brokerage": 0.0,
+      "stt": 52.0,
+      "exchange": 1.59,
+      "sebi": 0.05,
+      "stamp": 4.0,
+      "gst": 2.64,
+      "dp": 13.0,
+      "total": 73.28
+     },
+     "at_stop": {
+      "brokerage": 0.0,
+      "stt": 50.0,
+      "exchange": 1.53,
+      "sebi": 0.05,
+      "stamp": 4.0,
+      "gst": 2.62,
+      "dp": 13.0,
+      "total": 71.2
+     }
+    },
+    "skip_reason": null,
+    "limit_note": "Your risk budget decided the size: 6 shares lose about ₹912 at the stop including charges, 91.2% of your ₹1,000 budget. They cost ₹25,408.80, so ₹74,591 of your ₹1,00,000 capital stays free (capital alone would allow 23 shares).",
+    "cash_needed": 25438.76,
+    "buy_limit": 4234.8,
+    "stop_limit": 4094.7,
+    "sized_on": "the buy limit ₹4,234.80 and the stop's limit ₹4,094.70 (the worst prices the orders allow)"
+   },
+   "orders": {
+    "entry_type": "stop",
+    "trigger": 4230.5,
+    "buy_limit": 4234.8,
+    "stop_trigger": 4105.0,
+    "stop_limit": 4094.7,
+    "target": 4399.7,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "gtt_oco"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 4399.7,
+     "action": "Sell all at ₹4,399.70 (the GTT OCO target leg)"
+    },
+    "stop": {
+     "price": 4105.0,
+     "action": "Stop-loss sell at ₹4,105.00, limit ₹4,094.70 (the GTT OCO stop leg), placed right after the buy fills"
+    },
+    "time_exit": {
+     "at": "2026-12-01 15:05",
+     "action": "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+    },
+    "trail": "When price reaches ₹4,356.00 (+1R), modify the GTT's stop leg up to the entry ₹4,230.50; after that trail it under the previous session's low",
+    "breakeven_at": 4356.0,
+    "steps": [
+     "Buy 6 shares of LT.NS (CNC, delivery) only if price trades above ₹4,230.50 by Thu 26 Nov: an SL buy with trigger ₹4,230.50 and limit ₹4,234.80, so a gap above ₹4,234.80 does not fill; otherwise skip the trade",
+     "Right after the fill, place ONE GTT OCO sell order for the 6 shares: stop leg trigger ₹4,105.00 (limit ₹4,094.70) and target leg ₹4,399.70. It holds both exits across sessions and cancels the other leg when one fills; never add a second sell order for the same shares",
+     "Worst case at the stop: about ₹912 including charges if you buy at the limit ₹4,234.80 and the stop fills at its limit ₹4,094.70 (91.2% of your ₹1,000 risk budget); a gap through the stop can lose more",
+     "Best case at the target: about ₹916 profit after charges (0.92% on your ₹1,00,000 capital)",
+     "When price reaches ₹4,356.00 (+1R), modify the GTT's stop leg up to the entry ₹4,230.50; after that trail it under the previous session's low",
+     "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+    ]
+   },
+   "signals": [
+    {
+     "name": "Trend",
+     "value": "Close > EMA20 > EMA50 > EMA200",
+     "ok": true
+    },
+    {
+     "name": "Momentum",
+     "value": "RSI(14) 59",
+     "ok": true
+    },
+    {
+     "name": "Trend strength",
+     "value": "ADX(14) 46",
+     "ok": true
+    },
+    {
+     "name": "Relative strength",
+     "value": "-4.1% vs NIFTY 50 over 3 months",
+     "ok": false
+    },
+    {
+     "name": "Volume",
+     "value": "0.5× the 20-day average",
+     "ok": false
+    },
+    {
+     "name": "Range",
+     "value": "ATR 2.0% a day; about 4.5% over 5 sessions",
+     "ok": true
+    },
+    {
+     "name": "Room to resistance",
+     "value": "Chart target ₹4,498.80 is above your target",
+     "ok": true
+    }
+   ],
+   "reasons": [
+    "Ran 6.9% in two weeks, then paused in a tight flag above the 20-day EMA.",
+    "The entry needs a trade above ₹4,230.40, today's high, so it waits for buyers to show up.",
+    "This setup appeared 5 times on this stock in the last ~2 years; 1 reached the same % target first.",
+    "The chart's own target, ₹4,498.80 (flagpole measured move), leaves room above your target."
+   ],
+   "warnings": [
+    "Entry ₹4,230.50 is above the last close ₹4,099.90: it only fills if price trades through it by Thu 26 Nov.",
+    "Your 4% is above what this stock usually does in 5 sessions (about 1.8%)."
+   ],
+   "realistic_target_pct": 1.8,
+   "scores": {
+    "rank_score": 0.157,
+    "setup": 90,
+    "p_hit": 0.2,
+    "ev_r": 0.03,
+    "liquidity_cr": 850.1
+   },
+   "chart": {
+    "interval": "1d",
+    "levels": {
+     "entry": 4230.5,
+     "stop": 4105.0,
+     "target": 4399.7,
+     "ta_target": 4498.8
+    }
+   },
+   "eligible": false,
+   "ineligible_reason": "Not eligible for the best pick: the chance of the target first counting the fill is under 10% (2.8%: 20% if filled x 14% fill)."
+  },
+  {
+   "rank": 4,
+   "symbol": "HDFCBANK.NS",
+   "name": "HDFC Bank Ltd.",
+   "industry": "Financial Services",
+   "last_price": 817.8,
+   "last_time": "2026-11-23T15:30:00+05:30",
+   "setup": {
+    "id": "bull_flag",
+    "label": "Bull flag after a strong run",
+    "score": 84
+   },
+   "entry": {
+    "type": "stop",
+    "price": 859.55,
+    "zone": null,
+    "valid_until": "2026-11-26",
+    "instruction": "Buy above ₹859.55 (SL buy, CNC: trigger ₹859.55, limit ₹860.45), valid until Thu 26 Nov",
+    "trigger": 859.55,
+    "qty": 16,
+    "limit": 860.45
+   },
+   "stop": {
+    "price": 804.15,
+    "pct": -6.45,
+    "basis": "below the flag low"
+   },
+   "target": {
+    "price": 893.9,
+    "pct": 4.0,
+    "basis": "your 4% target",
+    "ta_target": 983.25,
+    "ta_basis": "flagpole measured move"
+   },
+   "reward_risk": 0.62,
+   "probability": {
+    "target_first": 0.21,
+    "stop_first": 0.04,
+    "neither": 0.75,
+    "p_fill": 0.02,
+    "conditional_on_fill": true,
+    "target_first_overall": 0.0042,
+    "method": "3,000 simulated paths from 2 years of daily bars, blended with 2 past setups; the odds assume the buy-stop has filled: it fills on about 2% of simulated paths",
+    "history": {
+     "n": 2,
+     "target_first": 2,
+     "stop_first": 0,
+     "neither": 0,
+     "hit_rate": 1.0
+    }
+   },
+   "duration": {
+    "median": 4,
+    "p25": 2,
+    "p75": 4,
+    "unit": "sessions",
+    "label": "about 4 sessions (2 to 4)",
+    "eta": "2026-11-30",
+    "eta_label": "by Mon 30 Nov",
+    "likely_within_period": true
+   },
+   "position": {
+    "qty": 16,
+    "value": 13767.2,
+    "capital_used_pct": 13.8,
+    "limited_by": "risk",
+    "product": "CNC",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "budget_used_pct": 97.9,
+    "max_loss": 933.6,
+    "max_loss_net": 978.94,
+    "profit_at_target": 535.2,
+    "profit_at_target_net": 488.81,
+    "return_on_capital_pct": 0.49,
+    "charges": {
+     "at_target": {
+      "brokerage": 0.0,
+      "stt": 28.0,
+      "exchange": 0.86,
+      "sebi": 0.03,
+      "stamp": 2.0,
+      "gst": 2.5,
+      "dp": 13.0,
+      "total": 46.39
+     },
+     "at_stop": {
+      "brokerage": 0.0,
+      "stt": 27.0,
+      "exchange": 0.82,
+      "sebi": 0.03,
+      "stamp": 2.0,
+      "gst": 2.49,
+      "dp": 13.0,
+      "total": 45.34
+     }
+    },
+    "skip_reason": null,
+    "limit_note": "Your risk budget decided the size: 16 shares lose about ₹979 at the stop including charges, 97.9% of your ₹1,000 budget. They cost ₹13,767.20, so ₹86,233 of your ₹1,00,000 capital stays free (capital alone would allow 116 shares).",
+    "cash_needed": 13783.71,
+    "buy_limit": 860.45,
+    "stop_limit": 802.1,
+    "sized_on": "the buy limit ₹860.45 and the stop's limit ₹802.10 (the worst prices the orders allow)"
+   },
+   "orders": {
+    "entry_type": "stop",
+    "trigger": 859.55,
+    "buy_limit": 860.45,
+    "stop_trigger": 804.15,
+    "stop_limit": 802.1,
+    "target": 893.9,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "gtt_oco"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 893.9,
+     "action": "Sell all at ₹893.90 (the GTT OCO target leg)"
+    },
+    "stop": {
+     "price": 804.15,
+     "action": "Stop-loss sell at ₹804.15, limit ₹802.10 (the GTT OCO stop leg), placed right after the buy fills"
+    },
+    "time_exit": {
+     "at": "2026-12-01 15:05",
+     "action": "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+    },
+    "trail": "When price reaches ₹876.75 (halfway to the target), modify the GTT's stop leg up to the entry ₹859.55; after that trail it under the previous session's low",
+    "breakeven_at": 876.75,
+    "steps": [
+     "Buy 16 shares of HDFCBANK.NS (CNC, delivery) only if price trades above ₹859.55 by Thu 26 Nov: an SL buy with trigger ₹859.55 and limit ₹860.45, so a gap above ₹860.45 does not fill; otherwise skip the trade",
+     "Right after the fill, place ONE GTT OCO sell order for the 16 shares: stop leg trigger ₹804.15 (limit ₹802.10) and target leg ₹893.90. It holds both exits across sessions and cancels the other leg when one fills; never add a second sell order for the same shares",
+     "Worst case at the stop: about ₹979 including charges if you buy at the limit ₹860.45 and the stop fills at its limit ₹802.10 (97.9% of your ₹1,000 risk budget); a gap through the stop can lose more",
+     "Best case at the target: about ₹489 profit after charges (0.49% on your ₹1,00,000 capital)",
+     "When price reaches ₹876.75 (halfway to the target), modify the GTT's stop leg up to the entry ₹859.55; after that trail it under the previous session's low",
+     "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+    ]
+   },
+   "signals": [
+    {
+     "name": "Trend",
+     "value": "Close > EMA50, EMA50 < EMA200",
+     "ok": false
+    },
+    {
+     "name": "Momentum",
+     "value": "RSI(14) 65",
+     "ok": true
+    },
+    {
+     "name": "Trend strength",
+     "value": "ADX(14) 41",
+     "ok": true
+    },
+    {
+     "name": "Relative strength",
+     "value": "+8.2% vs NIFTY 50 over 3 months",
+     "ok": true
+    },
+    {
+     "name": "Volume",
+     "value": "1.4× the 20-day average",
+     "ok": true
+    },
+    {
+     "name": "Range",
+     "value": "ATR 2.4% a day; about 5.4% over 5 sessions",
+     "ok": true
+    },
+    {
+     "name": "Room to resistance",
+     "value": "Chart target ₹983.25 is above your target",
+     "ok": true
+    }
+   ],
+   "reasons": [
+    "Ran 17.9% in two weeks, then paused in a tight flag above the 20-day EMA.",
+    "The entry needs a trade above ₹859.50, today's high, so it waits for buyers to show up.",
+    "This setup appeared 2 times on this stock in the last ~2 years; 2 reached the same % target first.",
+    "The chart's own target, ₹983.25 (flagpole measured move), leaves room above your target."
+   ],
+   "warnings": [
+    "Reward:risk is 0.62, below 1.0: the stop is further away than the target.",
+    "Entry ₹859.55 is above the last close ₹817.80: it only fills if price trades through it by Thu 26 Nov.",
+    "Your 4% is above what this stock usually does in 5 sessions (about 1.4%)."
+   ],
+   "realistic_target_pct": 1.4,
+   "scores": {
+    "rank_score": 0.1585,
+    "setup": 84,
+    "p_hit": 0.21,
+    "ev_r": 0.02,
+    "liquidity_cr": 2844.9
+   },
+   "chart": {
+    "interval": "1d",
+    "levels": {
+     "entry": 859.55,
+     "stop": 804.15,
+     "target": 893.9,
+     "ta_target": 983.25
+    }
+   },
+   "eligible": false,
+   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.62 is below the 1.0 minimum; the chance of the target first counting the fill is under 10% (0.4%: 21% if filled x 2% fill)."
+  },
+  {
+   "rank": 5,
+   "symbol": "BHARTIARTL.NS",
+   "name": "Bharti Airtel Ltd.",
+   "industry": "Telecommunication",
+   "last_price": 2128.5,
+   "last_time": "2026-11-23T15:30:00+05:30",
+   "setup": {
+    "id": "bull_flag",
+    "label": "Bull flag after a strong run",
+    "score": 90
+   },
+   "entry": {
+    "type": "stop",
+    "price": 2172.9,
+    "zone": null,
+    "valid_until": "2026-11-26",
+    "instruction": "Buy above ₹2,172.90 (SL buy, CNC: trigger ₹2,172.90, limit ₹2,175.10), valid until Thu 26 Nov",
+    "trigger": 2172.9,
+    "qty": 15,
+    "limit": 2175.1
+   },
+   "stop": {
+    "price": 2122.4,
+    "pct": -2.32,
+    "basis": "below the flag low"
+   },
+   "target": {
+    "price": 2259.8,
+    "pct": 4.0,
+    "basis": "your 4% target",
+    "ta_target": 2352.7,
+    "ta_basis": "flagpole measured move"
+   },
+   "reward_risk": 1.72,
+   "probability": {
+    "target_first": 0.2,
+    "stop_first": 0.42,
+    "neither": 0.38,
+    "p_fill": 0.27,
+    "conditional_on_fill": true,
+    "target_first_overall": 0.054,
+    "method": "3,000 simulated paths from 2 years of daily bars, blended with 3 past setups; the odds assume the buy-stop has filled: it fills on about 27% of simulated paths",
+    "history": {
+     "n": 3,
+     "target_first": 0,
+     "stop_first": 1,
+     "neither": 2,
+     "hit_rate": 0.0
+    }
+   },
+   "duration": {
+    "median": 3,
+    "p25": 2,
+    "p75": 4,
+    "unit": "sessions",
+    "label": "about 3 sessions (2 to 4)",
+    "eta": "2026-11-27",
+    "eta_label": "by Fri 27 Nov",
+    "likely_within_period": true
+   },
+   "position": {
+    "qty": 15,
+    "value": 32626.5,
+    "capital_used_pct": 32.6,
+    "limited_by": "risk",
+    "product": "CNC",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "budget_used_pct": 95.8,
+    "max_loss": 871.5,
+    "max_loss_net": 958.25,
+    "profit_at_target": 1270.5,
+    "profit_at_target_net": 1180.67,
+    "return_on_capital_pct": 1.18,
+    "charges": {
+     "at_target": {
+      "brokerage": 0.0,
+      "stt": 67.0,
+      "exchange": 2.04,
+      "sebi": 0.07,
+      "stamp": 5.0,
+      "gst": 2.72,
+      "dp": 13.0,
+      "total": 89.83
+     },
+     "at_stop": {
+      "brokerage": 0.0,
+      "stt": 64.0,
+      "exchange": 1.98,
+      "sebi": 0.06,
+      "stamp": 5.0,
+      "gst": 2.71,
+      "dp": 13.0,
+      "total": 86.75
+     }
+    },
+    "skip_reason": null,
+    "limit_note": "Your risk budget decided the size: 15 shares lose about ₹958 at the stop including charges, 95.8% of your ₹1,000 budget. They cost ₹32,626.50, so ₹67,374 of your ₹1,00,000 capital stays free (capital alone would allow 45 shares).",
+    "cash_needed": 32665.72,
+    "buy_limit": 2175.1,
+    "stop_limit": 2117.0,
+    "sized_on": "the buy limit ₹2,175.10 and the stop's limit ₹2,117.00 (the worst prices the orders allow)"
+   },
+   "orders": {
+    "entry_type": "stop",
+    "trigger": 2172.9,
+    "buy_limit": 2175.1,
+    "stop_trigger": 2122.4,
+    "stop_limit": 2117.0,
+    "target": 2259.8,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "gtt_oco"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 2259.8,
+     "action": "Sell all at ₹2,259.80 (the GTT OCO target leg)"
+    },
+    "stop": {
+     "price": 2122.4,
+     "action": "Stop-loss sell at ₹2,122.40, limit ₹2,117.00 (the GTT OCO stop leg), placed right after the buy fills"
+    },
+    "time_exit": {
+     "at": "2026-12-01 15:05",
+     "action": "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+    },
+    "trail": "When price reaches ₹2,223.40 (+1R), modify the GTT's stop leg up to the entry ₹2,172.90; after that trail it under the previous session's low",
+    "breakeven_at": 2223.4,
+    "steps": [
+     "Buy 15 shares of BHARTIARTL.NS (CNC, delivery) only if price trades above ₹2,172.90 by Thu 26 Nov: an SL buy with trigger ₹2,172.90 and limit ₹2,175.10, so a gap above ₹2,175.10 does not fill; otherwise skip the trade",
+     "Right after the fill, place ONE GTT OCO sell order for the 15 shares: stop leg trigger ₹2,122.40 (limit ₹2,117.00) and target leg ₹2,259.80. It holds both exits across sessions and cancels the other leg when one fills; never add a second sell order for the same shares",
+     "Worst case at the stop: about ₹958 including charges if you buy at the limit ₹2,175.10 and the stop fills at its limit ₹2,117.00 (95.8% of your ₹1,000 risk budget); a gap through the stop can lose more",
+     "Best case at the target: about ₹1,181 profit after charges (1.18% on your ₹1,00,000 capital)",
+     "When price reaches ₹2,223.40 (+1R), modify the GTT's stop leg up to the entry ₹2,172.90; after that trail it under the previous session's low",
+     "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+    ]
+   },
+   "signals": [
+    {
+     "name": "Trend",
+     "value": "Close > EMA20 > EMA50 > EMA200",
+     "ok": true
+    },
+    {
+     "name": "Momentum",
+     "value": "RSI(14) 65",
+     "ok": true
+    },
+    {
+     "name": "Trend strength",
+     "value": "ADX(14) 50",
+     "ok": true
+    },
+    {
+     "name": "Relative strength",
+     "value": "+5.0% vs NIFTY 50 over 3 months",
+     "ok": true
+    },
+    {
+     "name": "Volume",
+     "value": "0.6× the 20-day average",
+     "ok": false
+    },
+    {
+     "name": "Range",
+     "value": "ATR 2.0% a day; about 4.6% over 5 sessions",
+     "ok": true
+    },
+    {
+     "name": "Room to resistance",
+     "value": "Chart target ₹2,352.70 is above your target",
+     "ok": true
+    }
+   ],
+   "reasons": [
+    "Ran 9.1% in two weeks, then paused in a tight flag above the 20-day EMA.",
+    "The entry needs a trade above ₹2,172.80, today's high, so it waits for buyers to show up.",
+    "This setup appeared 3 times on this stock in the last ~2 years; 0 reached the same % target first.",
+    "The chart's own target, ₹2,352.70 (flagpole measured move), leaves room above your target."
+   ],
+   "warnings": [
+    "Entry ₹2,172.90 is above the last close ₹2,128.50: it only fills if price trades through it by Thu 26 Nov.",
+    "Your 4% is above what this stock usually does in 5 sessions (about 1.6%)."
+   ],
+   "realistic_target_pct": 1.6,
+   "scores": {
+    "rank_score": 0.1635,
+    "setup": 90,
+    "p_hit": 0.2,
+    "ev_r": 0.02,
+    "liquidity_cr": 1493.1
+   },
+   "chart": {
+    "interval": "1d",
+    "levels": {
+     "entry": 2172.9,
+     "stop": 2122.4,
+     "target": 2259.8,
+     "ta_target": 2352.7
+    }
+   },
+   "eligible": false,
+   "ineligible_reason": "Not eligible for the best pick: the chance of the target first counting the fill is under 10% (5.4%: 20% if filled x 27% fill)."
+  }
+ ],
+ "no_pick_reason": null,
+ "warnings": [
+  "NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev). Entries start Wed 25 Nov.",
+  "NIFTY 50 is mixed against its EMAs: expect more false breakouts than usual."
+ ],
+ "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises."
+}

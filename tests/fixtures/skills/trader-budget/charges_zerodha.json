@@ -1,0 +1,184 @@
+{
+  "_doc": {
+    "what": "Indian equity cash-market charges for one NSE trade (one scrip, one buy leg and one sell leg), for costs.charges(buy_value, sell_value, product). Rates verified 2026-11-24; sources and confidence in docs/research/india-rules.md section 1 and in 'sources' below.",
+    "units": "Every *rate* is a fraction of traded value (0.001 = 0.1% = Rs 1,00,000 per crore). Money amounts are rupees. 1 crore = 1,00,00,000.",
+    "legs": "buy_value = qty x buy price; sell_value = qty x sell price. Either may be 0 (an open position, or charges for one side only). A leg with value 0 pays nothing on that leg.",
+    "layout": "products.<MIS|CNC> holds the statutory and exchange levies, which are the same at every broker (STT, NSE transaction charge incl. IPFT, SEBI fee, stamp duty, which components attract GST). brokers.<name>.<MIS|CNC> holds the broker-dependent items (brokerage, DP charge, auto square-off fee). 'broker' names the default broker (Zerodha, the reference). gst_rate and sebi_fee_rate are global.",
+    "keys": {
+      "as_of": "date the rates were verified (YYYY-MM-DD)",
+      "exchange": "NSE (all exchange rates below are NSE; BSE differs, see notes)",
+      "broker": "default broker key into 'brokers'",
+      "gst_rate": "GST on services, 0.18",
+      "sebi_fee_rate": "SEBI turnover fee, applied to buy_value + sell_value (Rs 10 per crore = 0.000001)",
+      "products.X.stt.buy / .sell": "Securities Transaction Tax rate on that leg's value",
+      "products.X.exchange_txn.buy / .sell": "NSE transaction charge rate on that leg's value; since 2026-03-01 it already includes the NSE IPFT contribution (Rs 306.99 + Rs 0.01 = Rs 307 per crore), so there is no separate IPFT line",
+      "products.X.stamp.buy / .sell": "stamp duty rate on that leg's value (buyer pays; sell is 0)",
+      "products.X.gst_on": "the output components GST is charged on (never on STT or stamp duty)",
+      "brokers.B.X.brokerage.rate": "brokerage as a fraction of the leg value, before min/max; null when flat_per_order is used",
+      "brokers.B.X.brokerage.max_per_order": "cap per executed order in rupees (null = no cap)",
+      "brokers.B.X.brokerage.min_per_order": "floor per executed order in rupees (0 = none); applied before the cap, see formula",
+      "brokers.B.X.brokerage.flat_per_order": "if not null, brokerage per executed order is this flat amount instead of the rate",
+      "brokers.B.X.dp_per_scrip_sell": "depository (DP) charge in rupees BEFORE GST, once per scrip per day when delivery shares leave the demat (CNC sell); 0 for MIS",
+      "brokers.B.X.dp_incl_gst": "the same DP charge including 18% GST, for display only",
+      "brokers.B.X.auto_square_off_fee": "rupees BEFORE GST per order the broker squares off for you (MIS only). Not part of charges(); the engine always exits before the broker's square-off time",
+      "rounding": "how each output is rounded, see formula"
+    },
+    "formula": [
+      "orders_buy = 1 if buy_value > 0 else 0; orders_sell = 1 if sell_value > 0 else 0 (one executed order per leg)",
+      "brokerage_leg(v) = 0 if v == 0; else flat_per_order if flat_per_order is not null; else min(max(v * rate, min_per_order), max_per_order if max_per_order is not null else infinity); each leg rounded to paise",
+      "brokerage = brokerage_leg(buy_value) + brokerage_leg(sell_value)",
+      "stt      = round_rupee(buy_value * stt.buy + sell_value * stt.sell)",
+      "exchange = round_paise(buy_value * exchange_txn.buy + sell_value * exchange_txn.sell)",
+      "sebi     = round_paise((buy_value + sell_value) * sebi_fee_rate)",
+      "stamp    = round_rupee(buy_value * stamp.buy + sell_value * stamp.sell)",
+      "dp       = dp_per_scrip_sell if sell_value > 0 else 0   (pre-GST; CNC only)",
+      "gst      = round_paise(gst_rate * (sum of the components named in gst_on))",
+      "total    = brokerage + stt + exchange + sebi + stamp + gst + dp",
+      "round_rupee / round_paise use ROUND_HALF_UP on Decimal (JavaScript Math.round semantics, as Zerodha's calculator). Use Decimal(str(rate)) to avoid float drift.",
+      "Per-leg view (buy-side vs sell-side): compute every component per leg unrounded, then round the trade totals as above. Rounding STT and stamp per leg instead can differ by at most Rs 1 each."
+    ],
+    "check": "worked_examples below were produced from this file with exactly this formula; costs.py tests can assert them."
+  },
+  "as_of": "2026-11-24",
+  "exchange": "NSE",
+  "currency": "INR",
+  "broker": "zerodha",
+  "gst_rate": 0.18,
+  "sebi_fee_rate": 0.000001,
+  "rounding": {
+    "mode": "half_up",
+    "stt": "rupee",
+    "stamp": "rupee",
+    "brokerage": "paise_per_leg",
+    "exchange": "paise",
+    "sebi": "paise",
+    "gst": "paise",
+    "dp": "paise",
+    "scope": "per trade (both legs summed before rounding), as Zerodha's brokerage calculator does"
+  },
+  "products": {
+    "MIS": {
+      "label": "Equity intraday (product MIS), NSE",
+      "stt": {"buy": 0.0, "sell": 0.00025},
+      "exchange_txn": {"buy": 0.0000307, "sell": 0.0000307},
+      "stamp": {"buy": 0.00003, "sell": 0.0},
+      "gst_on": ["brokerage", "exchange", "sebi"],
+      "notes": "STT 0.025% on the sell side only (non-delivery). Stamp 0.003% (Rs 300/crore) on the buy side only. NSE transaction charge Rs 307/crore each side incl. IPFT."
+    },
+    "CNC": {
+      "label": "Equity delivery (product CNC), NSE",
+      "stt": {"buy": 0.001, "sell": 0.001},
+      "exchange_txn": {"buy": 0.0000307, "sell": 0.0000307},
+      "stamp": {"buy": 0.00015, "sell": 0.0},
+      "gst_on": ["brokerage", "exchange", "sebi", "dp"],
+      "notes": "STT 0.1% on buy and on sell (delivery). Stamp 0.015% (Rs 1,500/crore) on the buy side only. DP charge once per scrip per day on the sell. BTST (sell on T+1 before the shares reach the demat) is still a delivery trade: CNC rates and the DP charge apply."
+    }
+  },
+  "brokers": {
+    "zerodha": {
+      "label": "Zerodha (reference broker)",
+      "MIS": {
+        "brokerage": {"rate": 0.0003, "min_per_order": 0.0, "max_per_order": 20.0, "flat_per_order": null},
+        "dp_per_scrip_sell": 0.0,
+        "dp_incl_gst": 0.0,
+        "auto_square_off_fee": 50.0
+      },
+      "CNC": {
+        "brokerage": {"rate": 0.0, "min_per_order": 0.0, "max_per_order": 0.0, "flat_per_order": null},
+        "dp_per_scrip_sell": 13.0,
+        "dp_incl_gst": 15.34,
+        "auto_square_off_fee": 0.0
+      },
+      "notes": "Intraday: lower of 0.03% or Rs 20 per executed order. Delivery: zero brokerage. DP Rs 15.34 = Rs 3.50 CDSL + Rs 9.50 Zerodha + Rs 2.34 GST (women first holders get Rs 0.25 off the CDSL fee). Auto square-off / dealer order Rs 50 + GST per order. Accounts in debit balance pay Rs 20 extra per executed order (ignored here).",
+      "source": "https://zerodha.com/charges/ (read 2026-11-24)"
+    },
+    "upstox": {
+      "label": "Upstox (standard plan)",
+      "MIS": {
+        "brokerage": {"rate": 0.001, "min_per_order": 0.0, "max_per_order": 20.0, "flat_per_order": null},
+        "dp_per_scrip_sell": 0.0,
+        "dp_incl_gst": 0.0,
+        "auto_square_off_fee": 75.0
+      },
+      "CNC": {
+        "brokerage": {"rate": null, "min_per_order": 0.0, "max_per_order": null, "flat_per_order": 20.0},
+        "dp_per_scrip_sell": 20.0,
+        "dp_incl_gst": 23.6,
+        "auto_square_off_fee": 0.0
+      },
+      "notes": "Intraday: lower of Rs 20 or 0.1% per executed order. Delivery: Rs 20 per executed order. DP Rs 20 + GST (Rs 3.50 CDSL + Rs 16.50 Upstox) per scrip per day on sell. Auto square-off Rs 75 + GST (Upstox Plus: Rs 50 + GST).",
+      "source": "https://upstox.com/brokerage-charges/ (read 2026-11-24)"
+    },
+    "groww": {
+      "label": "Groww",
+      "MIS": {
+        "brokerage": {"rate": 0.001, "min_per_order": 5.0, "max_per_order": 20.0, "flat_per_order": null},
+        "dp_per_scrip_sell": 0.0,
+        "dp_incl_gst": 0.0,
+        "auto_square_off_fee": 50.0
+      },
+      "CNC": {
+        "brokerage": {"rate": 0.001, "min_per_order": 5.0, "max_per_order": 20.0, "flat_per_order": null},
+        "dp_per_scrip_sell": 20.0,
+        "dp_incl_gst": 23.6,
+        "auto_square_off_fee": 0.0
+      },
+      "notes": "Lower of Rs 20 or 0.1% per executed order, minimum Rs 5, for intraday and delivery. DP Rs 3.50 CDSL + Rs 16.50 Groww (Groww part Rs 0 if the debit value is under Rs 100) + GST on sell. Auto square-off Rs 50 + GST per position. Groww's page still lists IPFT 0.0001% separately; NSE folded IPFT into the 0.00307% from 2026-03-01.",
+      "source": "https://groww.in/pricing (read 2026-11-24)"
+    },
+    "angelone": {
+      "label": "Angel One",
+      "MIS": {
+        "brokerage": {"rate": 0.001, "min_per_order": 5.0, "max_per_order": 20.0, "flat_per_order": null},
+        "dp_per_scrip_sell": 0.0,
+        "dp_incl_gst": 0.0,
+        "auto_square_off_fee": 0.0
+      },
+      "CNC": {
+        "brokerage": {"rate": 0.001, "min_per_order": 5.0, "max_per_order": 20.0, "flat_per_order": null},
+        "dp_per_scrip_sell": 20.0,
+        "dp_incl_gst": 23.6,
+        "auto_square_off_fee": 0.0
+      },
+      "notes": "Lower of Rs 20 or 0.1% per executed order, minimum Rs 5 (Rs 0 up to Rs 500 of brokerage in the first 30 days for new accounts, ignored here). DP Rs 20 + GST (Rs 3.50 CDSL + Rs 16.50 Angel One). Auto square-off: normal brokerage only, no extra penalty. Call & trade Rs 20 per order.",
+      "source": "https://www.angelone.in/exchange-transaction-charges (read 2026-11-24)"
+    }
+  },
+  "worked_examples": [
+    {
+      "name": "Rs 1,00,000 intraday round trip at an unchanged price, Zerodha, NSE",
+      "inputs": {"buy_value": 100000.0, "sell_value": 100000.0, "product": "MIS", "broker": "zerodha"},
+      "expected": {"brokerage": 40.0, "stt": 25.0, "exchange": 6.14, "sebi": 0.2, "stamp": 3.0, "gst": 8.34, "dp": 0.0, "total": 82.68}
+    },
+    {
+      "name": "Rs 1,00,000 delivery round trip at an unchanged price, Zerodha, NSE",
+      "inputs": {"buy_value": 100000.0, "sell_value": 100000.0, "product": "CNC", "broker": "zerodha"},
+      "expected": {"brokerage": 0.0, "stt": 200.0, "exchange": 6.14, "sebi": 0.2, "stamp": 15.0, "gst": 3.48, "dp": 13.0, "total": 237.82}
+    },
+    {
+      "name": "Intraday: buy Rs 1,00,000, sell Rs 1,03,000 (a 3% move), Zerodha, NSE",
+      "inputs": {"buy_value": 100000.0, "sell_value": 103000.0, "product": "MIS", "broker": "zerodha"},
+      "expected": {"brokerage": 40.0, "stt": 26.0, "exchange": 6.23, "sebi": 0.2, "stamp": 3.0, "gst": 8.36, "dp": 0.0, "total": 83.79}
+    },
+    {
+      "name": "Delivery: buy Rs 1,00,000, sell Rs 1,03,000 (a 3% move), Zerodha, NSE",
+      "inputs": {"buy_value": 100000.0, "sell_value": 103000.0, "product": "CNC", "broker": "zerodha"},
+      "expected": {"brokerage": 0.0, "stt": 203.0, "exchange": 6.23, "sebi": 0.2, "stamp": 15.0, "gst": 3.5, "dp": 13.0, "total": 240.93}
+    },
+    {
+      "name": "Buy leg only (open delivery position), Rs 1,00,000, Zerodha",
+      "inputs": {"buy_value": 100000.0, "sell_value": 0.0, "product": "CNC", "broker": "zerodha"},
+      "expected": {"brokerage": 0.0, "stt": 100.0, "exchange": 3.07, "sebi": 0.1, "stamp": 15.0, "gst": 0.57, "dp": 0.0, "total": 118.74}
+    }
+  ],
+  "sources": {
+    "stt": "NSE 'SEBI Turnover Fees, STT and Other levies' page, table 'rates w.e.f. April 1, 2026' (updated 17-Apr-2026): https://www.nseindia.com/static/invest/first-time-investor-sebi-turnover-fees-stt-other-levies ; Union Budget 2026-27 speech para 140 and Finance Bill 2026 memorandum (only F&O STT changed): https://www.indiabudget.gov.in/doc/memo.pdf",
+    "exchange_txn": "NSE circular NSE/FA/73061 dated 27-Feb-2026, effective 1-Mar-2026: Cash Market Rs 306.99 transaction charge + Rs 0.01 IPFT = Rs 307 per crore each side: https://nsearchives.nseindia.com/content/circulars/FA73061.pdf",
+    "sebi_fee": "SEBI (Stock Brokers) Regulations, 2026 (notified 7-Jan-2026), fee schedule: cash 0.00010% (Rs 10 per crore): https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1767852346757.pdf",
+    "stamp": "Indian Stamp Act 1899 as amended by Finance Act 2019, in force 1-Jul-2020; NSE stamp duty table: https://www.nseindia.com/static/invest/first-time-investor-stamp-duty-charges-taxes",
+    "gst": "18% on stock-broking services (NSE levies page, updated 17-Apr-2026); SEBI turnover fee attracts 18% GST since 18-Jul-2022 (BSE notices on SEBI fee debit)",
+    "rounding": "Zerodha brokerage calculator source https://zerodha.com/static/js/brokerage.js (STT and stamp Math.round to rupee; others toFixed(2)); read 2026-11-24",
+    "brokers": "see brokers.<name>.source"
+  },
+  "notes": "NSE only. BSE transaction charge is 0.00375% (group A/B, Rs 375/crore) and differs for other BSE groups. Rates in force on 2026-11-24; no announced change to equity cash rates. Zerodha's page carries an old footnote that SEBI fees 'will be reduced to Rs 15 per crore'; the 2026 regulations keep Rs 10 per crore."
+}

@@ -1,0 +1,9 @@
+{
+  "_comment": "Only if Node.js is installed. Otherwise add Kite as a remote connector: Customize > Connectors > + Add > Add custom connector, URL https://mcp.kite.trade/mcp. Kite uses OAuth in your browser: there are no API keys or passwords in this file, and none ever go in the chat.",
+  "mcpServers": {
+    "kite": {
+      "command": "npx",
+      "args": ["-y", "mcp-remote", "https://mcp.kite.trade/mcp"]
+    }
+  }
+}

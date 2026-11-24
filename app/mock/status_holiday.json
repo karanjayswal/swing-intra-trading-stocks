@@ -1,0 +1,27 @@
+{
+ "now": "2026-11-24T10:16:03+05:30",
+ "date": "2026-11-24",
+ "state": "holiday",
+ "holiday_name": "Prakash Gurpurb Sri Guru Nanak Dev",
+ "open": "09:15",
+ "close": "15:30",
+ "flat_by": "15:05",
+ "entry_window": [
+  "09:30",
+  "14:30"
+ ],
+ "in_entry_window": false,
+ "minutes_to_flat_by": null,
+ "next_open": "2026-11-25T09:15:00+05:30",
+ "next_session_date": "2026-11-25",
+ "last_session_date": "2026-11-23",
+ "holidays_known_through": "2026-12-31",
+ "timezone": "IST (UTC+05:30)",
+ "warnings": [],
+ "providers": {
+  "yahoo": "rate_limited",
+  "moneycontrol": "ok",
+  "nse-bhavcopy": "ok",
+  "nse": "ok"
+ }
+}

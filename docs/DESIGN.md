@@ -1,0 +1,1065 @@
+# Design contract
+
+This is the shared contract for the NSE stock finder (`nsetrader/`, `app/`) and the `trader-*` skills
+adapted to India. Modules are built in parallel by different people; anything another module depends
+on is pinned here. If you must change a contract, change this file in the same edit and say why.
+
+## 1. What the product does
+
+The user gives three things:
+
+| input | meaning | example |
+| --- | --- | --- |
+| capital | rupees available for this trade | 1,00,000 |
+| percentage | the **price move** they want from the stock (target profit %) | 3 |
+| time period | `intraday`, or a swing horizon in trading sessions | `intraday`, `2d`, `1w`, `2w`, `1m`, `3m`, `Nd`, `Nw`, `Nm` |
+| risk | the most they can lose on this trade if the stop is hit: **rupees** (`risk_amount`) or % of capital (`risk_pct`) | ₹30,000 |
+
+Risk is a main input, entered in rupees by default ("I can take a risk of ₹30k") with a toggle to %.
+If neither is given, the default is 1% of capital. Rupees win if both are given. Rupee inputs (capital
+and risk) take paise and the usual Indian shorthand everywhere: `2500.50`, `30k`, `5L`, `2.5 lakh`,
+`1cr` (the forms `picker.parse_money` accepts); nothing is ever silently reduced to its digits.
+
+**How risk shapes the plan (non-negotiable):** the stop comes from the chart (structure / ATR), never
+moved to fit the budget. The quantity is what changes: the largest whole-share quantity whose loss at
+the stop, **including charges on both legs**, is at most the risk budget, and whose cost is at most the
+capital. So the full capital is not always used; the result says which limit decided the size and by
+how much, in plain words. If one share already risks more than the budget, that stock is skipped with
+the reason. A budget above 10% of capital is allowed but warned about.
+
+Every pick carries a complete **exit plan** (§6.1 `exit_plan`): the target exit, the stop exit, the
+time exit (intraday: the session's flat-by, `market.flat_by(session date)`, which is 15:15, or 15:05 for
+sessions 2026-08-03 to 2026-12-04; swing: the close of the last session of the period, if neither has hit), a
+breakeven/trailing rule, and numbered plain-language steps the user can follow.
+
+The app scans an NSE universe, runs technical analysis on each chart, and returns the **best stock**
+plus up to 4 alternatives, each with: entry (and how to enter), stop loss, target (the user's %, and
+the chart's own target for context), **duration** (how long it typically takes to reach the target,
+with a calendar ETA), the probability of hitting the target before the stop within the period,
+position size, rupee risk and reward net of Indian charges, the reasons, and warnings. It also says
+when the requested % is unrealistic for the period and what is realistic. The best stock is always a
+trade worth taking by the engine's rule (§5: a positive expected value and reward:risk of at least 1);
+when no candidate passes, there is no best stock: the result says why in plain words and shows the
+closest candidates, each marked as not recommended with its reason.
+
+Long only. No leverage. No shorting. Intraday trades use product MIS and are flat by the session's
+flat-by (`market.flat_by(d)`: 15:15, or 15:05 for sessions 2026-08-03 to 2026-12-04, never later than 15:15);
+swing trades use CNC (delivery).
+
+## 2. Environment facts (verified 2026-11-24)
+
+- Corporate TLS interception. Python's bundled OpenSSL does not trust the proxy CA; `./cacert.pem`
+  (138 CA certs, no keys) does. curl trusts it through the macOS keychain.
+- Yahoo `query1/query2.finance.yahoo.com/v8/finance/chart/RELIANCE.NS` returns **HTTP 429** from this
+  network (rate-limited IP; not TLS). May work on other networks. Treat as optional.
+- Moneycontrol `https://priceapi.moneycontrol.com/techCharts/indianMarket/stock/history?symbol=RELIANCE&resolution=5&from=<epoch>&to=<epoch>&countback=<n>&currencyCode=INR`
+  works for `resolution` 1, 5, 15, 60, `1D`. TradingView UDF JSON: `{"s":"ok","t":[],"o":[],"h":[],"l":[],"c":[],"v":[]}`.
+  Uses the bare NSE code (`M%26M` for M&M). **Verified 2026-11-24** (details in `nsetrader/data.py`):
+  the answer is the last `countback` bars at or before `to` (`from` is effectively ignored); 1, 5, 15
+  are stamped at the bar **start** (first bar 09:15); every session also has a bar stamped 15:30
+  (1-minute: 15:31) that is the closing-auction print, not a continuous bar; resolution 60 is aligned
+  to UTC hours (08:30, 09:30 ... IST), so `60m` is built from 15-minute bars from 09:15; `1D` is stamped
+  00:00 UTC of the session date. Daily **and** intraday bars are **split/bonus adjusted** (HDFCBANK,
+  BAJFINANCE, KOTAKBANK checked against the raw bhavcopy). Depth: 1-minute ~110 sessions, 5/15-minute one
+  year, daily many years. The latest daily bar can lag by hours after the close (filled from the
+  bhavcopy). Index endpoint `.../indianMarket/index/history?symbol=in%3BNSX` (NIFTY 50; `in;nbx` NIFTY
+  BANK). Every NIFTY 500 name (all 501 list rows except the DUMMYHEG placeholder) answers under its
+  own NSE code; about 1.5 s per request through the proxy.
+- NSE: `https://www.nseindia.com/api/holiday-master?type=trading` (key `CM` = cash market),
+  `/api/marketStatus` work after priming cookies with `GET https://www.nseindia.com/` (that GET may
+  return 403 but still sets the cookie) and sending `Referer: https://www.nseindia.com/`.
+  `/api/historical/cm/equity` does not work (returns HTML). Verified 2026-11-24: `www.nseindia.com/api/*`
+  answers **301 to `www.nseindia.in/api/*`** (urllib follows it); `/api/marketStatus`, `/api/holiday-master`,
+  `/api/event-calendar`, `/api/corporate-board-meetings`, `/api/corporates-corporateActions`,
+  `/api/allIndices` and `/api/master-quote` (the 218 stocks with derivatives) answered even without
+  cookies; `/api/quote-equity` is 403 "Access Denied" even with cookies; `/api/historical/indicesHistory`
+  returns HTML. `archives.nseindia.com/content/fo/fo_mktlots.csv` now redirects to a circular PDF.
+  Daily index OHLC: `https://archives.nseindia.com/content/indices/ind_close_all_DDMMYYYY.csv`.
+- NSE archives (no cookies): `https://archives.nseindia.com/content/indices/ind_nifty{50,100,200,500}list.csv`
+  (`Company Name,Industry,Symbol,Series,ISIN Code`), `https://archives.nseindia.com/content/equities/EQUITY_L.csv`,
+  daily bhavcopy `https://archives.nseindia.com/products/content/sec_bhavdata_full_DDMMYYYY.csv`
+  (OHLC, volume, turnover, delivery %, unadjusted).
+- No Node.js. JavaScript syntax check:
+  `/System/Library/Frameworks/JavaScriptCore.framework/Versions/Current/Helpers/jsc -e 'checkSyntax("app/static/app.js")'`.
+  Screenshots: `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --disable-gpu --window-size=1440,1000 --virtual-time-budget=8000 --screenshot=/tmp/shot.png http://127.0.0.1:8765/`.
+  That command cannot go below 500 px wide (Chrome clamps the window); for phone widths use
+  `python3 app/screenshot.py out.png "<url>" 390 844` (DevTools protocol with device-metrics emulation;
+  `SCHEME=light|dark` emulates `prefers-color-scheme`). Run the mock server with `--mock-delay 0` for
+  `?demo=` pages. The current set is in `docs/screenshots/`.
+- Never send the user's name, employer, machine name or paths to outside services.
+
+## 3. Indian market rules (constants)
+
+| rule | value |
+| --- | --- |
+| timezone | IST, `datetime.timezone(datetime.timedelta(hours=5, minutes=30), "IST")`; no DST |
+| normal session | 09:15 to 15:30 |
+| opening range | 09:15 to 09:30 (the 09:15, 09:20, 09:25 five-minute bars) |
+| intraday entry window | 09:30 to 14:30 (configurable) |
+| flat-by (every day trade) | **15:15** (configurable earlier, never later); **15:05 for session dates 2026-08-03 to 2026-12-04** (`CAS_START <= d < CAS_REVISED`, the first closing-auction rules; see that row); always read it from `market.flat_by(session_date)` (changed 2026-11-24: it was "every date before 2026-12-07", which wrongly gave 15:05 to pre-auction sessions such as the analogs of 2025) |
+| pre-open (call auction) | 09:00 to 09:15: orders 09:00-09:10 (market orders only until 09:05, random close 09:08-09:10), matching 09:10-09:12 (since 2026-09-07) |
+| closing auction (CAS) | applies to stocks with derivatives (the F&O list). **Until 2026-12-04** their continuous trading ends at **15:15** (auction 15:15-15:35) and brokers auto-square-off MIS from 15:05 (Groww) / 15:10 (Upstox, Angel One) / 15:12 (Zerodha), hence the 15:05 flat-by. **From 2026-12-07** every stock trades continuously to 15:30; auction 15:30-15:40; post-close 15:50-16:00. Daily close of a CAS stock = auction price. Details: `docs/research/india-rules.md` §3 |
+| 5-minute session slots | 75 bars, starts 09:15 ... 15:25 (before 2026-12-07, a CAS stock's 15:15-15:25 bars are auction placeholders; drop them) |
+| trading day | Monday to Friday, not in the NSE CM holiday list |
+| holidays | `nsetrader/data/nse_holidays.json` (official 2026 list from NSE's API; 2024 and 2025 added from NSE's lists for those years, weekday holidays, checked against real daily bars) plus a refreshed copy in `.cache/` |
+| years without an official list | trade on weekdays, and add the warning "NSE has not published the <year> holiday list yet" |
+| Muhurat trading | a special evening session on Diwali; treated as closed for these strategies (noted in the UI); marked `"muhurat": true` (01-Nov-2024, 21-Oct-2025, 08-Nov-2026), so the data layer drops those bars |
+| tick size | `nsetrader/data/tick_sizes.json` (see §4.2); default ₹0.05 if the file is missing. NSE fixes a stock's tick for the month from the previous month-end close, so the engine rounds with the larger of the price's tick and that close's tick (`market.tick_reference`, §4.2) |
+| rounding (long) | entry trigger rounds **up** to the tick, stop rounds **down**, target rounds **down** |
+| product | intraday `MIS`, swing `CNC` |
+| currency | INR; display with Indian grouping (`en-IN`) |
+
+The official 2026 CM list (from NSE, fetched 2026-11-24): 15-Jan Municipal Corporation Election -
+Maharashtra; 26-Jan Republic Day; 15-Feb Mahashivratri (Sun); 03-Mar Holi; 21-Mar Id-Ul-Fitr (Sat);
+26-Mar Shri Ram Navami; 31-Mar Shri Mahavir Jayanti; 03-Apr Good Friday; 14-Apr Dr. Baba Saheb
+Ambedkar Jayanti; 01-May Maharashtra Day; 28-May Bakri Id; 26-Jun Muharram; 15-Aug Independence Day
+(Sat); 14-Sep Ganesh Chaturthi; 02-Oct Mahatma Gandhi Jayanti; 20-Oct Dussehra; 08-Nov Diwali Laxmi
+Pujan (Sun, Muhurat); 10-Nov Diwali-Balipratipada; 24-Nov Prakash Gurpurb Sri Guru Nanak Dev;
+25-Dec Christmas.
+
+The bundled file also holds 2024 (17 weekday holidays, incl. 22-Jan special holiday, 20-May and 20-Nov
+elections) and 2025 (14: 26-Feb, 14-Mar, 31-Mar, 10-Apr, 14-Apr, 18-Apr, 01-May, 15-Aug, 27-Aug, 02-Oct,
+21-Oct Muhurat, 22-Oct, 05-Nov, 25-Dec), so the two-year lookback counts sessions right.
+
+`nse_holidays.json` shape:
+
+```json
+{"source": "https://www.nseindia.com/api/holiday-master?type=trading (CM)", "fetched": "2026-11-24",
+ "years": {"2026": [{"date": "2026-01-15", "name": "Municipal Corporation Election - Maharashtra"}, ...]}}
+```
+
+A year is "known" when it has a key in `years`.
+
+## 4. Package layout and module APIs
+
+```
+nsetrader/              Python package, stdlib only
+  __init__.py           __version__, PROJECT_ROOT
+  __main__.py           -> cli.main()
+  net.py                HTTPS, CA bundle, retries, rate limits, NSE cookie session, disk cache
+  market.py             IST clock, NSE calendar, sessions, tick size
+  symbols.py            .NS normalization, broker/provider codes, NIFTY universes
+  data.py               Series, providers (yahoo, moneycontrol, nse-bhavcopy), fallback, quotes, index
+  indicators.py         pure indicator functions
+  setups.py             setup detectors (swing + intraday), evaluated "as of bar i" with no look-ahead
+  simulate.py           Monte Carlo first-passage, historical analogs, duration
+  costs.py              Indian charges, position sizing
+  picker.py             the engine: pick(...) -> result dict (§5, §6)
+  cli.py                command line
+  data/                 nse_holidays.json, nifty50/100/200/500.csv, equity_list.csv, fo_stocks.json,
+                        tick_sizes.json, charges.json
+app/
+  server.py             stdlib ThreadingHTTPServer on 127.0.0.1:8765
+  static/               index.html, styles.css, app.js, vendor/lightweight-charts.standalone.production.js (v4.2.3)
+  mock/                 example API responses for --mock and UI tests
+tests/                  unittest; fixtures in tests/fixtures/
+.claude/skills/trader-* the skill pack, adapted to NSE, importing nsetrader (§8)
+.cache/                 runtime cache (never committed)
+trader/                 the skills' working files (never committed)
+```
+
+`PROJECT_ROOT` = the folder that holds `nsetrader/`. The skills find it as
+`os.path.abspath(os.path.join(SKILL_DIR, "..", "..", ".."))` and insert it on `sys.path`.
+
+### 4.1 net.py
+
+```python
+class NetError(Exception):         # .status (int|None), .url, .host
+class RateLimited(NetError): ...   # HTTP 429
+def ssl_context() -> ssl.SSLContext
+    # cached; first existing of: $NSETRADER_CA_BUNDLE, $SSL_CERT_FILE, PROJECT_ROOT/cacert.pem;
+    # else the default context; if that fails verification on macOS, export the keychain roots
+    # (security find-certificate -a -p <System.keychain> <SystemRootCertificates.keychain>)
+    # to .cache/ca-macos.pem and use that. Never CERT_NONE.
+def fetch(url, *, headers=None, data=None, timeout=20, retries=2, session=None) -> bytes
+    # browser-like User-Agent, gzip handled, exponential backoff on 5xx/timeouts,
+    # RateLimited on 429 without retry storms, per-host minimum interval (thread-safe).
+def fetch_json(url, **kw) -> object
+class Session:                     # cookie jar + default headers
+def nse_session() -> Session       # primed with https://www.nseindia.com/ cookies, Referer set; re-primes on 401/403
+def cache_path(*parts) -> str      # under PROJECT_ROOT/.cache/ ($NSETRADER_CACHE overrides the root; tests use it)
+def cached(key, max_age_s, producer, *, stale_on_error=False) -> bytes   # disk cache helper (max_age_s None = forever)
+# also: ca_info() -> {"path", "source"}, write_atomic(path, data), set_min_interval(host, s), NSE_API
+```
+
+After an HTTP 429 the host cools down (Retry-After, else 30 s, at most 15 min): calls in that window
+raise `RateLimited` without a request, also for threads already queued for the host.
+
+### 4.2 market.py
+
+```python
+IST; OPEN = time(9,15); CLOSE = time(15,30); ORB_END = time(9,30)
+ENTRY_START = time(9,30); ENTRY_END = time(14,30); FLAT_BY = time(15,15)
+def flat_by(d) -> time             # time(15,5) if CAS_START (2026-08-03) <= d < CAS_REVISED (2026-12-07) (CAS stocks
+                                   # stopped at 15:15 then), else FLAT_BY; session_status()["flat_by"] and every
+                                   # "flat by 15:15" in this file mean flat_by(session date)
+def now_ist() -> datetime          # honours $NSETRADER_NOW ("YYYY-MM-DD HH:MM", IST) for tests and demos
+def to_ist(epoch_s) -> datetime
+def holidays(year=None) -> dict[date, str]
+def refresh_holidays() -> dict     # fetch NSE API, write .cache/nse_holidays.json, return summary
+def known_years() -> set[int]
+def holiday_name(d) -> str | None
+def is_trading_day(d) -> bool
+def next_trading_day(d, n=1) -> date      # strictly after d
+def prev_trading_day(d, n=1) -> date      # strictly before d
+def add_trading_days(d, n) -> date        # d itself counts as day 0 if it is a trading day
+def trading_days_between(a, b) -> int     # count of trading days in (a, b]
+def session_slots(interval_min=5) -> list[time]
+def session_status(now=None) -> dict
+    # {"now": iso, "date": "YYYY-MM-DD", "state": "pre_open"|"open"|"closed"|"holiday"|"weekend",
+    #  "holiday_name": str|None, "open": "09:15", "close": "15:30", "flat_by": "15:15",
+    #  "entry_window": ["09:30","14:30"], "in_entry_window": bool, "minutes_to_flat_by": int|None,
+    #  "next_open": iso, "next_session_date": "YYYY-MM-DD", "holidays_known_through": "YYYY-12-31",
+    #  "warnings": [..]}
+def tick_size(price, ref_close=None) -> float
+def round_to_tick(price, mode="nearest"|"up"|"down", tick=None, ref_close=None) -> float   # Decimal, no float drift
+    # ref_close = the stock's close on the last trading day of the previous month (NSE fixes the month's tick
+    # from it): the tick is then the LARGER of tick(price) and tick(ref_close), always valid because the ticks
+    # nest. `with tick_reference(close):` sets ref_close for every call in that thread (the picker wraps each
+    # stock's setups and plan); month_end_close(series, d) -> float|None finds it in a daily Series.
+    # Without a reference the tick comes from the price alone.
+# also: CAS_START = date(2026,8,3), CAS_REVISED = date(2026,12,7), CAS_CUTOFF = time(15,15),
+#   continuous_end(d, fo=True) -> time (15:15 for a stock with derivatives in [CAS_START, CAS_REVISED), else 15:30),
+#   last_completed_session(now=None) -> date, trading_days(a, b) -> list[date] ([a, b]), is_muhurat(d),
+#   holiday_warning(year) -> str|None, format_inr(x, decimals=2) -> "₹1,23,456.70", format_indian(x, decimals)
+```
+
+Windows are half-open: open for 09:15 <= t < 15:30, entries for 09:30 <= t < 14:30 (so at 14:30 the
+window is shut). `session_status()` also returns `"last_session_date"` (the last session that has
+closed) and `"timezone"`. `add_trading_days(d, n)` on a non-trading `d`: n >= 1 is the n-th trading
+day after d, n == 0 rolls forward to the next trading day; negative n counts back.
+
+`tick_sizes.json` shape (owned by the research step; the loader must accept it):
+
+```json
+{"as_of": "YYYY-MM-DD", "source": "<circular/url>", "default": 0.05,
+ "bands": [{"max_price": 250, "tick": 0.01}, {"max_price": null, "tick": 0.05}], "notes": "..."}
+```
+
+`bands` are checked in order; `max_price` is exclusive; `null` means no upper bound. An empty `bands`
+list means use `default` for every price. Example of the monthly rule: CARBORUNIV closed ₹1,030.30 on
+30-Oct-2026, so in November it ticks at ₹0.10 even at ₹977 (`round_to_tick(957.57, "down",
+ref_close=1030.3)` = 957.50, not 957.55). The skills that build orders use the same reference (§8, done
+2026-11-24): trader-pick's `plan.json` carries `tick_ref_close`, trader-budget rounds every order price inside
+`market.tick_reference(tick_ref_close)` and copies it into the order's `plan`, and trader-risk checks each
+order's prices against it (a plan without it falls back to the price's own tick).
+
+### 4.3 symbols.py
+
+```python
+NSE_RE = r"^[A-Z0-9&\-]{1,20}\.NS$"
+def normalize(sym) -> str          # " reliance " -> "RELIANCE.NS"; keeps ".NS"; rejects ".BO"/other suffixes with ValueError
+def nse_code(sym) -> str           # "M&M.NS" -> "M&M"
+def universe(name="nifty200", refresh=False) -> list[dict]
+    # names: nifty50, nifty100, nifty200, nifty500, all (EQUITY_L, series EQ)
+    # dict: {"symbol": "TCS.NS", "name": ..., "industry": ..., "isin": ...}
+    # bundled CSVs in nsetrader/data/, refresh from NSE archives into .cache/
+def info(sym) -> dict | None       # name/industry lookup from the bundled lists (+ "indices": ["nifty50", ...])
+def url_code(sym) -> str           # "M&M.NS" -> "M%26M" (query strings)
+def provider_code(sym, provider) -> str   # PROVIDER_CODES overrides; none needed on 2026-11-24
+def fo_list(refresh=False) -> frozenset[str]   # NSE codes with stock derivatives ("CAS stocks"): bundled
+    # nsetrader/data/fo_stocks.json (218 from /api/master-quote, 2026-11-24), refresh into .cache/
+def is_fo(sym) -> bool
+```
+
+`universe()` leaves out NSE's placeholder rows (`DUMMY...` symbols / `DUM...` ISINs, e.g. "Dummy HEG
+Ltd." in the NIFTY 500 list), so `nifty500` has 500 names.
+
+### 4.4 data.py
+
+```python
+@dataclass
+class Series:
+    symbol: str            # "RELIANCE.NS"
+    interval: str          # "1d" | "60m" | "15m" | "5m" | "1m"
+    provider: str          # "yahoo" | "moneycontrol" | "nse-bhavcopy" | "fixture"
+    t: list[int]           # bar START, epoch seconds UTC. Daily bars: 09:15 IST of the session date.
+    o: list[float]; h: list[float]; l: list[float]; c: list[float]; v: list[int]
+    adjusted: bool         # split/bonus adjusted
+    fetched_at: int
+    last_bar_complete: bool
+    notes: list[str] = []  # added: what the data layer did (fallbacks, patched sessions, dropped bars)
+    # helpers: __len__, date(i) -> date (IST), ist(i) -> datetime, session(d) -> Series,
+    # sessions() -> list[date], tail(n) -> Series, to_dict()/from_dict() (JSON round trip)
+    # also: upto(i) (bars 0..i), slice(a, b), bar_end(i) -> epoch, bars() -> [{"t","o","h","l","c","v"}]
+def get_series(symbol, interval, lookback_days, *, providers=None, use_cache=True) -> Series
+    # provider order: $NSETRADER_PROVIDERS (default "yahoo,moneycontrol"); daily may fall back to
+    # nse-bhavcopy. After a 429 a provider is skipped for 15 minutes (shared circuit breaker).
+    # Only bars inside 09:15-15:30 IST on trading days are kept for intraday intervals.
+    # Raises DataError (subclass of Exception) naming every provider tried and why.
+def get_many(symbols, interval, lookback_days, *, workers=6, progress=None, providers=None, use_cache=True)
+    -> dict[str, Series | Exception]
+    # progress(done, total, symbol) is called from worker threads; keys are normalized symbols, input order
+def quote(symbol) -> dict          # {"symbol","price","prev_close","change_pct","time": iso,"provider","delayed": True}
+                                   # (+ "notes" when a provider was skipped); after the close: the official close
+def index_series(name="NIFTY 50", interval="1d", lookback_days=400, *, providers=None, use_cache=True) -> Series | None
+    # Series.symbol is the index name ("NIFTY 50"); Moneycontrol, then NSE ind_close_all files (daily)
+def resample(series, interval) -> Series   # intraday -> coarser, buckets from 09:15 (60m: 09:15 ... 15:15); "1d"
+def write_fixture(series, out_dir, gz=True) -> path; read_fixture(path) -> Series; fixture_filename(symbol, interval)
+def latest_bhavcopy(d=None) -> dict[str, dict]   # NSE code -> {open,high,low,close,prev_close,volume,turnover_lakhs,deliv_pct,date}
+def corporate_events(symbol) -> list[dict]       # best effort: upcoming results/board meetings from NSE; [] on failure
+def provider_health() -> dict      # {"yahoo": "ok"|"rate_limited"|"error"|"unknown", ...}
+                                   # keys: yahoo, moneycontrol, nse-bhavcopy, nse (+ fixture when set)
+```
+
+Data-layer rules (pinned after verification on 2026-11-24; full notes in `nsetrader/data.py`):
+
+- **As of now.** Every provider reads `market.now_ist()` (so `$NSETRADER_NOW` pins it): no bar that
+  starts after now is returned, and `last_bar_complete` is False while the last bar is forming (daily
+  bars end 15:30). Lookback counts calendar days back from today; for fixtures, from the last bar.
+- **Closing auction.** For a stock in `symbols.fo_list()` (and NIFTY 50 / NIFTY BANK), intraday bars
+  that start at or after 15:15 on sessions 2026-08-03 ... 2026-12-04 are auction placeholders and are
+  dropped (72 five-minute bars, 09:15 ... 15:10). For other symbols those bars go only when all of them
+  are flat at one price. The bar stamped 15:30 is the auction print and is outside the session window.
+- **Special sessions.** Daily bars on non-trading days (the Union Budget sessions Sat 2025-02-01 and
+  Sun 2026-02-01, Muhurat Sun 2026-11-08) are dropped and noted; their move shows up as a gap.
+- **Latest session.** When Moneycontrol's daily series stops before `market.last_completed_session()`,
+  up to 3 sessions are appended from the NSE bhavcopy (or `ind_close_all` for an index) if the
+  bhavcopy's previous close matches; otherwise it is left out and noted.
+- **Provider order.** When `$NSETRADER_FIXTURES` is set and `$NSETRADER_PROVIDERS` is not, the default
+  list is `fixture` alone (no network). `nse-bhavcopy` is appended for daily bars only when the list
+  came from the environment/default; an explicit `providers=` list is used as given.
+- **Breaker state** is shared by threads and kept in `.cache/provider_state.json` for later processes.
+
+### 4.5 indicators.py
+
+Pure functions on lists of floats, returning a list the same length with `None` during warm-up:
+`sma, ema, rsi (Wilder, 14), macd (12,26,9) -> (line, signal, hist), atr (Wilder, 14),
+bollinger (20, 2) -> (mid, upper, lower, bandwidth), adx (14) -> (adx, plus_di, minus_di),
+supertrend (10, 3) -> (line, direction), vwap (resets each session; needs t), obv,
+rolling_max, rolling_min, relative_volume, swing_highs/lows (left, right), donchian`.
+
+Pinned conventions (added with the implementation; the module docstring has the details):
+- Every value is causal: `f(x[:i+1])[i] == f(x)[i]` exactly. Leading `None` inputs are skipped
+  (chained indicators); a `None` in the middle restarts the warm-up.
+- EMA and Wilder smoothing are seeded with the SMA of the first n values. RSI first value at index n;
+  ATR (TR[0] = h - l) at n-1; ADX's +DI/-DI at n and ADX at 2n-1; MACD line at 25, signal at 33.
+- Bollinger uses the population standard deviation; `bandwidth` is `(upper - lower) / mid * 100` (%).
+- `supertrend` follows TradingView (`ta.supertrend`); direction is `+1` up / `-1` down, the first defined
+  bar starts down. `supertrend(..., bands=True)` also returns `(final_upper, final_lower)`.
+- `swing_highs/lows` put the pivot price at its CONFIRMATION index (pivot bar + right), never at the
+  pivot bar; `swing_points(values, left, right, kind)` gives `(confirm_index, pivot_index, price)`.
+- `relative_volume(v, n)` is `v[i] / mean(v[i-n .. i-1])` (bars before i).
+- Additions: `wilder, true_range, stdev, slot_relative_volume(t, v, sessions=10, min_sessions=5)`
+  (volume vs the same IST time-of-day slot over earlier sessions), `swing_points, narrow_range (NR7),
+  inside_bar, close_location, shift`.
+
+### 4.6 setups.py
+
+```python
+@dataclass
+class Setup:
+    id: str                 # e.g. "breakout_20d", "pullback_ema20", "bull_flag", "orb_breakout"
+    label: str              # "Pullback to the 20-day EMA in an uptrend"
+    style: str              # "swing" | "intraday"
+    entry_type: str         # "market" (buy now) | "stop" (buy above trigger) | "limit" (buy on dip)
+    entry: float            # trigger / limit / last price, tick-rounded
+    stop: float             # structural stop, tick-rounded
+    stop_basis: str         # "below the 10-day swing low", "opening-range midpoint", "2 x ATR"
+    ta_target: float | None # chart target (resistance, measured move)
+    ta_basis: str | None
+    score: float            # 0-100 setup quality
+    signals: list[dict]     # [{"name": "Trend", "value": "Close > EMA20 > EMA50 > EMA200", "ok": True}]
+    reasons: list[str]      # plain-language bullets
+    valid_until: str        # ISO date or datetime when the entry idea expires
+    bar_index: int          # the bar it was evaluated on
+    meta: dict              # (addition, default {}) the numbers behind the decision, see below
+def detect_swing_at(daily: Series, i: int, index: Series | None = None) -> list[Setup]
+def detect_intraday_at(intraday: Series, i: int, daily: Series, index: Series | None = None) -> list[Setup]
+def detect_next_session(daily: Series, index: Series | None = None) -> list[Setup]   # pre-market intraday plan
+# additions:
+def detect_next_session_at(daily, i, index=None) -> list[Setup]   # the plan made after daily bar i
+SWING_DETECTORS, NEXT_SESSION_DETECTORS: {setup_id: fn(daily, i, index=None) -> Setup | None}
+INTRADAY_DETECTORS: {setup_id: fn(intraday, i, daily, index=None) -> Setup | None}
+def history(series, setup_id=None, index=None, *, daily=None, start=None, end=None) -> list[(i, Setup)]
+    # indicators computed once per Series (LRU cache keyed on the object + its last bar); equals the
+    # detect_* calls bar by bar; fits simulate.analogs(history=...). Treat a Series as immutable.
+```
+
+Every detector reads only bars `<= i`. The live call uses the last completed bar; history (analogs)
+loops `i` over the past. That is the no-look-ahead guarantee; tests must check it.
+`index` is the NIFTY 50 daily series for relative strength; without it that part of the score is left
+out and the other parts are re-weighted. Intraday detectors read only daily bars dated before the
+session.
+
+Setup ids: swing `breakout_20d, breakout_52w, pullback_ema20, bull_flag, squeeze_breakout,
+oversold_bounce, momentum_turn`; intraday `orb_breakout, vwap_reclaim, pdh_breakout, gap_and_go`;
+next-session (style "intraday", always `entry_type` "stop", `meta.provisional` true)
+`next_strong_close, next_nr7_inside, next_trend`. The exact rule of each is in its docstring.
+
+Pinned entry / stop / target rules:
+- Swing entry: trigger fired on bar i and the close within 1% of it -> "market" at the close rounded
+  up; fired but more than 1% past -> "stop" one tick above bar i's high (dropped beyond 1 x ATR past);
+  trigger not fired yet -> "stop" one tick above the trigger (the first valid price strictly above it).
+  `valid_until` = `add_trading_days(bar date, 2)`.
+- Swing stop: structure - 0.25 x ATR(14), distance clamped to [0.5 x ATR, min(3 x ATR, 10%)].
+- Intraday: signal bars start >= 09:30 and end < 14:30; market within 0.5% of the trigger, else one
+  tick above the signal bar's high (dropped beyond 0.5 x daily ATR past); `valid_until` is an IST
+  datetime <= 14:30 the same day; stop one tick below the structure, 0.3% to 2% below entry.
+- Next-session: entry one tick above max(previous day's high, close + 0.2 x ATR = the expected
+  opening-range high, calibrated on 600 real sessions); provisional stop 0.21 x ATR below (half the
+  median opening range), 0.3%-2%; `valid_until` = next session 14:30. One confirmation rule after 09:30,
+  the same in `stop_basis`, the reasons and the picker's exit steps (changed 2026-11-24; the exit step used
+  to keep the provisional stop): the entry becomes the higher of the plan's entry and one tick above the
+  09:15-09:30 high, the stop one tick below the 09:15-09:30 midpoint, kept 0.3%-2% below that entry, and
+  the quantity is re-sized for the budget.
+- `ta_target`: nearest resistance >= 0.5 x ATR above entry (swing) among confirmed swing highs (5/5),
+  the prior 20-day and 52-week highs and the setup's measured move; intraday at most 2 x daily ATR
+  away. Rounding: entry up, stop down, target down (`market.round_to_tick`).
+- `meta` keys: date, time (intraday bar end), trigger (the setup's level), order_above (the price a
+  buy-stop sits one tick above), trigger_fired, entry_mode (market | extended | pending), atr,
+  atr_pct, structure, stop_clamp (None | "min" | "max"), risk_pct, nearest_resistance, room_r, rs_3m,
+  rvol, measured_move, instruction, score_parts; next-session plans add provisional, session_date.
+- Text (2026-11-24): prices in `signals` and `reasons` are rupees (`₹2,142.30`, also EMAs and VWAP), dates
+  read like the UI (`Fri 20 Nov`, the year added only when it differs from the bar's), each signal name
+  appears once (a setup's own trend rule is folded into the "Trend" row), and "no chart resistance
+  overhead" is said only when there is none (a resistance below the user's target is named instead).
+
+### 4.7 simulate.py
+
+```python
+def first_passage(series, entry, stop, target, horizon_bars, *, n=3000, seed=None, block=5,
+                  lookback_bars=500, slot_aware=False, flat_by=None, start=None,
+                  lookback_sessions=60, carry_overnight=False) -> dict
+    # resample whole bars as ratios to the prior close (o/pc, h/pc, l/pc, c/pc); block bootstrap for
+    # daily, same-time-of-day slot sampling for intraday (slot_aware=True, horizon ends at flat_by).
+    # A bar that touches both stop and target counts as the STOP (conservative). A bar that OPENS
+    # beyond a level exits at the open (gap) and counts as that level (the open is the first print).
+    # Intraday: `block` consecutive slots come from one past session (block=1 = slot by slot, as the
+    # time machine); pool = the last `lookback_sessions` sessions before the simulated one; start =
+    # first simulated slot (default: next slot of a live session, else 09:30 of the next session);
+    # flat_by default market.flat_by(session date), never later; the last bar is the one ending at it.
+    # -> {"p_target","p_stop","p_neither","bars_to_target": {"p25","median","p75"} | None,
+    #     "mfe_pct": {"p10","p25","median","p75","p90"}, "close_pct": {"p5","p25","median","p75","p95","mean"},
+    #     "ev_r", "n", "seed",
+    #     "bars_to_target_hist": [...], "p_target_by_bar": [...], "mfe_grid": [21], "r_at_target",
+    #     "mode": "daily"|"intraday", "horizon_bars", "start", "end", "flat_by", "bar_minutes", "pool",
+    #     "method", "inputs"}
+    # mfe_pct = run-up above entry before the stop within the horizon, ignoring the target;
+    # close_pct = % from entry where the trade closes (target / stop / time exit); ev_r before charges.
+def p_fill(series, trigger, *, horizon_bars=None, n=3000, seed=None, block=5, lookback_bars=500,
+           slot_aware=False, until=None, start=None, lookback_sessions=60) -> float
+    # odds a buy-stop trades within 2 sessions (swing) or before 14:30 (intraday, not in the 09:15-09:30 range)
+def analogs(series, setup_id, target_pct, horizon_bars, *, detector=None, history=None, max_events=200) -> dict
+    # history(series, setup_id) -> [(i, Setup)] (setups.history fits), or detector(series, i) -> [Setup];
+    # walk forward with the same target % and setup stop; a stop entry fills only if the trigger trades
+    # (2 sessions / before 14:30). One trade at a time: a signal on or before the previous filled trade's
+    # exit bar is skipped, so events never overlap and n counts each trade once (each event has "exit_i");
+    # periods running past the data are "open".
+    # -> {"n","target_first","stop_first","neither","hit_rate" (None if n == 0),"bars_to_target_median","dates": [...],
+    #     "bars_to_target","signals","filled","not_filled","open","p_fill","ev_r","unit","events"}
+def realistic_target_pct(sim, odds=0.5) -> float   # the % with about 50% odds within the horizon (0.1 steps, down)
+def duration_summary(sim, *, p_hit=None, analog=None, series=None, long_sim=None, start=None) -> dict
+    # the §6.1 "duration" dict (+ "basis","p_within_period","note"); p_hit < 0.2 -> 3x longer simulation,
+    # whose typical time and ETA are given only when it reaches the target on >= 20% of its paths
+    # (LONG_MIN_P); otherwise median / eta / eta_label are None and the label says "not reached in most
+    # paths even in N sessions" (a handful of hits would only echo the longer horizon's end)
+def seed_for(symbol, as_of, salt="") -> int; def session_flat_by(d) -> time   # = market.flat_by(d)
+```
+
+Seeds are deterministic (derived from symbol + date) so the same data gives the same answer:
+`seed=None` (the default; it was `0` before 2026-11-24, changed so the default IS the symbol + date
+seed) uses `seed_for(symbol, date of the last complete bar)`; each path has its own stream, so a
+longer horizon extends the same paths.
+
+### 4.8 costs.py
+
+```python
+def charges(buy_value, sell_value, product="MIS"|"CNC", broker=None) -> dict
+    # reads nsetrader/data/charges.json; -> {"brokerage","stt","exchange","sebi","stamp","gst","dp","total"}
+    # broker: a key of charges.json "brokers" (default its "broker", zerodha)
+def size_position(capital, entry, stop, target, product, *, risk_amount=None, risk_pct=None, broker=None) -> dict
+    # budget = risk_amount if given, else capital * (risk_pct or 1.0) / 100
+    # qty = largest whole number with qty * entry + charges(buy qty@entry) <= capital (cash_needed <= capital;
+    #       changed 2026-11-24, it was qty * entry <= capital, and limited_by stays "capital") AND
+    #       qty * (entry - stop) + charges(buy qty@entry, sell qty@stop) <= budget
+    #       (start from floor(budget / (entry - stop)) and step down; charges make it non-linear)
+    # qty == 0 -> {"qty": 0, "skip_reason": "one share risks ₹X, more than your ₹Y budget"}
+    #             (or "one share costs ₹X, more than your ₹Y capital", or "... ₹X plus ₹C of charges, ..."
+    #             when only the buy charges tip it over); all other keys kept, zeroed
+    # -> {"qty","value","capital_used_pct","limited_by": "risk"|"capital","risk_budget","risk_budget_source": "amount"|"pct",
+    #     "max_loss","max_loss_net","budget_used_pct","profit_at_target","profit_at_target_net",
+    #     "return_on_capital_pct","charges": {"at_target": {...}, "at_stop": {...}}, "product", "skip_reason": null,
+    #     "broker","risk_per_share","risk_pct_of_capital","qty_by_risk","qty_by_capital",
+    #     "cash_needed" (value + buy-leg charges),"reward_risk_net","limit_note" (plain words),
+    #     "warnings" (budget > 10% of capital),"assumptions"}
+def order_prices(entry, stop, entry_type="market", *, entry_buffer_pct=0.1, stop_limit_gap_pct=0.25) -> dict
+    # the limits of the pack's orders (§8, trader-budget's rounding): buy_limit = tick_up(tick_up(entry) x 1.001)
+    # (at least one tick above; a limit entry's buy_limit is the entry itself), stop_limit =
+    # tick_down(tick_down(stop) x 0.9975) (at least one tick below) -> {"entry","buy_limit","stop","stop_limit",
+    # "entry_buffer_pct","stop_limit_gap_pct","entry_type"}. Size on (buy_limit, stop_limit) to hold the
+    # budget at the worst prices the orders allow; the picker and trader-budget both do.
+def breakeven_pct(value, product, broker=None) -> float
+    # the smallest move in % (to 0.01) that profits after the round-trip charges on a buy worth `value`
+```
+
+`charges.json` is written by the research step (rates as of its date, with sources). `costs.py` must
+read the keys that file defines; document them in the file itself. If the file is missing or broken,
+built-in defaults equal to the 2026-11-24 Zerodha/NSE rates are used (a partial file overrides them
+key by key).
+
+## 5. The picker
+
+`picker.pick(capital, target_pct, period, risk_amount=None, risk_pct=None, universe="nifty200",
+symbols=None, top=5, now=None, progress=None, *, min_rr=1.0) -> dict` (shape in §6).
+`progress(stage, done, total, message)`. Risk handling per §1: `costs.size_position(..., risk_amount=,
+risk_pct=)` on the orders' worst prices (below); candidates with qty 0 are dropped with their reason
+counted in `scanned`. `min_rr` (CLI `--min-rr`, 0 to 10) is the lowest reward:risk the best pick may have.
+
+**Mode.** `period == "intraday"` gives intraday; anything else is swing with N sessions
+(`2d`=2, `1w`=5, `2w`=10, `1m`=21, `3m`=63, `Nd`=N, 1 <= N <= 126).
+
+**Swing.**
+1. Universe, then 2 years of daily bars. Drop: fewer than 120 bars, price < ₹50, 20-day median traded
+   value (close x volume) < ₹10 crore, last bar older than 3 sessions.
+2. Market regime from NIFTY 50: trend up / sideways / down from close vs EMA20/EMA50/EMA200. A down
+   regime lowers scores and adds a warning; it never silently hides results.
+3. Setups at the last completed daily bar. At least: 20-day breakout on volume, 52-week-high
+   breakout, pullback to EMA20 in an uptrend, bull flag, volatility squeeze breakout (Bollinger
+   bandwidth / NR7 / inside bar), oversold bounce in a long-term uptrend, MACD/Supertrend momentum
+   turn with ADX > 20. Score from trend alignment, ADX, relative strength vs NIFTY (3-month), volume,
+   room to resistance vs the user's target, and whether the stock's daily range can plausibly cover
+   the target within the horizon.
+4. Plan per candidate: entry from the setup; target = entry x (1 + pct/100) rounded down; stop from
+   the setup, clamped to between 0.5 x ATR and min(3 x ATR, 10%) below entry (one tick of slack for a
+   stop the setup already rounded down; a clamped stop always rounds down and is warned about, whether
+   the setup or the picker clamped it). Reward:risk is shown; below `min_rr` the candidate cannot be the
+   best pick (step 6). Size on the prices the orders really use, `costs.order_prices`: the buy LIMIT
+   (entry + 0.1%, or the SL buy's limit for a buy-stop) and the stop's limit (stop - 0.25%), so the loss
+   at the worst fill the plan allows, charges included, stays within the budget, and the quantity equals
+   trader-budget's before its own config caps (changed 2026-11-24: sizing at the bare entry and stop let a
+   0.5% / 1% worse fill lose up to 140% of the budget).
+5. For the top ~30 candidates by setup score: `first_passage` over the horizon plus `analogs`.
+   p_hit = blend of simulation and history (history weight min(n/30, 0.5)). Also `p_fill` for stop
+   entries (does price trade through the trigger in the first 2 sessions).
+6. Eligibility, then rank (changed 2026-11-24). A candidate is ELIGIBLE for the best pick only if
+   ev_r_net > 0 (the average outcome after charges; a trade that only pays before charges loses money on average), reward:risk >= `min_rr` (default 1.0) and its odds counting the fill,
+   `target_first_overall` = p_hit x p_fill (p_fill = 1 for market entries), are at least 0.10. Eligible candidates rank by
+   `rank_score` = p_hit x (0.75 + 0.25 x p_fill) (p_fill = 1 for market entries), then ev_r_net, then setup
+   score, then liquidity, then symbol; the candidates that are not eligible follow, closest first by
+   ev_r_net. Deterministic. Every Pick says `eligible` and `ineligible_reason`.
+7. Duration: median sessions to target among hits (p25 to p75), blended with the analog median; ETA
+   via `add_trading_days` from the first session. If p_hit < 0.2, say "unlikely within this period"
+   and give the typical time to reach the target from a 3x longer simulation.
+
+**Intraday.**
+- Session date: today if it is a trading day and now is before 14:30; otherwise the next trading day,
+  and the result is a **plan for the next session** (levels confirmed after 09:30).
+- During the entry window: 5-minute bars (about 60 sessions, for same-slot simulation) for the liquid
+  part of the universe (20-day median traded value >= ₹25 crore; if more than 80 names, pre-rank on
+  daily data: relative volume, gap, ATR %, trend, then keep the top 80; log what was dropped).
+- Setups at the last completed 5-minute bar: opening-range breakout (first 5-minute close above the
+  09:15-09:30 high after 09:30, volume >= 1.2x the range average), VWAP pullback-and-reclaim in an
+  uptrend, previous-day-high breakout, gap-and-go holding above the opening-range low.
+- Before the session: `detect_next_session` picks names from daily data (strong close near the high
+  on volume, NR7/inside day under resistance, clean uptrend with ATR % enough for the target) and
+  plans "buy above the opening-range high or the previous day's high, whichever is higher".
+- Stop distance for intraday between 0.3% and 2% of entry. Simulation runs from the entry slot to
+  the session's flat-by only (`market.flat_by(session date)`: 15:15, or 15:05 for sessions 2026-08-03 to
+  2026-12-04); anything open then exits at the close of the bar ending at it. Duration in minutes, ETA
+  as a clock time, never later than the flat-by.
+
+**Realism.** Every pick has `realistic_target_pct`. If the best p_hit < 0.25, the result warns:
+"Your X% in <period> is a stretch: the best candidate has a P% chance. About Y% is realistic."
+
+**Charges.** A target % that cannot beat the round-trip charges even with the whole capital in one trade
+(`costs.breakeven_pct(capital, product)`, about 0.23% for CNC on ₹5L) raises `PickError`; one under twice
+that is warned about. Per candidate, a target less than two ticks above the entry, not above the buy
+limit, or whose `profit_at_target_net` is not positive is skipped with the reason (it can never be shown
+as a winner that loses money at the target).
+
+**Speed.** NIFTY 200 swing within about 90 s on a cold cache, about 15 s warm. Cache daily bars until
+the next session's open; intraday bars for 60 s.
+
+**Pinned with the implementation (2026-11-24; `nsetrader/picker.py` docstring has the details).**
+These make the rules above exact; nothing above changes meaning.
+- Signature additions (keyword-only): `pick(..., *, events=None, workers=None)`: `events` checks
+  `data.corporate_events` for the final picks (default on, off when `$NSETRADER_FIXTURES` alone picks
+  the data); `workers` = download threads (default 10). `now` (datetime or "YYYY-MM-DD HH:MM") pins
+  `$NSETRADER_NOW` for the call. Bad input raises `picker.PickError` (a `ValueError`). Also exported:
+  `format_text(result)`, `plan_json(result, pick=None)`, `write_plan(result, path=None)`,
+  `parse_period`, `parse_money` ("30k", "Rs 30,000", "₹30,000", "5L", "2cr"), `parse_risk` ("1%" ->
+  percent), `parse_pct`, `STAGES`. `period` also takes `Nw` (5N sessions) and `Nm` (21N).
+- Progress stages are exactly `"Universe", "Prices", "Setups", "Simulation", "Ranking"`.
+- Swing horizon starts today if today is a trading day before its 09:15 open, else the next trading
+  day (changed 2026-11-24, it was "before 15:30": during a session the setups still come from
+  yesterday's completed bar, so "buy at the open today" was already in the past). During a session a
+  warning says the plan starts on the next session and that today's move is not in it; when the daily
+  series already has today's forming bar, setups whose stop or buy-stop today's prices traded, or whose
+  market entry is above its buy limit, are dropped with the reason, and a setup whose `valid_until` is
+  before the start is dropped. Intraday: 09:30 <= now < 14:30 on a trading day is
+  live; **before 09:30 on a trading day the result is a next-session plan for today** (the opening
+  range is not known yet); after 14:30, on holidays and weekends, for the next trading day.
+  Next-session plans use `detect_next_session_at` on the last daily bar dated before the session (a
+  warning when that bar is not the session right before it).
+- Per stock, the setups are tried in score order and the first whose plan sizes to >= 1 share is the
+  candidate (one candidate per stock). The top-30 selection uses `pre_score` = setup score x 0.85 in
+  a down regime x reach (1.0 when ATR % x sqrt(sessions) covers the target %, 0.85 up to 1.5x, 0.7
+  beyond; intraday uses the minutes left in the session) x 0.9 when the chart target is below the user's
+  target. Ties by symbol.
+- Live intraday: setups on the last completed 5-minute bar, plus the 2 bars before it while their own
+  `valid_until` is still ahead, no low has touched their stop since, a buy-stop has not already traded,
+  and the last close of a market entry is still at or under its buy limit (a marketable LIMIT would still
+  fill; was "within 0.5%"). A live buy-stop's `p_fill` runs only to the setup's own `valid_until` (15
+  minutes after the signal bar), not to 14:30. Next-session plans fetch 5-minute bars only for
+  their top 40 candidates and simulate from 09:30 of the session; their analogs walk the same plan one
+  session forward on daily bars (conservative: a bar touching both levels is the stop).
+- `analogs` gets `history=functools.partial(setups.history, index=<NIFTY 50>)` for swing, with
+  `daily=<daily bars>` for live intraday and `end=<plan bar>` for next-session plans.
+- Ticks: every price of a stock's plan (setup entry and stop, target, breakeven, order limits) is rounded
+  inside `market.tick_reference(month_end_close(daily, first session))`, so it is on the tick NSE set for
+  that month; `plan_meta.tick_size` / `tick_ref_close` record it.
+- `probability` blends stop-first, neither and `ev_r` with the same history weight as p_hit; the
+  simulation's own numbers are kept in `probability.simulated`. For a buy-stop the paths start filled, so
+  `target_first` is the chance IF the entry fills: `conditional_on_fill` is true, the text says "if the
+  entry fills", and `target_first_overall` = target_first x p_fill (for a market entry it equals
+  target_first).
+- Ranking (step 6): eligible candidates by `rank_score = p_hit x (0.75 + 0.25 x p_fill)`, then ev_r_net,
+  setup score, liquidity, symbol (a lexicographic order, no weighted sum; it replaced `p_hit x fill +
+  0.10 x ev + 0.05 x setup + 0.02 x liquidity` on 2026-11-24, which let a negative-EV or R:R < 1 trade be
+  the best pick).
+- `best` is the top ELIGIBLE candidate; with none eligible `best` is null, `alternatives` are the closest
+  candidates by ev_r_net (after charges) and `no_pick_reason` is one sentence with why and what would work (see §6.1).
+- Exit orders (2026-11-24, docs/research/brokers-india.md "at most one live exit order per position"):
+  intraday = ONE SL sell (trigger = stop, limit = the stop's limit) placed right after the fill, modified
+  into a LIMIT sell at the target when price gets there, up to the entry at the breakeven point and then
+  trailed, or into a marketable LIMIT at the flat-by; never a separate target sell (a leftover MIS stop can open a short).
+  Swing = ONE GTT OCO holding the stop leg (trigger, limit) and the target leg. No SL-M. Entries are LIMIT
+  (market entries: the buy limit, "do not chase above") or SL buys (trigger and buy limit).
+- Swing time exit: the last session of the period at `market.flat_by(that date)` (15:05 for sessions
+  2026-08-03 to 2026-12-04: stocks with derivatives stop continuous trading at 15:15), so the §6.1
+  example's time exit reads `"2026-12-01 15:05"`. Breakeven rule: at +1R, or halfway to the target
+  when the target is closer than 1.2R; then trail under the previous session's low (swing) or the last
+  completed 15-minute bar's low (intraday).
+- A risk budget above 10% of capital is warned once in `result.warnings` (not per pick). A year without
+  NSE's holiday list inside the horizon adds that warning. A custom list of 20 symbols or fewer names
+  every dropped symbol and why in `warnings`. Corporate events inside the holding period become pick
+  warnings and an exit step; NSE gets 15 s in total for them.
+- Measured live 2026-11-24 (Moneycontrol, Yahoo 429): NIFTY 200 swing 61.9 s cold, 3.1 s warm;
+  NIFTY 200 intraday next-session plan 52 s first run (5-minute bars + NSE events), 2.7 s warm.
+
+## 6. JSON contracts
+
+### 6.1 `pick()` result and `GET /api/job/<id>` → `result`
+
+The example is a real run (live Moneycontrol bars to the 23 Nov close, run on the 24 Nov holiday;
+refreshed 2026-11-24 after the review; `python3 -m nsetrader pick --capital 5L --pct 3 --period 1w
+--risk 30k --universe nifty200 --json`), trimmed with "...":
+
+```json
+{
+  "ok": true,
+  "generated_at": "2026-11-24T05:02:40+05:30",
+  "inputs": {"capital": 500000.0, "target_pct": 3.0, "period": "1w", "risk_amount": 30000.0, "risk_pct": null,
+             "risk_budget": 30000.0, "risk_budget_source": "amount", "risk_pct_used": null, "universe": "nifty200",
+             "symbols": null, "top": 5, "min_rr": 1.0},
+  "mode": "swing",
+  "horizon": {"sessions": 5, "label": "1 week (5 sessions)", "start": "2026-11-25", "end": "2026-12-01",
+              "flat_by": null, "entry_window": null, "session_date": null, "next_session_plan": false,
+              "time_exit": "2026-12-01 15:05"},
+  "market": { "...": "market.session_status()" },
+  "regime": {"index": "NIFTY 50", "trend": "up", "close": 25349.65, "above_ema20": true, "above_ema50": true, "above_ema200": true, "note": "..."},
+  "data": {"providers_used": ["moneycontrol"], "delayed": true, "as_of": "2026-11-23T15:30:00+05:30",
+           "notes": ["Yahoo answered HTTP 429 (rate-limited from this network); used Moneycontrol", "..."]},
+  "scanned": {"universe": 200, "with_data": 200, "liquid": 196, "with_setup": 28, "simulated": 28, "sized": 28, "...": "..."},
+  "best": { "...": "Pick" },
+  "alternatives": [ { "...": "Pick (here: 4 candidates with reward:risk 0.40-0.63, eligible false)" } ],
+  "no_pick_reason": null,
+  "warnings": ["NSE is closed today for Prakash Gurpurb Sri Guru Nanak Dev. Entries start Wed 25 Nov."],
+  "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises."
+}
+```
+
+`Pick` (shape example from a live run before 2026-11-24's switch to the after-charges rule: under the current rule this MOTHERSON.NS pick, `ev_r_net` -0.058, would be `"eligible": false`; the shape is unchanged):
+
+```json
+{
+  "rank": 1,
+  "symbol": "MOTHERSON.NS", "name": "Samvardhana Motherson International Ltd.", "industry": "Automobile and Auto Components",
+  "last_price": 165.76, "last_time": "2026-11-23T15:30:00+05:30",
+  "setup": {"id": "squeeze_breakout", "label": "Volatility squeeze breakout", "score": 61, "style": "swing"},
+  "entry": {"type": "stop", "price": 166.54, "zone": null, "valid_until": "2026-11-26", "trigger": 166.53, "qty": 2995,
+            "limit": 166.71,
+            "instruction": "Buy above ₹166.54 (SL buy, CNC: trigger ₹166.54, limit ₹166.71), valid until Thu 26 Nov"},
+  "stop": {"price": 163.13, "pct": -2.05, "basis": "below the squeeze low of Mon 23 Nov at ₹164.52 minus 0.25 x ATR"},
+  "target": {"price": 171.53, "pct": 3.0, "basis": "your 3% target", "ta_target": 169.69,
+             "ta_basis": "swing high of ₹169.69 on Wed 11 Nov; 20-day high ₹169.69"},
+  "reward_risk": 1.46,
+  "eligible": true, "ineligible_reason": null,
+  "probability": {"target_first": 0.4164, "stop_first": 0.4385, "neither": 0.1451, "p_fill": 0.806,
+                  "conditional_on_fill": true, "target_first_overall": 0.3356,
+                  "method": "3,000 simulated paths of 5 sessions, built from blocks of 5 consecutive bars of MOTHERSON.NS's last 491 bars, blended with 18 past setups (history weight 50%); the odds assume the buy-stop has filled: it fills on about 81% of simulated paths",
+                  "history": {"n": 18, "target_first": 8, "stop_first": 6, "neither": 4, "hit_rate": 0.4444}},
+  "duration": {"median": 2, "p25": 1, "p75": 3, "unit": "sessions", "label": "about 2 sessions (1 to 3)",
+               "eta": "2026-11-26", "eta_label": "by Thu 26 Nov", "likely_within_period": true},
+  "position": {"qty": 2995, "value": 499296.45, "capital_used_pct": 99.9, "limited_by": "capital", "product": "CNC",
+               "risk_budget": 30000.0, "risk_budget_source": "amount", "budget_used_pct": 43.5,
+               "max_loss": 11950.05, "max_loss_net": 13064.3, "profit_at_target": 14435.9, "profit_at_target_net": 13294.67,
+               "return_on_capital_pct": 2.66, "charges": {"at_target": {"total": 1141.23}, "at_stop": {"total": 1114.25}},
+               "cash_needed": 499889.13, "buy_limit": 166.71, "stop_limit": 162.72, "skip_reason": null},
+  "orders": {"entry_type": "stop", "trigger": 166.54, "buy_limit": 166.71, "stop_trigger": 163.13, "stop_limit": 162.72,
+             "target": 171.53, "entry_buffer_pct": 0.1, "stop_limit_gap_pct": 0.25, "exit_order": "gtt_oco"},
+  "exit_plan": {
+    "target": {"price": 171.53, "action": "Sell all at ₹171.53 (the GTT OCO target leg)"},
+    "stop": {"price": 163.13, "action": "Stop-loss sell at ₹163.13, limit ₹162.72 (the GTT OCO stop leg), placed right after the buy fills"},
+    "time_exit": {"at": "2026-12-01 15:05", "action": "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"},
+    "trail": "When price reaches ₹169.95 (+1R), modify the GTT's stop leg up to the entry ₹166.54; after that trail it under the previous session's low",
+    "breakeven_at": 169.95,
+    "steps": ["Buy 2,995 shares of MOTHERSON.NS (CNC, delivery) only if price trades above ₹166.54 by Thu 26 Nov: an SL buy with trigger ₹166.54 and limit ₹166.71, so a gap above ₹166.71 does not fill; otherwise skip the trade",
+              "Right after the fill, place ONE GTT OCO sell order for the 2,995 shares: stop leg trigger ₹163.13 (limit ₹162.72) and target leg ₹171.53. It holds both exits across sessions and cancels the other leg when one fills; never add a second sell order for the same shares",
+              "Worst case at the stop: about ₹13,064 including charges if you buy at the limit ₹166.71 and the stop fills at its limit ₹162.72 (43.5% of your ₹30,000 risk budget); a gap through the stop can lose more",
+              "..."]
+  },
+  "signals": [{"name": "Squeeze", "value": "NR7 (narrowest range of 7 sessions) + inside bar on Mon 23 Nov", "ok": true}, "..."],
+  "reasons": ["..."],
+  "warnings": ["Entry ₹166.54 is above the last price ₹165.76: it only fills if price trades through it by Thu 26 Nov (about 81% of simulated paths do)."],
+  "realistic_target_pct": 1.7,
+  "scores": {"rank_score": 0.3962, "setup": 61, "p_hit": 0.4164, "ev_r": 0.036, "ev_r_net": -0.058, "liquidity_cr": 251.6},
+  "chart": {"interval": "1d", "levels": {"entry": 166.54, "stop": 163.13, "target": 171.53, "ta_target": 169.69}}
+}
+```
+
+For intraday: `duration.unit = "minutes"`, `eta` is `"HH:MM"`, `eta_label` like `"by about 11:40 IST"`,
+`horizon.flat_by` = `market.flat_by(session date)` (`"15:05"` until 4-Dec-2026, then `"15:15"`), `horizon.entry_window = ["09:30","14:30"]`, `position.product = "MIS"`,
+`chart.interval = "5m"`.
+
+When nothing qualifies, `best` is `null`, `no_pick_reason` says why in one plain sentence, and
+`alternatives` holds the **closest candidates** (same Pick shape) so the UI can show them for context.
+(Added by the app; the UI relies on it.) `picker.pick` (k1, 2026-11-24): `best` is null when no
+candidate is eligible (ev_r_net > 0, reward:risk >= `min_rr`, p_hit >= 0.10) or when no candidate survives
+(then `alternatives` is `[]`; "p_hit >= 0.10" counts the fill: p_hit x p_fill); the closest candidates are
+ranked by ev_r_net, and the sentence names why
+nothing is eligible, the closest one's chance, reward:risk and average R, and what would work, for
+example (fixtures, 24 Nov): "No stock clears the bar for +3% in 1 week (5 sessions): none of the 8
+candidates has a positive average outcome after charges, reward:risk of at least 1.0 and at least a 10% chance counting
+the fill; the closest, SUNPHARMA.NS, has a 25% chance if its entry fills (it fills on about 4% of paths),
+reward:risk 0.59 and 0.05 R on average; a target of about 5.1% would give it reward:risk 1.0 on its 5.05%
+stop and about 1.8% is realistic in 1 week (5 sessions), so a smaller target or a longer period would fit
+better." When there is a best pick, the other eligible candidates follow it and then the
+closest ineligible ones (each with `eligible: false` and its `ineligible_reason`, e.g. "Not eligible for
+the best pick: reward:risk 0.55 is below the 1.0 minimum." for LAURUSLABS.NS in the example run). The picks
+are numbered 1.. in every case.
+The CLI prints "NO PICK: <reason>" and "CLOSEST CANDIDATES (none is eligible; ranked by average outcome)".
+
+Keys added by the picker (2026-11-24; additions only, every key above keeps its meaning; `horizon.flat_by`
+is `market.flat_by(session date)`, i.e. `"15:05"` for sessions 2026-08-03 to 2026-12-04):
+- result: `timing: {"seconds"}`; `inputs.risk_budget_source` (`"amount"|"pct"`), `inputs.risk_pct_used`
+  (the % behind a pct budget, 1.0 by default), `inputs.top`; `inputs.universe` is `"custom"` and
+  `inputs.symbols` the normalized list when symbols are given; swing `horizon.time_exit` (`"YYYY-MM-DD HH:MM"`);
+  `regime.ema20/ema50/ema200/as_of` (`trend` may be `"unknown"` without NIFTY 50 data).
+- `scanned`: `sized` (candidates with qty >= 1), `skipped_by_size`, `skip_reasons` (first 20
+  `{"symbol","reason"}` from `costs.size_position`, e.g. "one share risks ₹X, more than your ₹Y budget"),
+  `dropped` (`no_data, short_history, low_price, illiquid, stale`, plus `pre_ranked_out` and
+  `no_intraday_bars` when they apply), `simulation_errors` when a simulation failed.
+- `data.notes` also says when the series are offline fixtures, when the NSE bhavcopy filled the latest
+  session, which symbols had no data, and whether corporate events were checked.
+- Pick: `setup.style`; `entry.trigger`, `entry.qty`, `entry.limit` (the buy limit); intraday
+  `entry.valid_until` is an ISO datetime (next-session plans: 14:30 of the session), swing a date;
+  `eligible`, `ineligible_reason` (k1); `orders` = the order prices the plan was sized on (`entry_type`,
+  `trigger` (buy-stops), `buy_limit`, `stop_trigger`, `stop_limit`, `target`, `entry_buffer_pct`,
+  `stop_limit_gap_pct`, `exit_order` "gtt_oco" | "one SL sell, modified to the target");
+  `probability.simulated` (`target_first, stop_first, neither, n, seed, start, end`),
+  `probability.history_weight`, `probability.conditional_on_fill`, `probability.target_first_overall`;
+  `probability.p_fill` is null for market entries; `duration.basis/p_within_period/note`
+  (`simulate.duration_summary`); `position` carries every `costs.size_position` key (`limit_note`,
+  `cash_needed`, `qty_by_risk`, `qty_by_capital`, `risk_per_share`, `reward_risk_net`, `warnings`,
+  `assumptions` ...) computed at `buy_limit` and `stop_limit` (so `value` is qty x buy limit and
+  `max_loss_net` the loss at the stop's limit), plus `buy_limit`, `stop_limit`, `sized_on`;
+  `exit_plan.breakeven_at`; `scores.ev_r_net` (EV in R after average charges), `scores.pre_score`;
+  `scores.rank_score` is p_hit x (0.75 + 0.25 x p_fill); `plan_meta` (`setup_meta` = `Setup.meta`,
+  `opening_range`, `signal_bar_end`, `stop_clamp`, `stop_clamp_source` ("setup" | "picker"),
+  `provisional`, `tick_size`, `tick_ref_close`) for `plan_json`.
+- result: `inputs.min_rr`.
+
+### 6.2 HTTP API (`app/server.py`, bound to 127.0.0.1 only)
+
+| method | path | body / query | answer |
+| --- | --- | --- | --- |
+| GET | `/` and `/static/*` | | the UI |
+| GET | `/api/status` | | `market.session_status()` plus `"providers": data.provider_health()` |
+| POST | `/api/pick` | JSON `{capital, pct, period, risk_amount?, risk_pct?, universe, symbols}` | `{"job_id": "..."}` (400 with `{"error"}` on bad input: capital > 0; 0 < pct <= 50; 0 < risk_amount <= capital; 0 < risk_pct <= 100; period as `picker.parse_period`: `intraday`, `2d`, `1w`, `2w`, `1m`, `3m`, `Nd`, `Nw` (5N sessions) or `Nm` (21N), 1 to 126 sessions) |
+| GET | `/api/job/<id>` | | `{"state": "queued"|"running"|"done"|"error", "progress": {"stage","done","total","message"}, "result": <6.1>|null, "error": str|null}` |
+| GET | `/api/chart` | `symbol, interval=1d|5m, bars=180` | `{"symbol","interval","provider","bars":[{"time","open","high","low","close","volume"}],"overlays":{"ema20":[{"time","value"}],"ema50":[],"ema200":[],"vwap":[]}}` |
+| GET | `/api/holidays` | `year` | `{"year", "known": bool, "holidays": [{"date","name","weekday"}]}` |
+| GET | `/api/ticker` | | the NIFTY 50 strip (added 2026-11-24, see below) |
+
+Chart times: daily bars use `"YYYY-MM-DD"` strings; intraday bars use epoch seconds **shifted by
++19800** so Lightweight Charts (which renders UTC) shows IST on the axis.
+
+`python3 app/server.py --mock` serves `app/mock/*.json` instead of running the engine (for UI work
+and tests). `--port` and `--no-browser` flags; by default it opens the browser.
+
+Server details pinned by the app (additions, nothing above changes):
+- `/api/status` also returns `"mock": bool` and `"engine_ready": bool` (`nsetrader.picker` importable).
+- Errors are JSON `{"error": str, ...}`: 400 adds `"field"` (`capital`, `pct`, `period`, `risk_amount`,
+  `risk_pct`, `universe`, `symbols`, `symbol`, `interval`, `bars`, `year`, `state`); 503 adds
+  `"missing": "nsetrader.<module>"` when a module cannot be imported (modules are imported lazily, per
+  request); 403 for a foreign `Host` or `Origin` header; 415 for a non-JSON body; 413 over 64 KB;
+  429 while 3 searches are running; `/api/chart` answers 502 when the data layer fails. Error texts
+  never carry local paths (the project folder, the home folder or a user name are scrubbed).
+- CSRF and keep-alive (2026-11-24): every method other than GET / HEAD / OPTIONS is refused with 403
+  before anything else when `Origin` is not this server or `Sec-Fetch-Site` is `cross-site` /
+  `same-site`. Any answer sent before a declared body has been read (403, 405, 411, 413, 415, 400)
+  carries `Connection: close` and the connection is dropped, so the unread bytes can never run as a
+  second request (a cross-site `text/plain` POST smuggling a same-origin `/api/pick`). A body must have
+  a `Content-Length` (411 for `Transfer-Encoding`); a stalled request times out after 30 s.
+- `capital` and `risk_amount` may also be text in the forms `picker.parse_money` takes (`"30k"`,
+  `"5L"`, `"2.5 lakh"`, `"₹2,500.50"`, `"1cr"`); the page sends numbers.
+- `/api/chart` daily bars use the picker's own lookback (730 calendar days, `picker.DAILY_LOOKBACK_DAYS`)
+  for up to 300 bars, so EMA 20/50/200 on the chart print the same values as the pick's reasons.
+- `/api/pick` also accepts `risk` as an old name for `risk_pct`; a bare symbol gets `.NS`; `universe`
+  may be `custom` (then `symbols` is required). Jobs are kept 30 minutes after they finish.
+- `/api/*` is `Cache-Control: no-store`; static files are served only from `app/static/` (no path
+  traversal) with a CSP of `script-src 'self'`.
+- Mock mode: `?state=open|closed|holiday` on `/api/status` and `/api/pick` picks the market moment
+  (`--mock-state` sets the default, `--mock-delay` the seconds a search takes, default 4); intraday
+  with a closed or holiday state answers `pick_next_session.json`; symbols containing `NONE` answer
+  `pick_no_result.json`. The page accepts `?demo=swing|intraday|next|none` (fills the form and runs)
+  and `?theme=light|dark`. `app/mock/build_mock.py` rebuilds every mock file from real Moneycontrol
+  bars (see `app/README.md`). The mock picks are sized by `costs.size_position` on `costs.order_prices` (the buy limit and the
+  stop's limit, like the picker) and their `exit_plan` is worded by the same rules as `picker._exit_plan`
+  (breakeven at +1R, or halfway to the target when the target is closer than 1.2R; swing time exit at
+  `market.flat_by(last session)`; one exit order: an intraday SL sell modified into the target, a swing GTT
+  OCO, no SL-M); tests check both (mocks rebuilt offline 2026-11-24 by the final check to match).
+  Every mock pick carries `"eligible"` and `"ineligible_reason"` by the engine's rule (positive `ev_r`,
+  reward:risk >= 1, odds counting the fill p_hit x p_fill >= 0.10, §5): `best` is eligible, alternatives may not be, and the no-result
+  sample's closest candidates are all `"eligible": false`.
+- `/api/ticker` (added 2026-11-24 for the top strip, read-only, no input):
+  `{"generated_at", "as_of": "YYYY-MM-DD", "as_of_time"?: iso, "intraday": bool, "delayed": true,
+  "universe": "nifty50", "indices": [{"name": "NIFTY 50", "last", "prev_close", "change", "change_pct",
+  "as_of", "provider", "spark": [last 40 closes], "candles": [{"d","o","h","l","c"}], "live": bool}],
+  "movers": [{"symbol", "last", "prev_close", "change_pct", "as_of"}] (NIFTY 50 list order),
+  "breadth": {"advances", "declines", "unchanged", "of"}, "providers": [...], "state", "notes": [...],
+  "mock": bool}`. Real mode: `data.index_series("NIFTY 50", "1d")`; constituents from one NSE bhavcopy
+  (`data.latest_bhavcopy()`), or from `data.get_many(..., "1d")` under `$NSETRADER_FIXTURES`, when the
+  bhavcopy fails, or while the index's daily bar is still forming (`live`, so every row is from the
+  same moment). Cached in the server for 2 minutes during a session, 15 minutes otherwise; 502 when
+  nothing can be built. Mock mode: `ticker_open.json` for `?state=open` (the intraday sample's
+  10:12 moment: 15 stocks with 5-minute fixtures), else `ticker.json` (the 23 Nov close);
+  `app/mock/build_ticker.py` rebuilds both from `tests/fixtures/market` through the server's own code.
+
+## 7. UI
+
+Single page, no build step, works offline except for market data. A trading-terminal look with a
+**dark and a light theme of equal quality** (changed 2026-11-24, was "dark by default"): the default
+follows the OS (`prefers-color-scheme`, also without JS); a visible Light / Dark switch in the top bar
+overrides it and is remembered in localStorage (wrapped in try/catch; `?theme=` previews without
+saving). Colour roles: green / red only for up / down, target / stop and gains / losses; blue for the
+action, the entry line and focus; text >= 4.5:1 and marks >= 3:1 on their surface in both themes.
+Responsive down to 360 px wide with no horizontal scroll; keyboard accessible; `aria-live` progress;
+`prefers-reduced-motion` stops every animation (the tape becomes a static, scrollable row that keeps
+its edge fade and is not a tab stop). The colour-token pairs are checked by `tests/test_server.py`.
+
+- **Ticker strip** (above the top bar, added 2026-11-24; `/api/ticker`): the NSE status pill, NIFTY 50
+  last value and change (arrow + colour + sign) with a sparkline, NIFTY 50 breadth (up / down), and a
+  slowly scrolling tape of the constituents' last price and % change (paused on hover), labelled
+  "Close <date>" or "Delayed · HH:MM IST" (also on phones, next to the tape). It wraps onto two rows
+  on phones. Without data it says so with the server's `notes`.
+- **Top bar:** product name (candlestick mark), live IST clock, next open, and during a session a
+  "Flat by HH:MM" countdown (the session's `flat_by`: 15:05 for sessions 2026-08-03 to 2026-12-04, 15:15 from 2026-12-07). Data-source chip (for example "Moneycontrol,
+  delayed"); the Light / Dark switch. Sticky on desktop; it scrolls away on phones.
+- **Inputs:** capital with Indian grouping as you type and presets (₹25k, ₹50k, ₹1L, ₹5L); target %
+  with a slider and presets (1, 2, 3, 5, 10); period as a segmented control (Intraday, 2 days,
+  1 week, 2 weeks, 1 month, 3 months, custom sessions); **max loss you can take** as a main input in
+  rupees with Indian grouping (e.g. ₹30,000) and a ₹ / % toggle (default 1% when empty); advanced:
+  universe (NIFTY 50/100/200/500, custom list of `.NS` symbols). One primary button: "Find the best stock".
+  The rupee fields keep a decimal point and accept `30k`, `5L`, `2.5 lakh`, `1cr` (`app/static/money.js`,
+  the forms `picker.parse_money` takes): plain digits are regrouped as you type, anything else is left
+  as typed, shown as understood when you leave the field ("30k" becomes "30,000") or flagged as a field
+  error; text is never silently reduced to its digits. On desktop the form panel is sticky and fits the
+  window (it scrolls inside itself) with the button pinned at its bottom; every result also has a
+  "Change inputs" button.
+- **Exit plan panel** on the best-pick card (and on an alternative or closest candidate when it is the
+  focus): the numbered `exit_plan.steps`, with the target, stop, time exit and breakeven / trailing rule
+  (each with its price or time), plus "worst case ₹X including charges = Y% of your ₹Z risk budget".
+  A max loss above 10% of capital shows a warning chip under the input before the search runs.
+- **Progress:** stages Universe, Prices, Setups, Simulation, Ranking, with a bar and the current symbol.
+  A stage reported as one step (`total` <= 1, e.g. "Ranking · 0 of 1" while NSE events are checked)
+  shows a moving stripe instead of a frozen 0 %; a note says the first scan of the day takes about a
+  minute for NIFTY 200 and later scans a few seconds.
+- **Best pick card:** symbol, name, sector, setup badge; big Entry / Stop / Target numbers with % from
+  entry; Duration ("about 3 sessions, by Fri 27 Nov" or "about 1h 15m, by about 11:40 IST"); the
+  probability of target first within the period as the one hero figure, with a segmented outcome bar
+  (target first / neither / stop first) instead of a ring, because the data-viz rules used for the UI
+  rule out donuts for part-to-whole; reward:risk;
+  a price ladder (stop, entry, target on one scale with the last price marked) carrying reward:risk;
+  position, led by which limit set the size in plain words ("Size set by your capital" / "Size set by
+  your ₹30,000 risk", or the skip reason), then qty, capital used, profit at target net of charges,
+  return on capital, charges, capital left free, and a bar of the loss at the stop against the budget;
+  realism meter; "Why this stock" signal checklist; warnings.
+  Order (2026-11-24, the answer first): head, Entry / Stop / Target / Duration, a one-line summary
+  ("Buy 180 shares · Worst case ₹29,918 (99.7% of ₹30,000) · 58% chance of target first · By Thu 26 Nov"),
+  odds and position side by side, the exit plan, the price ladder, realism, why. On phones the last
+  price is a small inline line, a long stop basis is clamped to two lines ("Show more"), and the scan
+  details and data notes move below the cards. A next-session plan puts its day on every time ("until
+  Wed 25 Nov, 14:30 IST", "by about 10:25 IST on Wed 25 Nov", time exit "Wed 25 Nov, 15:05 IST"); every
+  clock time says IST. Once `entry.valid_until` (a swing date: its 15:30 close) or a live session's
+  flat-by has passed, the card says "Entry window closed ...", the entry reads "Window closed" and the
+  levels dim; a live intraday result older than 5 minutes says how old its prices are.
+  A pick with `"eligible": false` is marked everywhere it appears: a "Not recommended" badge and a
+  ribbon with the reason on its card (and on a copied plan), a flag on its row.
+- **Chart:** Lightweight Charts candlesticks (green hollow = up, red filled = down) + volume tinted the
+  same way + EMA20/50/200 (amber / magenta / teal) and VWAP (neutral) for intraday, price lines for
+  entry (blue), stop (red), target (green) and the chart target (grey, dotted); the legend buttons
+  show / hide each line, and EMA 200 starts hidden on 5-minute charts so no more than three coloured
+  lines are on screen (the overlay colours pass the dataviz all-pairs check with the entry blue in both
+  themes); 1D / 5m toggle; a table view of the last 20 bars; TradingView attribution kept.
+- **Alternatives:** ranks 2 to 5 as rows (symbol, setup, entry/stop/target, p_hit, ETA, R:R) in the
+  picker's order; choosing one makes it the focus card and chart (focus moves to its heading). The
+  setup label wraps to two lines (full text in its title). The copy explains the ranking: a pick needs
+  a positive expected value, reward:risk of at least `inputs.min_rr` (1) and a 10% chance counting the fill
+  (a buy-stop's odds read "if the entry fills" on the card, the summary and a copied plan, with
+  `probability.target_first_overall` beside them; the row label says "if filled" on phones); those that
+  pass are ranked by the chance of the target first (weighted by the fill odds), then EV and setup.
+- **Chart failure:** the subtitle names the requested interval, the entry / stop / target keys stay in
+  the legend, the table says there are no bars, and the message (no local paths) has Retry and
+  "Back to 1D" / "Try 5m"; clicking the pressed interval again retries.
+- **Empty and error states:** market holiday, data provider down (and which fallback was used), no
+  setup meets the target (show the closest and the realistic %), bad input. The empty page also shows
+  the last 30 NIFTY 50 daily candles from `/api/ticker` with a hover read-out.
+  - *Data provider down* (`scanned.with_data == 0`): an error card "Market data unavailable" with
+    `data.notes`, the provider status and Retry; no target-% wording.
+  - *No pick* (`best` null): the title names the period ("today", "on Wed 25 Nov", "in 1 week"), the
+    engine's `no_pick_reason`, the realistic % of the closest candidate (`alternatives[0]`, the one the
+    reason names), a suggestion, and actions: "Try X% instead" (only when that target still gives the
+    closest candidate reward:risk >= the minimum), "Try <longer period> instead" (swing) or "Try a
+    2-day swing instead" (intraday). With no setup at all (`scanned.with_setup == 0`) the title is "No
+    intraday setup right now" / "No setup in ..." with "Search again" (live intraday also "Search again
+    in 5 min", a visible, cancellable countdown). The closest candidates follow as rows and the first
+    one's full card, each marked "Not recommended: <reason>".
+- **Footer:** the disclaimer, "intraday trades are flat by <the session's flat-by> IST" (15:05 for
+  sessions 2026-08-03 to 2026-12-04, 15:15 from 2026-12-07; from `/api/status`), long only, no leverage.
+
+## 8. Skills (`.claude/skills/trader-*`)
+
+The pack keeps its shape (each skill: `SKILL.md` + one script, files under `trader/`), converted to
+NSE. Scripts import `nsetrader` (§4) for the clock, calendar, symbols, TLS and data instead of their
+own NYSE code. Everything user-facing says IST, ₹, NSE, `.NS`.
+
+| skill | change |
+| --- | --- |
+| trader-scanner | universe = NIFTY lists / EQUITY_L via `symbols.universe`; ORB 09:15-09:30; daily setups; `.NS` |
+| trader-news | headlines for `.NS` (Google News RSS and/or Yahoo RSS), NSE corporate announcements instead of SEC 8-Ks; IST |
+| trader-entry | 09:15 open, 15-minute ORB, NSE holidays, no early closes, data via `nsetrader.data` |
+| trader-exit | `flat_by` default 15:15; tick rounding via `market.round_to_tick`; IST |
+| trader-timemachine | 75 five-minute slots, horizon to 15:15, IST, `.NS` |
+| trader-risk | `.NS` ticker check, entry window 09:30-14:30, flat-by 15:15, ₹ limits, MIS/CNC, NSE hours |
+| trader-budget | ₹ sizing, Indian charges via `costs`, order JSON in the Indian broker's shape (research) |
+| trader-broker | Indian broker connector (research: Zerodha Kite MCP or equivalent), paper by default, same three gates |
+| trader-alerts | NSE hours and holidays, opening bell 09:15, flat-by 15:15, quotes via `nsetrader.data` |
+| trader-analyst | NSE financial results if reachable; otherwise clearly marked US-only |
+| trader-pelosi | US Congress only; marked as not applicable to NSE, unchanged otherwise |
+| trader-pick (new) | `/trader-pick`: capital, percentage, period and risk (₹ or %) -> runs `python3 -m nsetrader pick --json` from PROJECT_ROOT (`pick.py` in the skill folder is the same command from anywhere), explains the result, can write `trader/plan.json` (`--write-plan`) for the rest of the pack |
+
+`trader/config.json` defaults for India: `"currency": "INR"`, `"flat_by": "15:15"`,
+`"no_entries_before": "09:30"`, `"no_entries_after": "14:30"`, `"paper": true`, `"broker": "paper"`.
+
+Hand-off files keep every US key with its meaning; skills only add keys. `trader/watchlist.json`
+(trader-scanner) and `trader/entry.json` (trader-entry) add `"currency": "INR"`, `"exchange": "NSE"`,
+`"timezone": "IST"` (entry.json also `"product": "MIS"`, `"flat_by"` = `market.flat_by(date)`,
+`"entry_window"`, `"close_time"`); their timestamps (`created_at`, `checked_at`) are ISO 8601 with
+`+05:30`; `source` is the provider that served the bars; `entry.json["time"]` stays `"9:45 AM"` style
+(IST) because trader-exit parses it. A trigger counts only when its bar closes inside the half-open
+entry window (09:30 <= close < 14:30, never at or after the flat-by). Full key lists:
+`docs/skills/trader-scanner.md`, `docs/skills/trader-entry.md`.
+
+`trader/plan.json` from `python3 -m nsetrader pick --write-plan` (`picker.plan_json`, the best pick)
+has every trader-exit key (`docs/skills/trader-exit.md`) with `"created_by": "trader-pick"`,
+`"stop_rule": "price"`, `"product"` `"MIS"` or `"CNC"`, `"interval"` `"5m"` (intraday) or `"1d"` (swing),
+`"date"` = the session (intraday) or the first session of the swing period, `"flat_by"` =
+`market.flat_by` of that session (intraday) or of the swing's last session; live intraday plans set
+`"entry_time"` (the signal bar's close, `"10:15"`) and `"entry_bar"` (09:15 = bar 0) so
+trader-timemachine can replay them, an opening-range breakout is `"setup": "orb"` with its
+`"opening_range"`; next-session and swing plans leave `entry_time` / `entry_bar` / `opening_range` null.
+Added keys: `mode`, `next_session_plan`, `provisional`, `setup_id`, `setup_label`, `entry_type`,
+`entry_instruction`, `valid_until`, `hold_until` (the last session of the period), `time_exit`, `trail`,
+`exit_steps`, `qty`, `risk_budget`, `risk_budget_source`, `max_loss`, `max_loss_net`,
+`profit_at_target_net`, `capital`, `probability`, `duration`, `source`, `tick_ref_close` (the previous
+month-end close that sets the month's tick, §4.2). For swing plans the time exit is
+on `hold_until`. A **swing plan** is one with `product` CNC, `mode` swing, `interval` 1d, or a `hold_until`
+after its `date` (decided 2026-11-24, k6): trader-alerts `add --from-plan` writes its stop and target
+rules with `"date"` = the first session and `"until"` = `hold_until` (watched every session in between;
+only a quote from a session in that range rings them) and one time rule `<code>-time-exit` on
+`hold_until` at `time_exit.at` (else `market.flat_by(hold_until)`), never a flat-by on the entry day;
+trader-exit `show` prints it as a CNC swing (first session to `hold_until`, daily bars, a "Time exit"
+line); trader-timemachine refuses it in plain words ("replays day trades only") and points to the pick's
+own simulation. Alert rules from a plan carry `"product"` (MIS / CNC) so a ring says what to do: an MIS
+target is a modify of the stop the user sends now (trader-broker `ticket.py target`; nothing rests at
+Kite), an MIS stop is the SL sell placed after the fill, a CNC stop or target is the GTT OCO's leg. Rule
+ids are shell-safe (`&` dropped: `M&M.NS` gives `mm-plan-stop`).
+
+`trader/orders.json` (trader-budget -> trader-risk -> trader-broker; added 2026-11-24 so the three skills
+and anything that reads the order agree; full key lists in `docs/skills/trader-budget.md`,
+`trader-risk.md`, `trader-broker.md`): the US document and order keys are kept with NSE values
+(`symbol` `.NS`, `qty` whole shares as a string, `type` `"limit"`/`"stop_limit"`, `order_class`
+`"bracket"` = entry plus protective legs, `take_profit_limit_price` / `stop_loss_stop_price` /
+`stop_loss_limit_price` as rupee strings, `why`, `plan`; `created_at` is IST ISO). Each order adds the
+Zerodha Kite fields of the call to make now (`docs/research/brokers-india.md` §3.4: `variety`, `exchange`
+"NSE", `tradingsymbol` = `symbols.nse_code`, `transaction_type`, `quantity` (int), `product` MIS/CNC,
+`order_type` LIMIT/SL (never MARKET or SL-M without `market_protection`), `price`, `trigger_price`,
+`validity`, `tag` `tr<YYMMDD><NN><role>`, `mode`, `tool`, `legacy_tool`) and `legs`
+(`[{"role","when","tool","legacy_tool","args"}]`: MIS entry -> stop (SL sell after the fill) -> target
+and flatten (modifies of that stop); CNC entry -> `gtt_oco`). Prices are tick-rounded (buy up, stop /
+stop limit / target down) and the size is worked out from the buy limit to the stop's limit with both
+legs' charges (`costs.size_position`). The order's `plan` block (notes, never sent to Kite) carries the
+plan's `entry`, `stop`, `target`, `flat_by`, `product`, `date`, and since 2026-11-24 `valid_until`,
+`hold_until`, `mode`, `provisional`, `next_session_plan` and `budget` (the budget it was sized with). The
+fingerprint trader-risk records (identical in trader-broker) covers the US keys, the Kite keys, `legs`,
+`flat_by`, `style` and those plan keys (`PLAN_FINGERPRINT_KEYS`), so an order edited after its PASS is not
+READY; `why` and the other plan notes are left out.
+
+**An entry is only good while its plan is** (added 2026-11-24). trader-budget refuses to size, and
+trader-risk blocks, an entry when: an intraday (MIS) plan is for another session (trader-risk: the
+order's `plan.date`, else the orders file's `created_at`); now is at or past an intraday `valid_until`
+time; a swing (CNC) order would reach NSE (today, or an AMO's session: the next trading day, or today
+before 09:15) after the plan's `valid_until` date (else its `date`) or `hold_until`; the plan is
+provisional (`provisional`, or `next_session_plan` on MIS: the levels wait for the 09:15-09:30 opening
+range, re-run the pick after 09:30); or a fresh price (prices.json / quote, under 15 minutes old; with
+NSE shut, a price from the last completed session) is at or below the stop trigger ("stopped out") or at
+or above the target. trader-risk also blocks an entry whose NSE code is not in `symbols.universe("all")`
+(an exit only warns), prints the worst-case reward:risk (limit to target vs limit to the stop's limit)
+with a warning under `min_reward_risk`, and, with no config budget and no portfolio, checks against the
+order's `plan.budget`. trader-broker shows an entry READY only while that still holds (and, for MIS,
+before `no_entries_after`); its yes must name nothing but this order (no other NSE code or `.NS` / `.BO`
+symbol, every number one of its amounts, no contradicting side, product or type word), with one order in
+the batch too. A paper AMO is never filled when placed: it rests for its session and is cancelled only
+after that session's close. Config money limits are rupees under `max_loss_per_trade`, `max_daily_loss`,
+`max_order`, `min_order` (the US `*_usd` names are still read as rupees), plus `risk_pct`, `product`,
+`entry_buffer_pct` (0.1), `stop_limit_gap_pct` (0.25), `stop_order_type` ("SL"); `max_orders_per_day`
+defaults to 20. There is no pattern-day-trader rule on NSE (`pdt_guard` is ignored). Paper trading
+(`"paper": true`) never calls a broker tool: trader-broker fills approved orders in
+`trader/state/paper.json` from delayed `nsetrader.data` prices and writes the fills to
+`trader/state/broker.json` and `trader/portfolio.json` like live fills (a new `portfolio.json` starts from the
+config's `budget`, else the order's `plan.budget`, the same fallback trader-risk uses; added 2026-11-24 after
+the end-to-end run, where the first paper fill without a config failed). Without a `trader/config.json`,
+trader-budget's lines say "the default" (the plan's capital, 1% of it per trade), never "your config".
+
+## 9. Testing
+
+- `python3 -m unittest discover -s tests -t .` must pass offline. Fixtures are real data captured once
+  (`tests/fixtures/`), with the capture command in a comment.
+- `tests/test_server.py` also runs `app/static/money.js` under JavaScriptCore (`jsc`, when present) for
+  the rupee-field parsing, checks the colour-token contrast pairs of `styles.css` in both themes, the
+  keep-alive request-smuggling guard, and that the mock picks follow the recommendation rule.
+- Live checks: `NSETRADER_LIVE=1 python3 -m unittest ...`.
+- **Market fixtures and the `fixture` provider.** `tests/fixtures/market/` holds real Moneycontrol data
+  captured on 2026-11-24 with `python3 -m nsetrader capture ...` (exact commands in its README.md):
+  daily bars 2024-11-21 .. 2026-11-23 for the 50 NIFTY 50 stocks and `NIFTY 50`, and 5-minute bars
+  2025-11-24 .. 2026-11-23 (246 sessions) for RELIANCE, HDFCBANK, ICICIBANK, INFY, TCS, SBIN,
+  BHARTIARTL, AXISBANK, KOTAKBANK, LT, ITC, M&M, BAJFINANCE, TATASTEEL, BAJAJ-AUTO and `NIFTY 50`.
+  Engine tests set `NSETRADER_FIXTURES=<dir>[<os.pathsep><dir>...]` (relative paths resolve against
+  the project root) plus `NSETRADER_NOW`, and call `data.get_series` / `get_many` / `index_series` /
+  `quote` as usual:
+  - files are `<dir>/<SYMBOL>_<interval>.json[.gz]` holding `Series.to_dict()`; the name is
+    `data.fixture_filename(symbol, interval)` (`M&M.NS_5m.json.gz`, `NIFTY_50_1d.json.gz`); the bare
+    code (`TCS_1d.json`) and URL-encoded (`M%26M.NS_1d.json`) names are accepted too;
+  - only bars that have **ended** by `now_ist()` are returned, so `NSETRADER_NOW="2026-11-20 11:02"`
+    replays that session up to the 10:55 bar, and the daily series ends on 19 Nov (no look-ahead);
+  - a missing interval is resampled from a finer file (5m -> 15m / 60m / 1d);
+  - the file's symbol and interval must match; a missing file raises `DataError` naming the file
+    expected; nothing touches the network. Write new fixtures with `data.write_fixture(series, dir)`.
+  Raw provider answers for the parser tests are in `tests/fixtures/data/` (README there).
+- Pin the clock with `NSETRADER_NOW` in tests. Cover: holidays (24-Nov-2026 is closed, 15-Jan-2026
+  is closed), weekends, 09:14/09:15/14:30/15:15/15:30 boundaries, `.NS` round trips including
+  `M&M.NS` and `BAJAJ-AUTO.NS`, tick rounding directions, no look-ahead in detectors, deterministic
+  simulation, the JSON shapes above.

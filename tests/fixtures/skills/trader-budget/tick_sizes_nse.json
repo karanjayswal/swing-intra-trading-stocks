@@ -1,0 +1,16 @@
+{
+  "as_of": "2026-11-24",
+  "source": "NSE circular NSE/CMTR/67133 dated 13-Mar-2025 (effective trade date 15-Apr-2025), amending NSE/CMTR/62174 dated 24-May-2024 (effective 10-Jun-2024); restated in the NSE Capital Market Consolidated Circular NSE/CMTR/73927 (28-Apr-2026) chapter 3.3, and repeated unchanged as the normal-market table in NSE/CMTR/76441 (21-Sep-2026). https://nsearchives.nseindia.com/content/circulars/CMTR67133.pdf",
+  "effective_from": "2025-04-15",
+  "default": 0.05,
+  "bands": [
+    {"max_price": 250, "tick": 0.01},
+    {"max_price": 1000.01, "tick": 0.05},
+    {"max_price": 5000.01, "tick": 0.10},
+    {"max_price": 10000.01, "tick": 0.50},
+    {"max_price": 20000.01, "tick": 1.00},
+    {"max_price": null, "tick": 5.00}
+  ],
+  "nse_table": "below 250: 0.01 | >=250 to 1,000: 0.05 | >1,000 to 5,000: 0.10 | >5,000 to 10,000: 0.50 | >10,000 to 20,000: 1.00 | >20,000: 5.00 (rupees)",
+  "notes": "1) Boundaries: NSE's upper limits 1,000 / 5,000 / 10,000 / 20,000 are INCLUSIVE (exactly 1,000.00 ticks at 0.05) while the loader treats max_price as exclusive, so those bands use 1000.01 etc.; for prices quoted in paise this is exact. 250 is exclusive in NSE's table (250.00 ticks at 0.05), so it stays 250. 2) The tick is NOT set by the live price: NSE reviews it monthly and the closing price on the last trading day of the previous month fixes the tick for the whole month (IPO: issue price; new listing: close 3 trading days before listing; splits/bonus keep the old tick until the next monthly review). A stock that crossed a band edge this month keeps last month's tick. The ticks nest (0.01 | 0.05 | 0.10 | 0.50 | 1.00 | 5.00, each divides the next), so a price on the coarser grid is always valid; near a band edge, rounding with the larger of the two ticks is always safe. The authoritative per-security tick is in NSE's daily security file (NSE_CM_security_ddmmyyyy.csv.gz, https://www.nseindia.com/all-reports). 3) Applies to all securities in series EQ, T0, BE, BZ, BO, RL, AF (and their BL series) in the CM segment, F&O or not; stock futures use the same tick as their underlying. ETFs are excluded: Rs 0.01 (new gold ETFs Rs 0.05, NSE/CMTR/76101). Block-deal window (BL/TL series) uses Rs 0.01 for all prices from 12-Oct-2026 (NSE/CMTR/76441). The Closing Auction Session uses the normal-market tick (NSE/CMTR/77355). 4) Verified 2026-11-24: in the 23-Nov-2026 bhavcopy, the open/high/low/last of all 2,314 EQ-series stocks in EQUITY_L sit on the grid this table gives for their 30-Oct-2026 close, with no exceptions."
+}

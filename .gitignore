@@ -1,0 +1,9 @@
+.cache/
+trader/
+__pycache__/
+*.pyc
+
+# your corporate CA bundle: machine-specific, never publish
+cacert.pem
+*.pem
+.DS_Store

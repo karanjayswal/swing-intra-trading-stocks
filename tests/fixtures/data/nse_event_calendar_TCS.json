@@ -1,0 +1,30 @@
+[
+{
+"symbol": "TCS",
+"company": "Tata Consultancy Services Limited",
+"purpose": "Financial Results/Dividend",
+"bm_desc": "Approval of financial results for the financial year ending March 31, 2026 and recommendation of a final dividend, if any.",
+"date": "09-Apr-2026"
+},
+{
+"symbol": "TCS",
+"company": "Tata Consultancy Services Limited",
+"purpose": "Financial Results/Dividend",
+"bm_desc": "To consider and approve the financial results for the period ended Jun 30, 2026 and dividend",
+"date": "09-Jul-2026"
+},
+{
+"symbol": "TCS",
+"company": "Tata Consultancy Services Limited",
+"purpose": "Financial Results/Dividend",
+"bm_desc": "Approval of the Financial Results and consideration of declaration of second interim dividend",
+"date": "08-Oct-2026"
+},
+{
+"symbol": "TCS",
+"company": "Tata Consultancy Services Limited",
+"purpose": "Financial Results",
+"bm_desc": "SYNTHETIC future row added for tests",
+"date": "08-Jan-2027"
+}
+]

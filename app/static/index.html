@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#070a10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f2f4f7" media="(prefers-color-scheme: light)">
+<title>NSE Stock Finder</title>
+<link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/styles.css">
+<script src="/static/theme.js"></script>
+</head>
+<body>
+<a class="skip" href="#results">Skip to results</a>
+
+<div class="tape" id="tape" role="region" aria-label="Market overview">
+  <div class="tape__inner">
+    <span class="pill" id="status-pill" data-state="unknown"><span class="pill__dot" aria-hidden="true"></span><span id="status-text">Checking NSE</span></span>
+    <span class="tape__div" aria-hidden="true"></span>
+    <div class="idx" id="idx" hidden>
+      <span class="idx__name" id="idx-name">NIFTY 50</span>
+      <span class="idx__last num" id="idx-last"></span>
+      <span class="idx__chg num" id="idx-chg"></span>
+      <svg class="idx__spark" id="idx-spark" viewBox="0 0 76 20" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+    </div>
+    <div class="breadth" id="breadth" hidden></div>
+    <div class="tape__scroll" id="tape-scroll" aria-hidden="true" tabindex="-1"><div class="tape__track" id="tape-track"></div></div>
+    <span class="tape__asof" id="tape-asof"></span>
+    <span class="sr-only" id="tape-summary"></span>
+  </div>
+</div>
+
+<header class="topbar" role="banner">
+  <div class="topbar__inner">
+    <div class="brand">
+      <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+        <rect class="bg" x="0.5" y="0.5" width="31" height="31" rx="9"/>
+        <path class="u w" d="M9 10.5v13"/><rect class="u" x="7" y="14" width="4" height="7" rx="1"/>
+        <path class="d w" d="M16 7.5v13"/><rect class="d" x="14" y="10" width="4" height="6.5" rx="1"/>
+        <path class="u w" d="M23 5v14"/><rect class="u" x="21" y="7" width="4" height="9" rx="1"/>
+      </svg>
+      <div class="brand__text">
+        <span class="brand__name">nse<span>trader</span></span>
+        <span class="brand__sub">NSE stock finder · intraday &amp; swing</span>
+      </div>
+    </div>
+
+    <div class="session" aria-label="Market session">
+      <div class="clock" title="India Standard Time">
+        <span class="clock__time" id="clock-time">--:--:--</span>
+        <span class="clock__zone">IST</span>
+        <span class="clock__date" id="clock-date"></span>
+      </div>
+      <span class="chip chip--count" id="flat-chip" hidden><span class="chip__label">Flat by 15:15</span><span class="chip__value" id="flat-countdown"></span></span>
+      <span class="chip" id="next-chip" hidden><span class="chip__label">Next open</span><span class="chip__value" id="next-open"></span></span>
+      <span class="chip chip--source" id="source-chip" hidden><span class="chip__value" id="source-text"></span></span>
+      <span class="chip chip--mock" id="mock-chip" hidden title="The server runs with --mock: results are fixed samples from app/mock">Mock data</span>
+    </div>
+
+    <div class="theme-switch" role="group" aria-label="Colour theme">
+      <button type="button" data-theme-set="light" aria-pressed="false" title="Light theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span>Light</span>
+      </button>
+      <button type="button" data-theme-set="dark" aria-pressed="true" title="Dark theme">
+        <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span>Dark</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="layout" id="main">
+  <aside class="panel" aria-labelledby="form-title">
+    <form class="card form" id="pick-form" novalidate>
+      <div class="form__head">
+        <h1 class="form__title" id="form-title">Find one stock to trade</h1>
+        <p class="form__lede">Your money, the move you want, how long you can hold. The scan does the rest.</p>
+      </div>
+
+      <div class="field" id="field-capital">
+        <label class="field__label" for="capital">Capital</label>
+        <div class="input input--prefix">
+          <span class="input__affix" aria-hidden="true">₹</span>
+          <input id="capital" name="capital" inputmode="decimal" autocomplete="off" spellcheck="false" value="1,00,000" aria-describedby="capital-hint capital-error">
+        </div>
+        <div class="presets" role="group" aria-label="Capital presets">
+          <button type="button" class="preset" data-capital="25000">₹25k</button>
+          <button type="button" class="preset" data-capital="50000">₹50k</button>
+          <button type="button" class="preset" data-capital="100000">₹1L</button>
+          <button type="button" class="preset" data-capital="500000">₹5L</button>
+        </div>
+        <p class="field__hint" id="capital-hint">1 lakh rupees</p>
+        <p class="field__error" id="capital-error" role="alert"></p>
+      </div>
+
+      <div class="field" id="field-pct">
+        <div class="field__row">
+          <label class="field__label" for="pct">Target move</label>
+          <div class="input input--suffix input--small">
+            <input id="pct" name="pct" inputmode="decimal" autocomplete="off" value="3" aria-describedby="pct-hint pct-error">
+            <span class="input__affix" aria-hidden="true">%</span>
+          </div>
+        </div>
+        <input class="slider" id="pct-slider" type="range" min="0.5" max="20" step="0.1" value="3" aria-label="Target move in percent" aria-valuetext="3 percent">
+        <div class="presets" role="group" aria-label="Target presets">
+          <button type="button" class="preset" data-pct="1">1%</button>
+          <button type="button" class="preset" data-pct="2">2%</button>
+          <button type="button" class="preset" data-pct="3">3%</button>
+          <button type="button" class="preset" data-pct="5">5%</button>
+          <button type="button" class="preset" data-pct="10">10%</button>
+        </div>
+        <p class="field__hint" id="pct-hint">The price move you want from the stock.</p>
+        <p class="field__error" id="pct-error" role="alert"></p>
+      </div>
+
+      <fieldset class="field" id="field-period">
+        <legend class="field__label">Time period</legend>
+        <div class="segmented" id="period-group">
+          <label class="seg"><input type="radio" name="period" value="intraday"><span>Intraday</span></label>
+          <label class="seg"><input type="radio" name="period" value="2d"><span>2 days</span></label>
+          <label class="seg"><input type="radio" name="period" value="1w" checked><span>1 week</span></label>
+          <label class="seg"><input type="radio" name="period" value="2w"><span>2 weeks</span></label>
+          <label class="seg"><input type="radio" name="period" value="1m"><span>1 month</span></label>
+          <label class="seg"><input type="radio" name="period" value="3m"><span>3 months</span></label>
+          <label class="seg"><input type="radio" name="period" value="custom"><span>Custom</span></label>
+        </div>
+        <div class="custom-period" id="custom-period" hidden>
+          <label for="sessions">Sessions</label>
+          <div class="input input--small">
+            <input id="sessions" name="sessions" inputmode="numeric" value="7" aria-describedby="period-error">
+          </div>
+          <span class="custom-period__hint">1 to 126 trading sessions</span>
+        </div>
+        <p class="field__hint" id="period-hint">Swing trade, delivery (CNC): 5 trading sessions.</p>
+        <p class="field__error" id="period-error" role="alert"></p>
+      </fieldset>
+
+      <div class="field" id="field-risk">
+        <div class="field__row">
+          <label class="field__label" for="risk">Max loss you can take</label>
+          <div class="unit-toggle" role="group" aria-label="Max loss in rupees or percent">
+            <button type="button" data-unit="amount" aria-pressed="true" aria-label="Rupees">₹</button>
+            <button type="button" data-unit="pct" aria-pressed="false" aria-label="Percent of capital">%</button>
+          </div>
+        </div>
+        <div class="input input--prefix input--risk">
+          <span class="input__affix" id="risk-prefix" aria-hidden="true">₹</span>
+          <input id="risk" name="risk" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="1,000" aria-describedby="risk-hint risk-error">
+          <span class="input__affix input__affix--end" id="risk-suffix" aria-hidden="true" hidden>% of capital</span>
+        </div>
+        <div class="presets" role="group" aria-label="Max loss presets, percent of capital">
+          <button type="button" class="preset" data-riskpct="0.5">0.5%</button>
+          <button type="button" class="preset" data-riskpct="1">1%</button>
+          <button type="button" class="preset" data-riskpct="2">2%</button>
+          <button type="button" class="preset" data-riskpct="5">5%</button>
+        </div>
+        <p class="risk-warn" id="risk-warn" role="status" hidden></p>
+        <p class="field__hint" id="risk-hint">Empty means 1% of capital. The stop comes from the chart; the quantity is sized so a stop-out costs at most this, charges included.</p>
+        <p class="field__error" id="risk-error" role="alert"></p>
+      </div>
+
+      <details class="advanced" id="advanced">
+        <summary><span>Advanced</span><span class="advanced__summary" id="advanced-summary">NIFTY 200</span></summary>
+        <div class="advanced__body">
+          <div class="field" id="field-universe">
+            <label class="field__label" for="universe">Stocks to scan</label>
+            <div class="input input--select">
+              <select id="universe" name="universe" aria-describedby="universe-error">
+                <option value="nifty50">NIFTY 50</option>
+                <option value="nifty100">NIFTY 100</option>
+                <option value="nifty200" selected>NIFTY 200</option>
+                <option value="nifty500">NIFTY 500</option>
+                <option value="custom">Custom list</option>
+              </select>
+            </div>
+            <p class="field__error" id="universe-error" role="alert"></p>
+          </div>
+          <div class="field" id="field-symbols" hidden>
+            <label class="field__label" for="symbols">Symbols</label>
+            <textarea id="symbols" name="symbols" rows="3" spellcheck="false" autocapitalize="characters" placeholder="RELIANCE.NS, TCS.NS, M&amp;M.NS" aria-describedby="symbols-hint symbols-error"></textarea>
+            <p class="field__hint" id="symbols-hint">NSE symbols, comma or space separated. A bare code gets .NS.</p>
+            <p class="field__error" id="symbols-error" role="alert"></p>
+          </div>
+        </div>
+      </details>
+
+      <p class="field__error form__error" id="form-error" role="alert"></p>
+      <div class="form__submit">
+        <button class="btn-primary" id="submit" type="submit">
+          <span class="btn-primary__label">Find the best stock</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <p class="form__note" id="form-note">Long only · no leverage · intraday flat by <span class="js-flat">15:15</span> IST</p>
+      </div>
+    </form>
+  </aside>
+
+  <section class="results" id="results" aria-label="Results" tabindex="-1">
+    <div id="view"></div>
+  </section>
+</main>
+
+<footer class="footer" role="contentinfo">
+  <div class="footer__inner">
+    <p class="footer__disclaimer" id="disclaimer">Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises.</p>
+    <ul class="footer__rules">
+      <li>Intraday trades are flat by <span class="js-flat">15:15</span> IST</li>
+      <li>Long only</li>
+      <li>No leverage, no shorting</li>
+      <li>Swing trades are delivery (CNC)</li>
+    </ul>
+    <p class="footer__credits">Charts by <a href="https://www.tradingview.com/" rel="noopener noreferrer" target="_blank">TradingView</a> Lightweight Charts™ (Apache-2.0). Prices via Moneycontrol and NSE, delayed.</p>
+  </div>
+</footer>
+
+<div class="tooltip" id="tooltip" role="tooltip" hidden></div>
+<div class="sr-only" aria-live="polite" id="live"></div>
+
+<script src="/static/vendor/lightweight-charts.standalone.production.js"></script>
+<script src="/static/money.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

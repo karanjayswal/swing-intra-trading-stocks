@@ -1,0 +1,70 @@
+{
+ "chart": {
+  "result": [
+   {
+    "meta": {
+     "currency": "INR",
+     "symbol": "RELIANCE.NS",
+     "exchangeName": "NSI",
+     "instrumentType": "EQUITY",
+     "regularMarketTime": 1795428000,
+     "gmtoffset": 19800,
+     "timezone": "IST",
+     "exchangeTimezoneName": "Asia/Kolkata",
+     "regularMarketPrice": 1351.0,
+     "chartPreviousClose": 1363.0,
+     "previousClose": 1377.5,
+     "dataGranularity": "1d",
+     "range": ""
+    },
+    "timestamp": [
+     1795059900,
+     1795146300,
+     1795405500
+    ],
+    "indicators": {
+     "quote": [
+      {
+       "open": [
+        1361.9,
+        1369.0,
+        1381.0
+       ],
+       "high": [
+        1382.5,
+        1383.0,
+        1390.0
+       ],
+       "low": [
+        1349.7,
+        null,
+        1346.9
+       ],
+       "close": [
+        1375.6,
+        1377.5,
+        1351.0
+       ],
+       "volume": [
+        14486599,
+        13167730,
+        15392522
+       ]
+      }
+     ],
+     "adjclose": [
+      {
+       "adjclose": [
+        1375.6,
+        1377.5,
+        1351.0
+       ]
+      }
+     ]
+    }
+   }
+  ],
+  "error": null
+ },
+ "_note": "SYNTHETIC sample in Yahoo's v8 chart shape (values copied from Moneycontrol/NSE for 19-23 Nov 2026; one low set to null on purpose)."
+}

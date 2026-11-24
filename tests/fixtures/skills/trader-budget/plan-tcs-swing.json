@@ -1,0 +1,6 @@
+{"created_by": "trader-pick", "symbol": "TCS.NS", "side": "buy", "date": "2026-11-25", "valid_until": "2026-11-26",
+ "setup": "breakout_20d", "entry_type": "stop", "entry": 2502.0, "entry_time": null, "interval": "1d",
+ "stop": 2400.0, "stop_rule": "price", "stop_label": "below the 23-Nov low (2,401.00)",
+ "target": 2655.0, "target_r": 1.5, "target_label": "1.5R", "risk_per_share": 102.0, "reward_risk": 1.5,
+ "flat_by": "15:15", "exchange": "NSE", "currency": "INR", "product": "CNC", "timezone": "IST", "tick_size": 0.1,
+ "mode": "swing", "next_session_plan": false, "hold_until": "2026-12-09"}

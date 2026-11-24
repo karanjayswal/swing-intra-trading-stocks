@@ -1,0 +1,9 @@
+{
+  "rules": [
+    {"id": "opening-bell", "type": "opening_bell"},
+    {"id": "tcs-plan-stop", "symbol": "TCS.NS", "type": "stop", "price": 2356.0, "note": "plan stop: opening-range midpoint", "product": "MIS", "date": "2026-11-20"},
+    {"id": "tcs-plan-target", "symbol": "TCS.NS", "type": "target", "price": 2483.2, "note": "plan target: 2R (two times the risk)", "product": "MIS", "date": "2026-11-20"},
+    {"id": "tcs-flat-by", "symbol": "TCS.NS", "type": "time", "at": "15:05", "label": "flat by close", "before_close": true, "product": "MIS", "date": "2026-11-20"},
+    {"id": "tcs-move-2", "symbol": "TCS.NS", "type": "pct_move", "pct": 2}
+  ]
+}

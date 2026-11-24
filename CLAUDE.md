@@ -1,0 +1,29 @@
+# swing-intra-trading-stocks
+
+An NSE (India) stock finder for intraday and swing trades, plus the `trader-*` skill pack
+adapted to the Indian market. The full contract every module follows is in
+[docs/DESIGN.md](docs/DESIGN.md); read the section for the part you touch before editing.
+
+## Rules that apply everywhere
+
+- **Python 3.9+ standard library only.** No pip installs. JavaScript in the UI is plain ES2020, no build step.
+- **Market rules (NSE cash market):** India Standard Time (UTC+05:30, no DST). Session 09:15 to 15:30.
+  Opening range 09:15 to 09:30. Intraday entries 09:30 to 14:30. **Every day trade is flat by 15:15**,
+  read from `market.flat_by(session_date)`: it returns 15:05 for sessions 2026-08-03 to 2026-12-04, because
+  then F&O stocks stop continuous trading at 15:15 (closing auction) and brokers square off MIS
+  from 15:05 (docs/research/india-rules.md); 15:15 from 2026-12-07 (and before 2026-08-03). Never later than 15:15.
+  Trading days follow the NSE holiday list (`nsetrader/data/nse_holidays.json`, refreshed from NSE's API).
+  Never hard-code NYSE hours, New York time, or US holidays.
+- **Symbols:** keep `.NS` symbols exactly as given (`RELIANCE.NS`, `M&M.NS`, `BAJAJ-AUTO.NS`). A bare
+  symbol is normalized by appending `.NS`. Strip `.NS` only at the edge where a broker API needs the
+  bare NSE code. URL-encode `&`.
+- **Money:** rupees, shown as `₹1,23,456.70` (Indian digit grouping). Whole shares. No leverage, no
+  shorting, by default.
+- **Network:** this machine is behind a TLS-intercepting proxy. All HTTPS goes through
+  `nsetrader.net` (CA bundle: `$NSETRADER_CA_BUNDLE`, `$SSL_CERT_FILE`, then `./cacert.pem`). Never
+  disable certificate verification. Yahoo often answers HTTP 429 from this network; the data layer
+  falls back to Moneycontrol, then NSE archives.
+- **Tests:** `python3 -m unittest discover -s tests -t .` runs offline on fixtures in `tests/fixtures/`.
+  Tests that touch the network run only when `NSETRADER_LIVE=1`.
+- **Honesty:** probabilities are simulations from the stock's own history, never promises. Every
+  user-facing result carries the not-investment-advice note.

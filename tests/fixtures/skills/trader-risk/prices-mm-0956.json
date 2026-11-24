@@ -1,0 +1,5 @@
+{"as_of": "2026-11-19T04:26:00Z", "as_of_ist": "2026-11-19T09:56:00+05:30", "source": "fixture", "currency": "INR", "exchange": "NSE",
+ "note": "trader-alerts' prices.json shape. M&M.NS 09:50 bar close 3,452.00 (Moneycontrol 5-minute bars, 2026-11-19), quoted at its bar end 09:55 IST.",
+ "prices": {"M&M.NS": 3452.0},
+ "detail": {"M&M.NS": {"prev_close": 3359.1, "change_pct": 2.77, "time": "2026-11-19T04:25:00Z", "time_ist": "2026-11-19T09:55:00+05:30",
+                       "source": "fixture", "fetched": "2026-11-19T04:26:00Z", "fetched_ist": "2026-11-19T09:56:00+05:30", "currency": "INR"}}}
