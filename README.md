@@ -10,6 +10,11 @@ stop-out costs no more than your limit (Indian charges included), and the exact 
 When no stock is good enough, it says so plainly ("no pick"), explains why, and shows the closest
 candidates marked **Not recommended**. It never places an order on its own.
 
+A second tab, **Analyze a stock**, takes one company name ("reliance", "tata motors", "m&m") and writes
+one honest page about it: the chance of a move measured from history (with the base rate of a typical
+stock next to it), the chart with Smart Money Concepts, the results NSE has on file, the news and what
+the big money did. See [Analyze a stock](#analyze-a-stock-the-second-tab).
+
 > Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and
 > unofficial. Probabilities are simulations from past prices, not promises. SEBI's own study found that
 > about 7 in 10 individual intraday traders in the cash segment lost money in FY2022-23.
@@ -46,7 +51,13 @@ scan of the day takes about a minute (it downloads two years of daily bars for 2
 take a few seconds. Stop the server with Ctrl+C.
 
 `python3 app/server.py --mock` shows sample answers without any network (`/?demo=swing`,
-`/?demo=intraday`, `/?demo=next`, `/?demo=none`). `--port 9000` and `--no-browser` do what they say.
+`/?demo=intraday`, `/?demo=next`, `/?demo=none`; the analysis samples are `/#analyze/RELIANCE.NS`,
+`/#analyze/M%26M.NS`, `/#analyze/tata%20motors` and `/#analyze/qqxqzz`). `--port 9000` and
+`--no-browser` do what they say.
+
+The **Analyze a stock** tab (or `http://127.0.0.1:8765/#analyze/RELIANCE.NS`) takes a company name or a
+`.NS` symbol. The first look at a stock takes about 10-25 s (NSE's results filings are slow to download);
+a second look within the cache lifetimes takes under a second.
 
 ### On the command line
 
@@ -62,6 +73,16 @@ python3 -m nsetrader pick --capital 5L --pct 1 --period intraday --risk "₹30,0
 
 # your own list, risk as 1% of capital, machine-readable output
 python3 -m nsetrader pick --capital 300000 --pct 5 --period 1m --risk 1% --symbols 'TCS.NS,M&M.NS,BAJAJ-AUTO.NS' --json
+
+# only a stock with bullish Smart Money Concepts structure may be the best pick (a preference, not an edge)
+python3 -m nsetrader pick --capital 5L --pct 3 --period 1w --risk 30k --smc-filter
+
+# one stock in depth: odds of +5% within a week (the default question), technical + SMC, fundamentals,
+# news, big money, verdict
+python3 -m nsetrader analyze reliance
+python3 -m nsetrader analyze 'M&M.NS' --pct 3 --horizon 2w        # your own question: +3% within 2 weeks
+python3 -m nsetrader analyze "hdfc bank" --pct 10 --horizon 3m --json
+python3 -m nsetrader analyze "tata motors"                         # two listings: exit code 3, choose one
 ```
 
 Other commands: `python3 -m nsetrader status` (is NSE open, next open, flat-by), `holidays`,
@@ -77,6 +98,13 @@ Open this folder in Claude Code and type, for example:
 
 The skill asks for anything missing, runs the same engine, explains the plan in plain words and offers
 to hand it to the other skills (sizing, risk check, alerts, paper orders; see [Skills](#the-trader-skills)).
+
+```
+/trader-analyze what are the chances M&M goes up 5% this week?
+```
+
+runs `python3 -m nsetrader analyze` and writes the analysis in plain words, quoting the odds exactly as
+"about N%" with the base rate.
 
 ## The inputs
 
@@ -143,6 +171,78 @@ Wed 11 Nov (+1%) it gave **RELIANCE.NS**, VWAP pullback and reclaim: LIMIT buy a
 
 Every number changes with every new bar. Re-run the pick before acting on it.
 
+## Analyze a stock (the second tab)
+
+![Analyze a stock, light theme](docs/screenshots/analyze-reliance-light-desktop.png)
+
+| | |
+| --- | --- |
+| ![Odds, dark theme](docs/screenshots/analyze-reliance-odds-dark-desktop.png) | ![Small cap on a phone](docs/screenshots/analyze-sula-light-phone.png) ![Phone, dark](docs/screenshots/analyze-sula-dark-phone.png) |
+
+Real runs on 24 Nov 2026 (an NSE holiday, prices to the 23 Nov close). Full pages:
+[RELIANCE, light](docs/screenshots/analyze-reliance-light-desktop-full.png),
+[SULA (small cap) on a phone, dark](docs/screenshots/analyze-sula-dark-phone-full.png); the
+[15-minute SMC chart](docs/screenshots/analyze-reliance-15m-light-desktop.png) and the
+["which tata motors?" choice](docs/screenshots/analyze-choice-light-desktop.png).
+
+Type a company name or a symbol (typos and nicknames work: "zomato" finds ETERNAL.NS, "sbi" SBIN.NS; a
+name that fits several stocks, like "tata motors" or "bajaj", shows a choice). The page then shows, top to
+bottom:
+
+| part | what it shows |
+| --- | --- |
+| **Header** | last price (delayed), the day's change and where it sits in its 52-week range |
+| **Verdict** | Bullish / Neutral / Bearish from four readings (technical, news, big money, fundamentals) weighted by your horizon, an agreement score (how strongly and consistently they point the same way; **not a probability**), and which readings had no data |
+| **How far could it go?** | "Will it go up by [5]% in [1 week]?" answered as **about N%**, a grid of the chance of touching +X% within 1 day, 1 week, 2 weeks, 1 month and 3 months, the moves reached with 80 / 50 / 20% confidence, and (behind a toggle) the chance of closing at or above a level and of dipping |
+| **Chart** | daily, 60-minute and 15-minute candles with Smart Money Concepts drawn on them: order blocks and fair value gaps as boxes, BOS / CHoCH lines, liquidity pools as dashed lines, sweeps as markers |
+| **Technical + SMC** | trend, momentum, relative strength against NIFTY 50, volume, support and resistance, the picker's chart setups at the last close, and the SMC state on each timeframe |
+| **Fundamentals** | the quarterly results NSE has on file (XBRL), P/E against the sector index, P/B, ROE, debt, dividend yield, shareholding (promoter, FII, DII, mutual funds, retail) with quarter-on-quarter changes and pledges, and a 0-100 score that counts only items the filings answer (no score below 50 points of coverage) |
+| **News** | Google News (India) headlines that name the company and its NSE announcements, scored, merged when several outlets tell the same story, and upcoming results dates |
+| **Big money** | broker calls and targets found in headlines (shown with their source; "from headlines, not a full analyst consensus"), FII / DII / mutual fund holding changes, bulk and block deals, insider (PIT) and takeover (SAST) filings, and the day's market-wide FII / DII flow as context |
+
+**How to read the odds honestly.** Every probability on the page comes from one method only (method V):
+the stock's move is measured in units of its own daily range (ATR) and read against about 11 lakh past
+windows per horizon from 475 NSE stocks (2015-2026). It is a frequency from the past, not a forecast:
+
+- Read "about 15% chance of touching +5% (₹1,418.55) within 1 week" as: of past cases that moved like this
+  stock does now, about 15 in 100 traded at least that high at some point within a week. Touching a level
+  is not closing there; the closing chance is shown beside it (about 7% here).
+- **Compare it with the base rate** printed next to it: a typical NIFTY 50 stock has about 16% for +5%
+  within a week. A number near the base rate says the stock is ordinary, not special.
+- "Forecasts like this came true 16-18% of the time" is the held-out check: tables rebuilt each year from
+  data that had already happened, then tested on the years after (2016-2026). When the method said 80%,
+  it happened 79.5% of the time.
+- Whether it **ends** the period higher is about a coin flip, and the page says so: no method we tested
+  could call the direction.
+- 3-month numbers are probably optimistic: the pool holds only stocks still listed today.
+- **SMC, news, fundamentals, broker targets and the verdict never change a probability.** They are shown
+  beside the odds because we found no evidence that they add to them. Results, news or a market fall can
+  do what history never did.
+
+Live headline odds on 24 Nov 2026 (23 Nov close), +5% within 1 week, against the base rate of about 16%
+for a typical NIFTY 50 stock: RELIANCE.NS about 15% (ATR 2.2% a day), M&M.NS about 22%, TCS.NS about 25%,
+SULA.NS (a small cap, 3.4% a day) about 32%. They change with every new bar.
+
+**Smart Money Concepts** (order blocks, fair value gaps, break of structure, change of character,
+liquidity sweeps, premium / discount) are computed bar by bar with no look-ahead (`nsetrader/smc.py`,
+rules in `docs/research/smc-spec.md`). Every SMC text carries this note, and we mean it: *"SMC levels are
+descriptive. On NSE history they did not improve the odds of a rise beyond chance (see
+docs/research/smc-spec.md)."* The same holds for the three SMC chart setups the picker now scans
+(`smc_choch_ob`, `smc_sweep_reversal`, `smc_fvg_fill`, plus 15-minute intraday versions): against the same
+stock entered at every close with the same stop, none showed an edge (every 95% interval includes zero), so
+they get no ranking bonus.
+
+**SMC on the first screen.** Every pick carries its SMC reading (chips on the card, a line in "Why this
+stock"), the result chart has an **SMC** overlay toggle, and Advanced has **Require bullish SMC structure**
+(`--smc-filter`): a stock whose structure is not bullish stays listed but cannot be the best pick. It is a
+preference, not an edge; the odds and the ranking do not change.
+
+![SMC on a pick's chart](docs/screenshots/find-smc-chart-light-desktop.png)
+
+More: [SMC chips on the candidates](docs/screenshots/find-smc-light-desktop.png),
+[the chart, dark](docs/screenshots/find-smc-chart-dark-desktop.png),
+[phone](docs/screenshots/find-smc-dark-phone.png), [the filter on](docs/screenshots/find-smc-filter-light-desktop.png).
+
 ## Indian market rules it follows
 
 - **India Standard Time** (IST, UTC+05:30, no daylight saving) everywhere.
@@ -174,12 +274,13 @@ Every number changes with every new bar. Re-run the pick before acting on it.
 ## The trader skills
 
 Eleven `trader-*` skills (in `.claude/skills/`) were converted from the US market to NSE, plus the new
-`trader-pick`. In Claude Code type `/trader-pick`, `/trader-budget` and so on, or just ask ("size this
+`trader-pick` and `trader-analyze`. In Claude Code type `/trader-pick`, `/trader-budget` and so on, or just ask ("size this
 trade", "is this safe", "alert me when TCS.NS hits 2,400").
 
 | skill | what it does |
 | --- | --- |
 | `/trader-pick` | the stock picker above; `--write-plan` writes `trader/plan.json` for the rest of the pack |
+| `/trader-analyze` | one stock in depth (the second tab): odds as "about N%" with the base rate, technical + SMC, fundamentals, news, big money, verdict |
 | `/trader-scanner` | scans NIFTY lists for breakouts, flags, oversold bounces and the opening-range breakout |
 | `/trader-news` | Google News (India) headlines and NSE corporate announcements for your watchlist |
 | `/trader-entry` | watches a setup bar by bar and says when it triggers (09:15-09:30 opening range, entries until 14:30) |
@@ -221,11 +322,21 @@ section 8 and `docs/skills/*.md`.
 | Moneycontrol chart API | daily, 5-minute and other intraday bars; NIFTY 50 | the main source on this network; split/bonus adjusted; about 1.5 s per request; the latest daily bar can lag by hours after the close, so it is filled from the NSE bhavcopy |
 | Yahoo Finance chart API | daily and intraday bars | tried first, but **answers HTTP 429 (rate-limited) from this network**; after a 429 it is skipped for 15 minutes. It may work elsewhere |
 | NSE archives | NIFTY 50/100/200/500 lists, the equity list, daily bhavcopy, index closes | no cookies needed |
-| NSE website API | holiday list, market status, corporate events (results, board meetings, ex-dates) | best effort; events inside the holding period become warnings |
+| NSE website API | holiday list, market status, corporate events (results, board meetings, ex-dates); for the analysis tab: corporate announcements, corporate actions (dividends), shareholding masters, pledges, insider (PIT) and takeover (SAST) filings, the large-deal snapshot, FII / DII flows, sector-index P/E | best effort, one stock at a time, cached (lists 6 h, shareholding 1 day, news 30 min) |
+| NSE archives (XBRL) | quarterly results and shareholding patterns as filed, bulk and block deal files, `ind_close_all` index P/E | XBRL files are cached for good; the app keeps its own daily log of bulk / block deals in `.cache/deals/` from its first run |
+| Google News RSS (India edition) | headlines that name the company; broker calls and targets quoted in them | headlines are leads, not facts; each item links to its source |
 
 All data is **free, delayed and unofficial**. It is good enough to plan; it is not a live trading feed.
 Check the price in your broker's app before you place anything. Each result lists which provider served
 the bars (`data.notes`).
+
+**Terms of use.** None of these sources licenses automated use (details and quotes in
+`docs/research/stock-data-sources.md` §1). NSE's terms prohibit systematic or automated collection, but
+allow downloads for personal, non-commercial or educational use with credit; Moneycontrol's forbid
+automated extraction; Google's robots.txt does not list `/rss`. So the app stays **on demand, one stock at
+a time, cached, low volume, for personal use**, credits its sources, adds no new Moneycontrol calls for the
+analysis tab (price bars keep using the existing data layer) and reads no paywalled or locked field (no
+consensus target price). Anything bigger needs a licensed data feed.
 
 **Network and `cacert.pem`.** All HTTPS goes through `nsetrader/net.py`, which always verifies
 certificates. This machine sits behind a TLS-inspecting proxy that Python's bundled certificates do not
@@ -236,12 +347,13 @@ network point `NSETRADER_CA_BUNDLE` at a bundle that works there. Never disable 
 ## Tests
 
 ```sh
-python3 -m unittest discover -s tests -t .                    # offline, about 70 s (770 tests, 20 skipped)
-NSETRADER_LIVE=1 python3 -m unittest discover -s tests -t .   # adds the network checks, about 3 min
+python3 -m unittest discover -s tests -t .                    # offline, about 3 min (1,026 tests, 26 skipped)
+NSETRADER_LIVE=1 python3 -m unittest discover -s tests -t .   # adds the network checks, about 6 min
 ```
 
 The offline suite runs on real market data saved in `tests/fixtures/` (NIFTY 50 daily bars for two years
-and 5-minute bars for 15 stocks, captured 24 Nov 2026), with the clock pinned. To replay a past moment by
+and 5-minute bars for 15 stocks, captured 24 Nov 2026; NSE filings, news and deal answers for the analysis
+tab in `tests/fixtures/stock/` and `tests/fixtures/fundamentals/`), with the clock pinned. To replay a past moment by
 hand:
 
 ```sh
@@ -262,11 +374,12 @@ The same app runs as one Vercel Python Function (`api/index.py`, configured by `
 
 What is different from running it locally:
 
-- A search runs inside one request (no background jobs between requests), so the page shows a
-  progress bar without live stage counts. Vercel's Hobby plan allows 300 s per request; a cold
-  NIFTY 200 scan takes about a minute.
+- A search or an analysis runs inside one request (no background jobs between requests), so the page
+  shows a progress bar without live stage counts. Vercel's Hobby plan allows 300 s per request; a cold
+  NIFTY 200 scan takes about a minute, a cold analysis 10-25 s (each part has its own deadline, so even a
+  hung source ends in about 2 minutes).
 - The cache lives in the function's `/tmp` and lasts only while that instance stays warm, so the
-  first search after a quiet spell is a cold one.
+  first search after a quiet spell is a cold one, and the bulk / block deal log stays short.
 - Functions run in Mumbai (`bom1`). Market data is fetched from Vercel's servers, not your PC:
   Yahoo may answer there; NSE and Moneycontrol may block cloud addresses. Check the data-source chip
   and the data notes after the first search. `cacert.pem` is not needed (and not in the repo).
@@ -292,7 +405,10 @@ What is different from running it locally:
 
 ```
 nsetrader/     the engine (stdlib only): net, market (IST, NSE calendar, ticks), symbols, data, indicators,
-               setups, simulate, costs (Indian charges, sizing), picker, cli
+               setups, simulate, costs (Indian charges, sizing), picker, cli; for the analysis tab:
+               search (name -> .NS), analyze (the orchestrator), odds (method V, tables in
+               data/excursion_tables.json), smc, fundamentals + xbrl, newsscore, bigmoney
+scripts/       build_excursion_tables.py (rebuilds the odds tables; refresh yearly)
 app/           the local web app: server.py + static/ (plain JavaScript, no build) + mock/ samples
 .claude/skills/ the trader-* skills
 docs/          DESIGN.md (the full contract), research notes, per-skill notes, screenshots

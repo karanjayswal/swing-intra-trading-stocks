@@ -82,8 +82,8 @@ SETTLED_BARS = 120      # below this: "new listing" warning
 MIN_BAND_N = 300        # a reliability bucket needs this many past forecasts to give a band
 _KIND = {"touch_up": "up", "up": "up", "touch": "up", "close_up": "close", "close": "close",
          "touch_down": "down", "down": "down", "dip": "down"}
-_END_PHRASE = {"1d": "the next session", "1w": "the week", "2w": "the 2 weeks", "1m": "the month",
-               "3m": "the 3 months"}
+_END_PHRASE = {"1d": "the next session", "1w": "the week", "2w": "the two weeks", "1m": "the month",
+               "3m": "the three months"}
 
 EVIDENCE_NOTE = ("These numbers come from price history only. SMC, news, fundamentals, broker calls and deals "
                  "never change them: we found no evidence that they add to them.")
@@ -632,7 +632,7 @@ def _query(query, a, c0, who, t, cal, src):
                            "reached +%s%% · and 1 in 2 dipped at least −%s%% along the way."
                            % (_lvl(x80), _lvl(x50), _lvl(x20), _lvl(d50))),
         "direction": ("Ending %s higher: %s, close to a coin flip. None of the methods we tested could call the "
-                      "direction better than that." % (lab, about(pu))),
+                      "direction better than that." % (_END_PHRASE[key], about(pu))),
         "base_rate": None,
     }
     if b:

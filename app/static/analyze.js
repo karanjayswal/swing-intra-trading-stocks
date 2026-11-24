@@ -59,6 +59,13 @@
     if (s.length > 10) return dayLabel(s.slice(0, 10)) + " " + s.slice(11, 16) + (iv === "1d" ? "" : " IST");
     return dayLabel(s);
   }
+  function dayYear(d) {
+    if (!d) return "—";
+    const s = String(d), yr = s.slice(0, 4);
+    const now = String((Z.result && Z.result.generated_at) || new Date().toISOString()).slice(0, 4);
+    // an earlier year: "22 Dec 2022" (the weekday adds little there and the year matters)
+    return /^\d{4}$/.test(yr) && yr !== now ? dayLabel(s.slice(0, 10), false) + " " + yr : dayLabel(s.slice(0, 10));
+  }
   function card(cls, labelId, kids) { return h("section", { class: "card az-card " + cls, "aria-labelledby": labelId }, kids); }
   function cardHead(id, title, extra, sub) {
     return h("div", { class: "az-card__head" },
@@ -79,6 +86,14 @@
     return h("a", { class: cls || null, href: url, target: "_blank", rel: "noopener noreferrer", text: text });
   }
   function tableScroll(t) { return h("div", { class: "table-scroll" }, t); }
+  // a long list of filings shows its first `n` rows and a button for the rest
+  function clipRows(rows, n, noun) {
+    if (rows.length <= n + 2) return { rows, more: null };
+    rows.slice(n).forEach((tr) => { tr.hidden = true; });
+    const more = h("button", { type: "button", class: "btn btn--ghost btn--sm az-more-rows", "aria-expanded": "false" }, "Show all " + rows.length + " " + noun);
+    more.addEventListener("click", () => { rows.forEach((tr) => { tr.hidden = false; }); more.remove(); });
+    return { rows, more };
+  }
   // replaceChildren that skips null / false (replaceChildren(null) would print "null")
   function put(el) { el.replaceChildren.apply(el, Array.from(arguments).slice(1).flat(Infinity).filter((k) => k != null && k !== false)); return el; }
 
@@ -500,6 +515,7 @@
     const missing = PILLARS.filter(([k]) => !pil[k] || !ok(pil[k].score)).map((x) => x[1]);
     const weights = PILLARS.filter(([k]) => pil[k] && ok(pil[k].weight)).map(([k, n]) => n.toLowerCase() + " " + Math.round(pil[k].weight * 100) + "%").join(", ");
     const textExtra = v.text && !/^overall\b/i.test(v.text) ? v.text : null;
+    const whyNot = PILLARS.filter(([k]) => pil[k] && !ok(pil[k].score) && pil[k].why_not).map(([k, n]) => n + ": " + pil[k].why_not);
     return card("az-verdict", "az-verdict-title", [
       cardHead("az-verdict-title", "Verdict", h("span", { class: "badge", text: "for " + hzLabel(v.horizon || "1w") })),
       h("div", { class: "az-verdict__body" },
@@ -514,6 +530,8 @@
           h("ul", { class: "pillars", "aria-label": "The four readings, 0 to 100 (50 is neutral)" }, rows),
           h("div", { class: "pillars__scale", "aria-hidden": "true" }, h("span", null, "0", h("i", { text: " · negative" })), h("span", { text: "50" }), h("span", null, h("i", { text: "positive · " }), "100")),
           weights ? h("p", { class: "az-small", text: "Weights for " + hzLabel(v.horizon || "1w") + ": " + weights + "." + (missing.length ? " " + missing.join(" and ") + " had no data, so " + (missing.length > 1 ? "their weights are" : "its weight is") + " spread over the rest." : "") }) : null,
+          whyNot.length ? h("p", { class: "az-small", text: "No data because " + whyNot.join("; ") + "." }) : null,
+          v.conflict ? h("p", { class: "az-small az-conflict" }, icon("alert"), h("span", { text: v.conflict })) : null,
           textExtra ? h("p", { class: "az-small", text: textExtra }) : null)),
     ]);
   }
@@ -588,14 +606,16 @@
     if (q.pct >= 5 && (hz === "1w" || hz === "1d")) {
       lines.push(h("p", { class: "az-answer__line az-answer__line--muted", text: "An 80% chance of +5% in one week has appeared in only about 1 in 1,000 past stock-weeks, all in crash-level volatility. Be wary of anyone promising it." }));
     }
+    if (q.note || hz === "3m") lines.push(h("p", { class: "az-answer__line az-answer__line--muted", text: q.note || "3-month numbers are probably optimistic: built from stocks that are still listed today." }));
+    // the base rate of the question asked (the engine's query.base_rate), else the block's +5% in a week
+    const baseText = (q.base_rate && q.base_rate.text) || base.text || (ok(base.touch_5pct_1w) ? (base.label ? upFirst(base.label) : "A typical NIFTY 50 stock") + ": " + pWord(base.touch_5pct_1w) + " for +5% within a week." : null);
     const closePart = ok(q.p_close) ? "; " + pWord(q.p_close) + " of closing " + (HZ_SPAN[hz] || hzLabel(hz)) + " at or above it" : "";
     put(box,
       h("div", { class: "az-answer__hero" },
         h("div", { class: "az-answer__p" }, h("small", { text: q.p_touch < 0.03 ? "under" : q.p_touch > 0.97 ? "over" : "about" }),
           q.p_touch < 0.03 ? "3%" : q.p_touch > 0.97 ? "97%" : Math.round(q.p_touch * 100) + "%"),
         h("p", { class: "az-answer__what" }, "chance of touching ", h("b", { text: "+" + trimNum(q.pct, 2) + "%" }), ok(q.price) ? " (" + inr(q.price) + ")" : "", " at some point within ", h("b", { text: hzLabel(hz) }), closePart + ".")),
-      base.text || ok(base.touch_5pct_1w) ? h("p", { class: "az-answer__base" }, h("span", { class: "eyebrow", text: "Base rate" }),
-        h("span", { text: base.text || ("For context, " + (base.label || "a typical NIFTY 50 stock") + ": " + pWord(base.touch_5pct_1w) + " for +5% within a week.") })) : null,
+      baseText ? h("p", { class: "az-answer__base" }, h("span", { class: "eyebrow", text: "Base rate" }), h("span", { text: baseText })) : null,
       ...lines);
   }
   function ask() {
@@ -711,7 +731,7 @@
   function directionText(o, hz) {
     const dir = o.direction || {};
     const p = ok(dir[hz]) ? dir[hz] : (gridCell(o, "close_up", hz, 0) || {}).p;
-    return ok(p) ? "Ending " + hzLabel(hz) + " higher: " + pWord(p) + ", close to a coin flip. None of the methods we tested could call the direction better than that." : null;
+    return ok(p) ? "Ending " + (HZ_SPAN[hz] || hzLabel(hz)) + " higher: " + pWord(p) + ", close to a coin flip. None of the methods we tested could call the direction better than that." : null;
   }
   // the upside line and the direction line follow the horizon of the question
   function syncHorizon(o, hz) {
@@ -991,11 +1011,11 @@
     const ivs = ["1d", "60m", "15m"].filter((k) => tfs[k]);
     const chip = (k, word) => h("span", { class: "bias-chip bias-chip--" + biasTone(word) }, icon(word === "bullish" ? "up" : word === "bearish" ? "down" : "minus"),
       h("span", null, h("small", { text: k === "combined" ? "Combined" : IV_LABEL[k] || k }), h("b", { text: word || "—" })));
-    const zoneTxt = (z) => z ? inr(z.bottom) + " - " + inr(z.top) + (ok(z.dist_atr) ? " (" + trimNum(Math.abs(z.dist_atr), 1) + " ATR " + (z.dist_atr < 0 ? "below" : "above") + ")" : "") : "—";
+    const zoneTxt = (z) => z ? inr(z.bottom) + " - " + inr(z.top) + (z.inside ? " (price is inside)" : ok(z.dist_atr) ? " (" + trimNum(Math.abs(z.dist_atr), 1) + " ATR " + (z.dist_atr < 0 ? "below" : "above") + ")" : "") : "—";
     const poolTxt = (q) => q ? inr(q.level) + (q.kind === "equal" ? " (equal " + "levels)" : "") + (ok(q.dist_atr) ? " · " + trimNum(Math.abs(q.dist_atr), 1) + " ATR" : "") : "—";
     const rows = [
-      ["Structure", (tf) => upFirst(tf.bias || "—") + (tf.internal ? ", internal " + tf.internal : "")],
-      ["Last break", (tf, k) => tf.last_event ? tf.last_event.type + " " + (tf.last_event.dir === "up" ? "▲" : "▼") + " " + inr(tf.last_event.level) + ", " + when(tf.last_event.time, k) : "—"],
+      ["Structure", (tf) => upFirst(tf.bias || "—") + ((tf.internal || tf.internal_trend) && (tf.internal || tf.internal_trend) !== tf.bias ? ", internal " + (tf.internal || tf.internal_trend) : "")],
+      ["Last break", (tf, k) => tf.last_event ? tf.last_event.type + " " + (tf.last_event.dir === "up" ? "▲" : "▼") + (tf.last_event.scope === "internal" ? " (internal)" : "") + " " + inr(tf.last_event.level) + ", " + when(tf.last_event.time, k) : "—"],
       ["Zone", (tf) => tf.premium_discount && tf.premium_discount.zone ? upFirst(tf.premium_discount.zone) + " of " + inr(tf.premium_discount.range[0]) + " - " + inr(tf.premium_discount.range[1]) : "—"],
       ["Bullish OB", (tf) => zoneTxt(((tf.zones || {}).bullish_ob || [])[0])],
       ["Bearish OB", (tf) => zoneTxt(((tf.zones || {}).bearish_ob || [])[0])],
@@ -1091,7 +1111,7 @@
     const q = sh.qoq || {};
     const rows = [["Promoters", sh.promoter, q.promoter], ["Foreign investors (FII / FPI)", sh.fii, q.fii], ["Domestic institutions (DII)", sh.dii, q.dii],
       ["of which mutual funds", sh.mf, q.mf, true], ["of which insurers", sh.insurance, q.insurance, true], ["Retail (up to ₹2 lakh)", sh.retail, q.retail]].filter((x) => ok(x[1]));
-    const arrow = (d) => !ok(d) ? h("span", { class: "qoq muted", text: "QoQ —" }) : d === 0 ? h("span", { class: "qoq is-flat", text: "→ 0.00" }) :
+    const arrow = (d) => !ok(d) ? h("span", { class: "qoq muted", text: "QoQ —" }) : d === 0 ? h("span", { class: "qoq is-flat", text: "→ 0.00 pts" }) :
       h("span", { class: "qoq chg-arrow " + (d > 0 ? "is-up" : "is-down"), text: signed(d, 2) + " pts" });
     return h("div", { class: "az-sh" },
       h("h3", { class: "az-h3", text: "Shareholding" + (sh.as_of ? " · " + dayLabel(sh.as_of, false) + " " + String(sh.as_of).slice(0, 4) : "") }),
@@ -1144,7 +1164,11 @@
     const cs = b.consensus || {};
     const last = r.price && r.price.last;
     const calls = b.broker_calls || [];
-    const stance = (x) => { const s = String(x.stance || "").toLowerCase(); const tone = s === "buy" ? "up" : s === "sell" || s === "downgrade" ? "down" : "flat"; return h("span", { class: "sent sent--" + tone }, icon(tone === "up" ? "up" : tone === "down" ? "down" : "minus"), x.rating || upFirst(s) || "—"); };
+    const stance = (x) => {
+      const s = String(x.stance || "").toLowerCase(), a = String(x.action || "").toLowerCase();
+      const tone = s === "buy" || (!s && /upgrade|raise/.test(a)) ? "up" : s === "sell" || /downgrade|cut/.test(a) ? "down" : "flat";
+      return h("span", { class: "sent sent--" + tone }, icon(tone === "up" ? "up" : tone === "down" ? "down" : "minus"), x.rating || upFirst(s) || upFirst(a) || "Unrated");
+    };
     const callsTable = calls.length ? tableScroll(h("table", { class: "mini-table az-calls az-texty az-stack" },
       h("caption", { class: "sr-only", text: "Brokerage calls found in headlines" }),
       h("thead", null, h("tr", null, ["Broker", "Call", "Target", "Upside", "Date", "Headline"].map((c) => h("th", { scope: "col", text: c })))),
@@ -1159,12 +1183,16 @@
     const insider = b.insider || [];
     const sast = b.sast || [];
     const fd = b.fii_dii_market;
+    const insRows = clipRows(insider.map((x) => h("tr", { class: x.counts === false || x.counted === false ? "is-dim" : null }, h("td", { "data-label": "Date", text: dayYear(x.date) }), h("td", { class: "az-wrap az-stack__lead", "data-label": "Person", text: x.person || x.name }),
+      h("td", { "data-label": "Category", text: x.category }), h("td", { "data-label": "Type", text: x.type }), h("td", { "data-label": "Mode", text: x.mode }),
+      h("td", { "data-label": "Shares", text: nf(0).format(x.shares || 0) }), h("td", { "data-label": "Value", text: inr(ok(x.value) ? x.value : x.value_inr, 0) }))), 6, "insider filings");
+    const sastRows = clipRows(sast.map((x) => h("tr", null, h("td", { "data-label": "Date", text: dayYear(x.date) }), h("td", { class: "az-wrap az-stack__lead", "data-label": "Acquirer or seller", text: x.acquirer || x.name }), h("td", { "data-label": "Type", text: x.type }), h("td", { "data-label": "Shares", text: nf(0).format(x.shares || x.shares_acquired || x.shares_sold || 0) }), h("td", { "data-label": "Holding after", text: ok(x.after_pct) ? trimNum(x.after_pct, 2) + "%" : ok(x.holding_after_pct) ? trimNum(x.holding_after_pct, 2) + "%" : "—" }))), 6, "takeover filings");
     return card("az-money", "az-money-title", [
       cardHead("az-money-title", "Big money", scoreChip(b.score, b.label), "What brokerages, institutions, promoters and large traders have done"),
       h("div", { class: "az-cons" },
         h("div", { class: "az-cons__counts" },
           h("span", null, h("b", { class: "is-up", text: String(cs.buy || 0) }), " buy"), h("span", null, h("b", { text: String(cs.hold || 0) }), " hold"),
-          h("span", null, h("b", { class: "is-down", text: String(cs.sell || 0) }), " sell"), cs.other ? h("span", null, h("b", { text: String(cs.other) }), " other") : null),
+          h("span", null, h("b", { class: "is-down", text: String(cs.sell || 0) }), " sell"), cs.other || cs.unrated ? h("span", null, h("b", { text: String(cs.other || cs.unrated) }), cs.other ? " other" : " unrated") : null),
         ok(cs.median_target) ? h("div", { class: "az-cons__target" }, h("span", { class: "muted", text: "Median of " + (cs.targets || cs.targets_n || "the") + " rupee targets " }), h("b", { text: inr(cs.median_target, cs.median_target % 1 ? 2 : 0) }),
           ok(cs.upside_pct) ? h("span", { class: cs.upside_pct < 0 ? "down" : "up", text: " " + pctTxt(cs.upside_pct, 1) }) : null, ok(last) ? h("span", { class: "muted", text: " from " + inr(last) }) : null) : null,
         h("p", { class: "az-cons__note" }, icon("info"), h("span", { text: (cs.note || "From headlines in the last 30 days, not a full analyst consensus.") + " Headlines catch only the calls that make the news; a broker's target is an opinion, and it never changes the odds above." }))),
@@ -1175,19 +1203,18 @@
           h("p", { class: "az-small", text: (hc.text ? hc.text + " " : "") + "Promoter pledge: " + (ok(hc.pledged_pct) ? trimNum(hc.pledged_pct, 2) + "%." : "not reported.") })]),
       h("div", { class: "az-deals" }, h("h3", { class: "az-h3", text: "Bulk and block deals" }),
         deals.length ? tableScroll(h("table", { class: "mini-table" }, h("thead", null, h("tr", null, ["Date", "Kind", "Client", "Side", "Shares", "Price"].map((c) => h("th", { scope: "col", text: c })))),
-          h("tbody", null, deals.map((d) => h("tr", null, h("td", { text: dayLabel(d.date) }), h("td", { text: d.kind }), h("td", { class: "az-wrap", text: d.client }),
+          h("tbody", null, deals.map((d) => h("tr", null, h("td", { text: dayYear(d.date) }), h("td", { text: d.kind }), h("td", { class: "az-wrap", text: d.client }),
             h("td", { class: d.side === "buy" ? "up" : "down", text: d.side }), h("td", { text: nf(0).format(d.qty || 0) }), h("td", { text: inr(d.price) })))))) : h("p", { class: "muted", text: b.deals_note || "No bulk or block deal recorded." }),
         b.deals_coverage ? h("p", { class: "az-small", text: "Coverage: " + b.deals_coverage + "." }) : null),
       h("div", { class: "az-insider" }, h("h3", { class: "az-h3", text: "Insider (SEBI PIT) and takeover (SAST) filings" }),
         insider.length ? tableScroll(h("table", { class: "mini-table az-texty az-stack" }, h("thead", null, h("tr", null, ["Date", "Person", "Category", "Type", "Mode", "Shares", "Value"].map((c) => h("th", { scope: "col", text: c })))),
-          h("tbody", null, insider.map((x) => h("tr", { class: x.counts === false || x.counted === false ? "is-dim" : null }, h("td", { "data-label": "Date", text: dayLabel(x.date) }), h("td", { class: "az-wrap az-stack__lead", "data-label": "Person", text: x.person || x.name }),
-            h("td", { "data-label": "Category", text: x.category }), h("td", { "data-label": "Type", text: x.type }), h("td", { "data-label": "Mode", text: x.mode }),
-            h("td", { "data-label": "Shares", text: nf(0).format(x.shares || 0) }), h("td", { "data-label": "Value", text: inr(ok(x.value) ? x.value : x.value_inr, 0) })))))) : null,
+          h("tbody", null, insRows.rows))) : null,
+        insRows.more,
         b.insider_news ? h("p", { class: "az-small", text: b.insider_news }) : null,
         h("p", { class: "az-small", text: b.insider_note || "As filed on NSE; may be incomplete." }),
-        sast.length ? tableScroll(h("table", { class: "mini-table" }, h("thead", null, h("tr", null, ["Date", "Acquirer", "Type", "Shares", "Holding after"].map((c) => h("th", { scope: "col", text: c })))),
-          h("tbody", null, sast.map((x) => h("tr", null, h("td", { text: dayLabel(x.date) }), h("td", { class: "az-wrap", text: x.acquirer || x.name }), h("td", { text: x.type }), h("td", { text: nf(0).format(x.shares || x.shares_acquired || x.shares_sold || 0) }), h("td", { text: ok(x.after_pct) ? trimNum(x.after_pct, 2) + "%" : ok(x.holding_after_pct) ? trimNum(x.holding_after_pct, 2) + "%" : "—" })))))) :
-          h("p", { class: "az-small", text: b.sast_note || "No SAST disclosures." })),
+        sast.length ? tableScroll(h("table", { class: "mini-table az-texty az-stack" }, h("caption", { class: "sr-only", text: "Takeover (SAST) disclosures" }), h("thead", null, h("tr", null, ["Date", "Acquirer or seller", "Type", "Shares", "Holding after"].map((c) => h("th", { scope: "col", text: c })))),
+          h("tbody", null, sastRows.rows))) : h("p", { class: "az-small", text: b.sast_note || "No SAST disclosures." }),
+        sastRows.more),
       fd ? h("p", { class: "az-fiidii" }, h("span", { class: "eyebrow", text: "Whole market" }),
         h("span", null, "On " + dayLabel(fd.date) + ", FII / FPI net ", h("b", { class: dirClass(fd.fii_net_cr), text: signed(fd.fii_net_cr, 2) + " cr" }), ", DII net ",
           h("b", { class: dirClass(fd.dii_net_cr), text: signed(fd.dii_net_cr, 2) + " cr" }), " in the cash market (all stocks, not just this one).")) : null,

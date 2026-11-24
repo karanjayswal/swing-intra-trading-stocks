@@ -1210,6 +1210,9 @@ textarea:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3p
 .pillars__scale { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-3); margin: -6px 92px 0 114px; }
 .az-honesty { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--hairline); font-size: 13px; color: var(--ink); line-height: 1.45; }
 .az-honesty svg { width: 16px; height: 16px; flex: none; color: var(--ink-3); margin-top: 1px; }
+.az-conflict { display: flex; gap: 6px; align-items: flex-start; color: var(--ink-2); }
+.az-more-rows { margin: 6px 0 4px; }
+.az-conflict svg { width: 14px; height: 14px; flex: none; color: var(--warning-text); margin-top: 2px; }
 
 /* odds */
 .az-ask { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 18px; font-weight: 650; letter-spacing: -0.01em; }
@@ -1481,6 +1484,7 @@ textarea:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3p
   .az-stack td.az-wrap:last-child { grid-column: 1 / -1; }
   .az-stack td::before { content: attr(data-label); display: block; font-size: 10px; color: var(--ink-3); text-transform: uppercase; letter-spacing: .06em; font-weight: 700; margin-bottom: 1px; }
   .az-stack td.az-stack__lead::before { display: none; }
+  .az-stack td.az-stack__lead { order: -1; }    /* the name first, then the facts three to a row */
 }
 @media (max-width: 400px) {
   .az-ind { grid-template-columns: repeat(2, minmax(0, 1fr)); }

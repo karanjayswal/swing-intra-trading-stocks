@@ -1288,7 +1288,8 @@
     const tf = tfs.indexOf("15m") >= 0 ? "15-minute and daily" : tfs.indexOf("60m") >= 0 ? "60-minute" : "daily";
     const ev = s.last_event;
     const chips = [h("span", { class: "smc-chip smc-chip--" + tone }, icon(tone === "up" ? "up" : tone === "down" ? "down" : "minus"), "SMC " + s.bias + (s.aligned ? " · aligned" : ""))];
-    if (ev && ev.type) chips.push(h("span", { class: "smc-chip" }, ev.type + " " + (ev.dir === "up" ? "▲" : "▼") + " " + smcWhen(ev.time, r)));
+    // an internal break against the swing bias ("SMC bearish" + "CHoCH ▲") says which structure it broke
+    if (ev && ev.type) chips.push(h("span", { class: "smc-chip" }, (ev.scope === "internal" ? "Internal " : "") + ev.type + " " + (ev.dir === "up" ? "▲" : "▼") + " " + smcWhen(ev.time, r)));
     if (s.zone) chips.push(h("span", { class: "smc-chip" }, upFirst(s.zone) + " zone"));
     return h("div", { class: "smc-chips", role: "group", "aria-label": "Smart Money Concepts, " + tf + " bars, descriptive only",
       title: (s.summary ? smcText(s.summary) + " " : "") + (s.evidence_note || SMC_NOTE) }, chips);

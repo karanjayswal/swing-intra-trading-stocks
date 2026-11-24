@@ -27,3 +27,7 @@ adapted to the Indian market. The full contract every module follows is in
   Tests that touch the network run only when `NSETRADER_LIVE=1`.
 - **Honesty:** probabilities are simulations from the stock's own history, never promises. Every
   user-facing result carries the not-investment-advice note.
+- **Analysis tab (DESIGN §10):** `search`, `analyze` (orchestrator), `odds` (method V), `smc`, `fundamentals`
+  + `xbrl`, `newsscore`, `bigmoney`. Probabilities come from `odds` (method V) only, as "about N%" with the
+  horizon and the base rate, never "will"; SMC, news, fundamentals, broker calls and the verdict never change
+  a probability, and every SMC text carries `smc.EVIDENCE_NOTE`. No new Moneycontrol endpoints for this tab.

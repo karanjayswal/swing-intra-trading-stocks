@@ -78,8 +78,9 @@ DISCLAIMER = ("Educational tool, not investment advice. Not a SEBI-registered ad
               "unofficial. Probabilities are measured from past prices, not promises.")
 HONESTY = ("The probabilities come from price history only; the verdict adds the other pillars but never changes "
            "the odds.")
-FOOTNOTE = ("These four readings describe the stock. They do not change the chances above: we found no evidence "
-            "that they add to them.")
+# the page shows the verdict before the odds (DESIGN §10.5), so the method doc's "the chances above" names the card
+FOOTNOTE = ("These four readings describe the stock. They do not change the chances in “How far could it go?”: we "
+            "found no evidence that they add to them.")
 AGREEMENT_HELP = ("Agreement measures how strongly and consistently the four readings point the same way. It is "
                   "not a probability and has not been shown to predict returns.")
 SMC_EVIDENCE = ("SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance "
@@ -90,6 +91,7 @@ INDEX = "NIFTY 50"
 DEFAULT_PCT = 5.0                   # the question the page asks when the user gave no target
 TIMEOUTS = {"prices": 45.0, "index": 20.0, "intraday": 30.0, "events": 12.0, "fundamentals": 50.0,
             "news": 30.0, "big_money": 30.0, "final": 15.0}
+UNLISTED_PRICES_WAIT = 15.0        # seconds to wait for the prices of a .NS symbol missing from NSE's list
 NEWS_MIN_STORIES = 2                # method doc §5.2: news needs >= 2 clusters
 FUND_MIN_COVERAGE = 50
 BULLISH, BEARISH = 60.0, 40.0
@@ -748,13 +750,16 @@ def _analyze(q, pct, hz, progress, timeouts):
     daily_t = _Task("daily", data.get_series, sym, "1d", DAILY_LOOKBACK_DAYS)
     index_t = _Task("index", data.index_series, INDEX, "1d", DAILY_LOOKBACK_DAYS)
     intra_t = _Task("intraday", data.get_series, sym, "15m", INTRADAY_LOOKBACK_DAYS)
-    daily_t.wait(T["prices"])
+    # a typed .NS symbol that is not in NSE's list is most likely a typo: do not hold the page for the slow
+    # bhavcopy fallback (Moneycontrol answers "wrong symbol" within seconds; a fresh listing still loads)
+    prices_wait = T["prices"] if res.get("listed", True) else min(T["prices"], UNLISTED_PRICES_WAIT)
+    daily_t.wait(prices_wait)
     daily, daily_err = None, None
     if daily_t.ok and daily_t.result is not None and len(daily_t.result):
         daily = daily_t.result
     else:
         daily_err = _plain(daily_t.error) if daily_t.error else (
-            "no daily bars within %d s" % T["prices"] if not daily_t.done.is_set() else "no daily bars")
+            "no daily bars within %d s" % prices_wait if not daily_t.done.is_set() else "no daily bars")
     if daily is None and not res.get("listed", True):
         # a typed .NS symbol that is not in NSE's list and has no prices: not a stock we know
         return _early(q, {"status": "not_found", "alternatives": search.closest(code),
@@ -1127,10 +1132,10 @@ def format_text(res):
                 _num(qr.get("net_profit_cr")), _pct(qr.get("profit_yoy_pct")), _num(qr.get("eps"))))
         val = f.get("valuation") or {}
         bits = []
-        for k, lab in (("pe", "P/E"), ("sector_pe", "sector P/E"), ("pb", "P/B"), ("roe_pct", "ROE %"),
-                       ("de", "D/E"), ("div_yield_pct", "yield %")):
+        for k, lab, unit in (("pe", "P/E", ""), ("sector_pe", "sector P/E", ""), ("pb", "P/B", ""),
+                             ("roe_pct", "ROE", "%"), ("de", "D/E", ""), ("div_yield_pct", "dividend yield", "%")):
             if val.get(k) is not None:
-                bits.append("%s %s" % (lab, _num(val[k])))
+                bits.append("%s %s%s" % (lab, _num(val[k]), unit))
         if bits:
             L.append("  " + ", ".join(bits))
         sh = f.get("shareholding") or {}
