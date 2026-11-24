@@ -360,6 +360,7 @@ class TestOddsBlock(PinnedClock):
                                               r"\+2\.1% · 1 in 5 reached \+4\.4% · and 1 in 2 dipped at least "
                                               r"−\d\.\d% along the way\.$")
         self.assertIn("close to a coin flip", q["direction"])
+        self.assertTrue(q["direction"].startswith("Ending the week higher: about "), q["direction"])
         self.assertTrue(q["stretch"].startswith("+5% in 1 week is a stretch for this stock"))
         self.assertIn("1 in 1,000", q["warning"])
         self.assertEqual(q["base_rate"]["text"], "A typical NIFTY 50 stock: about 16% for +5% within 1 week.")

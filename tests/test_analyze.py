@@ -333,6 +333,19 @@ class Paths(Offline):
         self.assertFalse(r["verdict"]["pillars"]["fundamentals"]["used"])
         self.assertTrue(r["news"]["available"])                               # the first pass is used
 
+    def test_an_unlisted_symbol_does_not_hold_the_page(self):
+        # a typed .NS symbol missing from NSE's list (most likely a typo) waits UNLISTED_PRICES_WAIT for prices,
+        # not the full prices deadline, before the page says "not found"
+        def slow(*a, **k):
+            time.sleep(3)
+            raise data.DataError("no bars")
+        t = time.time()
+        with mock.patch.object(A, "UNLISTED_PRICES_WAIT", 0.5), mock.patch("nsetrader.data.get_series", slow):
+            r = A.analyze("ZZZZNOPE.NS")
+        self.assertLess(time.time() - t, 2.5)
+        self.assertEqual((r["ok"], r["reason"]), (False, "not_found"))
+        self.assertIn("within 0 s", r["message"])
+
     def test_a_crashing_pillar_is_reported(self):
         def boom(*a, **k):
             raise RuntimeError("parser exploded")
@@ -442,6 +455,9 @@ class Verdict(unittest.TestCase):
         self.assertEqual(v["text"].split(" · ")[0], "Overall: Bullish")
         self.assertEqual(v["footnote"], A.FOOTNOTE)
         self.assertIn("not a probability", v["agreement_help"])
+        # the page shows the verdict before the odds (DESIGN 10.5): the footnote names the odds card, not "above"
+        self.assertIn("How far could it go?", A.FOOTNOTE)
+        self.assertNotIn("chances above", A.FOOTNOTE)
 
     def test_labels_and_lean(self):
         cases = ((60, "Bullish", None), (57, "Neutral", "leaning bullish"), (50, "Neutral", None),

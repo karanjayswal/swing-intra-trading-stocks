@@ -1487,6 +1487,15 @@ class AnalyzeFrontEndCase(unittest.TestCase):
         # probabilities are never printed with decimals
         self.assertNotIn("p_touch * 100).toFixed", self.az)
 
+    def test_reads_the_engine_fields_the_review_found(self):
+        # the base rate of the question asked, the 3-month survivorship note, the verdict's conflict and
+        # why a pillar had no data; SMC zones the price is inside and internal breaks; old filings with years
+        for needle in ("q.base_rate && q.base_rate.text", "q.note || hz === \"3m\"", "v.conflict", "why_not",
+                       "z.inside ?", "tf.internal_trend", "scope === \"internal\" ? \" (internal)\"",
+                       "function dayYear", "clipRows(", "x.action", "cs.unrated"):
+            self.assertIn(needle, self.az, needle)
+        self.assertIn('ev.scope === "internal" ? "Internal "', self.js)
+
     def test_first_screen_smc_pieces(self):
         h = self.html
         self.assertIn('id="smc-filter"', h)
