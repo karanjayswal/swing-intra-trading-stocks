@@ -745,11 +745,18 @@
         renderError(res.status === 503 ? "The engine is not available yet" : "The search could not start", msg, res.status);
         return;
       }
+      if (data && (data.state === "done" || data.state === "error")) {
+        // hosted copy (Vercel): the search ran inside this request and the answer already holds the result
+        setBusy(false);
+        if (data.state === "done") showResult(data.result);
+        else renderError("The search failed", data.error || "Unknown error", 500);
+        return;
+      }
       S.job = data.job_id;
       pollJob();
     } catch (err) {
       setBusy(false);
-      renderError("Cannot reach the local server", "Is python3 app/server.py still running? (" + (err.message || err) + ")", 0);
+      renderError("Cannot reach the server", "Is the server still running? Locally: python3 app/server.py (" + (err.message || err) + ")", 0);
     }
   }
 

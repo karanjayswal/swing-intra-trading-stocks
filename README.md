@@ -236,7 +236,7 @@ network point `NSETRADER_CA_BUNDLE` at a bundle that works there. Never disable 
 ## Tests
 
 ```sh
-python3 -m unittest discover -s tests -t .                    # offline, about 70 s (761 tests, 20 skipped)
+python3 -m unittest discover -s tests -t .                    # offline, about 70 s (770 tests, 20 skipped)
 NSETRADER_LIVE=1 python3 -m unittest discover -s tests -t .   # adds the network checks, about 3 min
 ```
 
@@ -248,6 +248,29 @@ hand:
 NSETRADER_FIXTURES=tests/fixtures/market NSETRADER_NOW="2026-11-11 10:41" \
   python3 -m nsetrader pick --capital 200000 --pct 1 --period intraday --risk 5000
 ```
+
+## Deploy to Vercel (optional)
+
+The same app runs as one Vercel Python Function (`api/index.py`, configured by `vercel.json`):
+
+1. On vercel.com: **Add New → Project → Import** this GitHub repository. Framework preset: **Other**;
+   leave the build and output settings alone (`vercel.json` sets them).
+2. Before the first deploy, add an environment variable **`NSETRADER_ACCESS_KEY`** with a long random
+   value. A Vercel site is public by default; with the key set, the browser asks for it (any user
+   name, the key as the password). Without it anyone with the URL can run scans.
+3. Deploy. Every push to `main` redeploys.
+
+What is different from running it locally:
+
+- A search runs inside one request (no background jobs between requests), so the page shows a
+  progress bar without live stage counts. Vercel's Hobby plan allows 300 s per request; a cold
+  NIFTY 200 scan takes about a minute.
+- The cache lives in the function's `/tmp` and lasts only while that instance stays warm, so the
+  first search after a quiet spell is a cold one.
+- Functions run in Mumbai (`bom1`). Market data is fetched from Vercel's servers, not your PC:
+  Yahoo may answer there; NSE and Moneycontrol may block cloud addresses. Check the data-source chip
+  and the data notes after the first search. `cacert.pem` is not needed (and not in the repo).
+- Only `/`, `/static/*` and `/api/*` are served; the Python source and the tests are not.
 
 ## Safety
 

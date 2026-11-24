@@ -15,7 +15,9 @@ preference until the Light / Dark switch is used).
 """
 
 import argparse
+import base64
 import datetime as dt
+import hmac
 import importlib
 import json
 import math
@@ -662,7 +664,26 @@ class Handler(BaseHTTPRequestHandler):
         payload.update(extra)
         self.send_json(status, payload)
 
+    def access_ok(self):
+        """Optional shared access key ($NSETRADER_ACCESS_KEY): HTTP Basic auth, any user name, the key
+        as the password. Meant for a hosted copy (Vercel), which is public by default."""
+        key = os.environ.get("NSETRADER_ACCESS_KEY", "")
+        if not key:
+            return True
+        auth = (self.headers.get("Authorization") or "").strip()
+        if not auth.lower().startswith("basic "):
+            return False
+        try:
+            user_pass = base64.b64decode(auth.split(None, 1)[1], validate=True).decode("utf-8")
+        except Exception:
+            return False
+        given = user_pass.split(":", 1)[1] if ":" in user_pass else ""
+        return hmac.compare_digest(given.encode("utf-8"), key.encode("utf-8"))
+
     def host_ok(self):
+        if getattr(self.server, "hosted", False):
+            # hosted (Vercel): the platform routes by Host; the DNS-rebinding guard only matters on 127.0.0.1
+            return True
         host = (self.headers.get("Host") or "").strip().lower()
         if not host:
             return True
@@ -681,12 +702,22 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if not origin:
             return True
+        if getattr(self.server, "hosted", False):
+            netloc = urllib.parse.urlsplit(origin.strip()).netloc.lower()
+            hosts = {(self.headers.get(h) or "").strip().lower() for h in ("Host", "X-Forwarded-Host")}
+            hosts |= {h.strip().lower() for h in os.environ.get("NSETRADER_ALLOWED_HOSTS", "").split(",")}
+            hosts.discard("")
+            return netloc in hosts or site == "same-origin"
         port = self.server.server_address[1]
         return origin.lower() in ("http://127.0.0.1:%d" % port, "http://localhost:%d" % port)
 
     def dispatch(self, method):
         self.body_pending = self._declares_body()
         try:
+            if not self.access_ok():
+                return self._send(401, b"Sign in with this app's access key (any user name, the key as the password).\n",
+                                  "text/plain; charset=utf-8",
+                                  {"WWW-Authenticate": 'Basic realm="nsetrader", charset="UTF-8"', "Cache-Control": "no-store"})
             if not self.host_ok():
                 raise ApiError(403, "Unexpected Host header; open the app at http://127.0.0.1:%d/"
                                % self.server.server_address[1])
@@ -854,6 +885,13 @@ class Handler(BaseHTTPRequestHandler):
             require_module("picker", "The engine")
             job = self.server.jobs.create()
             target, args = run_real_pick, (job, params)
+        if getattr(self.server, "hosted", False):
+            # serverless (Vercel): nothing may run between requests, and the next request can land on
+            # another instance, so the search runs inside this request and the answer carries the result
+            target(*args)
+            snap = job.snapshot()
+            snap["job_id"] = job.id
+            return self.send_json(200, snap)
         threading.Thread(target=target, args=args, name="pick-" + job.id, daemon=True).start()
         return self.send_json(200, {"job_id": job.id})
 

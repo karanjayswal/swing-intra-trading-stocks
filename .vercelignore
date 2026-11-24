@@ -1,0 +1,11 @@
+# Not needed by the Vercel function (keeps the upload small; the repo keeps them)
+tests/
+docs/
+.claude/
+app/mock/
+app/screenshot.py
+.cache/
+trader/
+cacert.pem
+*.pem
+__pycache__/
