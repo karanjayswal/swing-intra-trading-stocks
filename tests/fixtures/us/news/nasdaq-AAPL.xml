@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:content="http://purl.org/rss/1.0/modules/content/"
+  xmlns:foaf="http://xmlns.com/foaf/0.1/" xmlns:og="http://ogp.me/ns#"
+  xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#" xmlns:schema="http://schema.org/"
+  xmlns:sioc="http://rdfs.org/sioc/ns#" xmlns:sioct="http://rdfs.org/sioc/types#"
+  xmlns:skos="http://www.w3.org/2004/02/skos/core#" xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+  xmlns:nasdaq="http://nasdaq.com/reference/feeds/1.0" version="2.0" xml:base="https://www.nasdaq.com/feed/rssoutbound">
+ <channel>
+  <title>AAPL Feed</title>
+  <link>https://www.nasdaq.com/feed/rssoutbound</link>
+  <description>This feed is responsible for generating the rss feed related to the topic AAPL</description>
+  <language>en</language>
+  <item>
+   <title>Warren Buffett's Berkshire Hathaway Holds These 2 Tech Stocks. Should You Buy Them?</title>
+   <link>https://www.nasdaq.com/articles/warren-buffetts-berkshire-hathaway-holds-these-2-tech-stocks-should-you-buy-them</link>
+   <description>
+        Key PointsWarren Buffett is better known for investments in financial stocks and consumer staples, but his former company's investments in Apple and Alphabet are notable.
+    </description>
+   <pubDate>Tue, 01 Dec 2026 09:35:02 +0000</pubDate>
+   <guid isPermaLink="true">https://www.nasdaq.com/articles/warren-buffetts-berkshire-hathaway-holds-these-2-tech-stocks-should-you-buy-them?time=1796117702</guid>
+   <dc:creator>The Motley Fool</dc:creator>
+   <category>Markets</category>
+   <nasdaq:tickers>AAPL,AAPL,GOOG,GOOGL</nasdaq:tickers>
+  </item><item>
+   <title>Warren Buffett’s Successor, Greg Abel, Has 37% of Berkshire Hathaway’s $304 Billion Portfolio Invested in These 2 Artificial Intelligence (AI) Stocks </title>
+   <link>https://www.nasdaq.com/articles/warren-buffetts-successor-greg-abel-has-37-berkshire-hathaways-304-billion-portfolio</link>
+   <description>
+        Key PointsApple and Alphabet together make up 37% of Berkshire's portfolio.
+    </description>
+   <pubDate>Tue, 01 Dec 2026 07:38:02 +0000</pubDate>
+   <guid isPermaLink="true">https://www.nasdaq.com/articles/warren-buffetts-successor-greg-abel-has-37-berkshire-hathaways-304-billion-portfolio?time=1796110682</guid>
+   <dc:creator>The Motley Fool</dc:creator>
+   <category>Markets</category>
+   <nasdaq:tickers>AAPL,AAPL,GOOG,GOOGL</nasdaq:tickers>
+  </item><item>
+   <title>Apple Launches New Collection Marking 20 Years Of AIDS Partnership </title>
+   <link>https://www.nasdaq.com/articles/apple-launches-new-collection-marking-20-years-aids-partnership</link>
+   <description>
+        (RTTNews) - Apple (AAPL) has launched a new (RED) collection of five products to mark World AIDS Day and celebrate its 20-year partnership with the organization fighting AIDS worldwide.
+    </description>
+   <pubDate>Mon, 30 Nov 2026 20:44:44 +0000</pubDate>
+   <guid isPermaLink="true">https://www.nasdaq.com/articles/apple-launches-new-collection-marking-20-years-aids-partnership?time=1796071484</guid>
+   <dc:creator>RTTNews</dc:creator>
+   <category>Markets</category>
+   <nasdaq:tickers>AAPL</nasdaq:tickers>
+  </item><item>
+   <title>IVE, AAPL, CVX, UNH: Large Inflows Detected at ETF</title>
+   <link>https://www.nasdaq.com/articles/ive-aapl-cvx-unh-large-inflows-detected-etf</link>
+   <description>
+        Looking today at week-over-week shares outstanding changes among the universe of ETFs covered at ETF Channel, one standout is the iShares S&amp;amp;P 500 Value ETF (Symbol: IVE) where we have detected an approximate $549.0 million dollar inflow -- that's a 1.1% increase week over we
+    </description>
+   <pubDate>Mon, 30 Nov 2026 15:51:19 +0000</pubDate>
+   <guid isPermaLink="true">https://www.nasdaq.com/articles/ive-aapl-cvx-unh-large-inflows-detected-etf?time=1796053879</guid>
+   <dc:creator>BNK Invest</dc:creator>
+   <category>Markets,Stocks,ETFs</category>
+   <nasdaq:tickers>IVE,IVE,AAPL,CVX,UNH</nasdaq:tickers>
+   <nasdaq:partnerlink url="https://www.sharesoutstandinghistory.com/ive/">IVE shares outstanding history</nasdaq:partnerlink>
+   <nasdaq:partnerlink url="https://www.holdingschannel.com/funds/holding-ive/">Funds Holding IVE</nasdaq:partnerlink>
+   <nasdaq:partnerlink url="https://www.nextearningsdate.com/">Next Earnings Date</nasdaq:partnerlink>
+  </item>
+ </channel>
+</rss>
