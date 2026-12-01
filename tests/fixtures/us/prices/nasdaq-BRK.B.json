@@ -1,0 +1,73 @@
+{
+"data": {
+"symbol": "BRK/B",
+"totalRecords": 6,
+"tradesTable": {
+"asOf": null,
+"headers": {
+"date": "Date",
+"close": "Close/Last",
+"volume": "Volume",
+"open": "Open",
+"high": "High",
+"low": "Low"
+},
+"rows": [
+{
+"date": "11/30/2026",
+"close": "$574.12",
+"volume": "7,359,634",
+"open": "$580.868",
+"high": "$583.04",
+"low": "$573.82"
+},
+{
+"date": "11/27/2026",
+"close": "$580.79",
+"volume": "2,484,408",
+"open": "$580.48",
+"high": "$583.73",
+"low": "$579.50"
+},
+{
+"date": "11/25/2026",
+"close": "$579.32",
+"volume": "4,320,606",
+"open": "$576.745",
+"high": "$581.47",
+"low": "$573.28"
+},
+{
+"date": "11/24/2026",
+"close": "$577.21",
+"volume": "4,044,504",
+"open": "$574.00",
+"high": "$579.79",
+"low": "$571.34"
+},
+{
+"date": "11/23/2026",
+"close": "$572.36",
+"volume": "4,778,547",
+"open": "$572.53",
+"high": "$575.60",
+"low": "$568.35"
+},
+{
+"date": "11/20/2026",
+"close": "$570.00",
+"volume": "6,732,119",
+"open": "$573.255",
+"high": "$576.89",
+"low": "$566.52"
+}
+]
+}
+},
+"message": null,
+"status": {
+"rCode": 200,
+"bCodeMessage": null,
+"developerMessage": null
+}
+}
