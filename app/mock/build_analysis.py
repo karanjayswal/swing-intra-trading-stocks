@@ -29,9 +29,10 @@ Sources, all offline and real (captured 24 Nov 2026, NSE holiday; last session M
                 the real module reads the previous quarter's shareholding XBRL).
                 M&M: trader-analyst's facts.py on tests/fixtures/skills/trader-analyst (5 quarters) and the
                 worked scorecard of the method doc 2.4
-  news / calls  Google News fixtures (tests/fixtures/skills/trader-news, tests/fixtures/stock/google-news),
-                NSE announcements, broker_calls_extracted.jsonl; sentiment hand-scored with the method doc's
-                lexicon (3.2-3.6); news pillar scores from its worked example (RELIANCE 56, M&M about 50)
+  news          The Economic Times headlines and NSE filings: main() ends by running build_news_us.py --only analysis,
+                which replaces the news block with nsetrader.newsscore.news() on tests/fixtures/news (ET captures)
+                and the NSE announcement captures, and recomputes the verdict with that score
+  calls         broker calls from the headline captures (tests/fixtures/stock/google-news), broker_calls_extracted.jsonl
   big money     NSE PIT, bulk / block CSVs of 23 Nov (no RELIANCE or M&M deal), fiidiiTradeReact
 
 Educational tool, not investment advice.
@@ -629,7 +630,7 @@ def build_reliance():
             "summary": "%d stories in the last 30 days, mildly positive: the promoters bought 4.26 lakh shares on the open "
                        "market (Fri 20 Nov) and JPMorgan and Religare published targets above ₹1,670; against that, Macquarie "
                        "downgraded the stock (Mon 23 Nov) and one valuation piece calls it overvalued." % n_st,
-            "sources": ["Google News (India)", "NSE corporate announcements"],
+            "sources": ["The Economic Times", "NSE announcements (official filings)"],
             "note": "Headlines are leads, not facts: open the story before acting on it. Price-narration headlines count less."}
 
     calls = [
@@ -732,7 +733,7 @@ def data_block(fund_s):
     return {"providers": ["moneycontrol", "nse"], "delayed": True, "as_of": AS_OF,
             "notes": ["Sample analysis from real data captured on 24 Nov 2026 (NSE holiday); last session Mon 23 Nov.",
                       "Daily, 60-minute and 15-minute bars from Moneycontrol (60m and 15m built from 5-minute bars).",
-                      "Results, shareholding, insider and deal data from NSE; headlines from Google News (India)."],
+                      "Results, shareholding, insider and deal data from NSE; headlines from The Economic Times, filings from NSE."],
             "timings_s": {"search": 0.01, "prices": 1.8, "technical": 0.05, "smc": 0.6, "odds": 0.01,
                           "fundamentals": fund_s, "news": 2.4, "big_money": 3.1, "verdict": 0.01}}
 
@@ -872,7 +873,7 @@ def build_mm():
             "summary": "%d stories in the last 30 days, mostly older brokerage lists after the Q2 results (5-7 Nov); with "
                        "the 72-hour half-life for a 1-week view they add little now. The NSE filings since then are procedural "
                        "(investor meetings, newspaper notices)." % n_st,
-            "sources": ["Google News (India)", "NSE corporate announcements"],
+            "sources": ["The Economic Times", "NSE announcements (official filings)"],
             "note": "Headlines are leads, not facts: open the story before acting on it. Price-narration headlines count less."}
     def call(broker, stance, target, date, title_start, rating=None, quoted=None, weight=None):
         title = next(t for t in feeds if t.startswith(title_start))
@@ -1069,6 +1070,8 @@ def main():
     build_reliance()
     build_mm()
     build_pick_smc()
+    # the news block: The Economic Times headlines and NSE filings through the real nsetrader.newsscore (offline)
+    subprocess.run([sys.executable, os.path.join(HERE, "build_news_us.py"), "--only", "analysis"], check=True)
 
 
 if __name__ == "__main__":
