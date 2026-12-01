@@ -24,7 +24,12 @@ against the order itself, not only the batch: any stock the reply names (an NSE 
 the order's amounts (qty, prices, max loss, value; "order N" / "#N" must be its own ticket number), a side,
 product or type that contradicts it (sell / short on a buy, buy on a sell, CNC / delivery / swing / amo on
 MIS, MIS / intraday on CNC, market on a LIMIT or SL, margin / MTF / F&O ever) and amounts in k / lakh / %
-are all "Not recorded". 3. Claude's
+are all "Not recorded". An intraday SHORT SALE ticket (2026-12-01: an order whose `plan.direction` is
+"short") accepts "short" / "sell" and refuses "buy"; it is an entry (expiry and window rules apply); its
+ticket names the SL BUY stop, the LIMIT buy target and the buy-back by the flat-by; paper trading sells
+first and walks the bars mirrored (a bar touching both is the stop, a gap through the SL buy's limit is
+taken at the bar's high); `protect` / `target` / `flatten` write BUY tickets for a short (negative shares in
+`trader/portfolio.json`, `"short": true` on the position). 3. Claude's
 Allow once card, because the Kite write tools are "Needs approval" (Claude Desktop) or `ask` rules (Claude
 Code, `settings.live.example.json`). Live Kite `orders` adds Kite's own form / browser approval
 (`result --status approval_required --approval-id`, never call the tool again). `gtt` has no Kite approval.
