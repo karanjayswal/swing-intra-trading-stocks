@@ -7,3 +7,8 @@ __pycache__/
 cacert.pem
 *.pem
 .DS_Store
+
+# local settings and secrets (Gemini key): never commit; on Vercel use Environment Variables
+.env
+.env.*
+!.env.example
