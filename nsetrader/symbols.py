@@ -37,7 +37,8 @@ import urllib.parse
 from nsetrader import DATA_DIR
 
 __all__ = ["NSE_RE", "normalize", "nse_code", "url_code", "provider_code", "is_valid", "universe",
-           "refresh_universe", "info", "fo_list", "is_fo", "refresh_fo_list", "UNIVERSES", "PROVIDER_CODES"]
+           "refresh_universe", "info", "fo_list", "is_fo", "refresh_fo_list", "UNIVERSES", "PROVIDER_CODES",
+           "series", "SHORTABLE_SERIES"]
 
 NSE_RE = r"^[A-Z0-9&\-]{1,20}\.NS$"
 _NSE = re.compile(NSE_RE)
@@ -261,6 +262,39 @@ def info(sym):
         return None
     found["indices"] = indices
     return found
+
+
+# ------------------------------------------------------------------ the NSE series of a stock (EQ, BE, BZ ...)
+
+SHORTABLE_SERIES = ("EQ",)          # trade-for-trade series (BE, BZ) settle every trade: no intraday square-off
+_SERIES = {"path": None, "mtime": None, "map": {}}
+
+
+def series(sym):
+    """The stock's NSE series from EQUITY_L ("EQ", "BE", "BZ", ...), or None when it is not in the list
+    (a new listing, an ETF, a typo). Trade-for-trade series (BE, BZ) cannot be squared off intraday, so they
+    can never be sold short intraday (docs/research/india-rules.md §4.4)."""
+    try:
+        code = nse_code(sym)
+    except ValueError:
+        return None
+    path = _path_for("all")
+    try:
+        mtime = os.path.getmtime(path)
+    except OSError:
+        return None
+    with _LOCK:
+        if _SERIES["path"] == path and _SERIES["mtime"] == mtime:
+            return _SERIES["map"].get(code)
+    try:
+        with open(path, encoding="utf-8-sig") as fh:
+            rows = _rows(fh.read())
+        m = {(r.get("SYMBOL") or "").upper(): (r.get("SERIES") or "").upper() or None for r in rows}
+    except (OSError, ValueError):
+        m = {}
+    with _LOCK:
+        _SERIES.update(path=path, mtime=mtime, map=m)
+    return m.get(code)
 
 
 # ------------------------------------------------------------------ stocks with derivatives (F&O)
