@@ -9,3 +9,6 @@ trader/
 cacert.pem
 *.pem
 __pycache__/
+# local settings and secrets: set them as Vercel environment variables instead
+.env
+.env.*
