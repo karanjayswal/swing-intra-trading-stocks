@@ -64,7 +64,7 @@ bars fixture, `.json` or `.json.gz`, or a folder of them), `--now
 | file | what |
 | --- | --- |
 | `trader/plan.json` | the plan from trader-exit: symbol, date, entry, entry_time (IST) / entry_bar, stop, stop_rule, target, target_r, opening range, flat_by |
-| `nsetrader.data` | about 60 sessions of 5-minute bars (Yahoo, then Moneycontrol when Yahoo answers 429), delayed and unofficial |
+| `nsetrader.data` | about 60 sessions of 5-minute bars (Moneycontrol), delayed and unofficial |
 | `trader/timemachine.json` | with `--write`: `{plan, mc, history}` plus the verdict, `"exchange": "NSE"`, `"currency": "INR"`. `mc` holds the odds, percentiles, the fan-chart bands, 160 sample paths and a 24-bin histogram of the price at the flat-by |
 
 ## How it works
@@ -115,7 +115,9 @@ Say the seed with every result so the user can repeat it.
 are fewer than 20 full sessions, when the entry bar is not in the data (wrong
 date, not closed yet, a future day), when the plan's date is not an NSE
 session (a weekend, or a holiday such as 24-Nov-2026 or 15-Jan-2026), when the
-plan is a short, or when the plan does not make sense (a stop above the
+plan is a short (it replays long day trades only, the long opening-range
+rule; a trader-pick intraday short's odds are already in the picker's result,
+so point the user there), or when the plan does not make sense (a stop above the
 entry, an entry off the 5-minute grid, an entry that leaves no bar before
 the flat-by), or when `--until` is later than the flat-by. An entry outside
 09:30 to 14:30 is flagged. A bar still forming is never used. A **swing**
@@ -184,7 +186,7 @@ sizes it.
   them, do not rewrite them. Never judge a 2R or 3R plan by target first vs
   stop first alone: the verdict already weighs the target's R.
 - Simulated odds are not predictions and not promises. Say it once, plainly.
-- Free data (Yahoo, Moneycontrol) is unofficial, delayed and can lag. Bars
+- Free data (Moneycontrol, NSE bhavcopy) is unofficial, delayed and can lag. Bars
   are 5-minute bars, checked bar by bar, never trade by trade and never live.
 - Always say the seed, so any run can be repeated.
 - One plan per run. A changed entry, stop, target or date is a new run.
