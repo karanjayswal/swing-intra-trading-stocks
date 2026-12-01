@@ -79,6 +79,14 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <span>Analyze a stock</span>
     </a>
+    <a class="tab" href="#news" data-tab="news">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 9.5h9M7.5 13h9M7.5 16.2h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <span>News</span>
+    </a>
+    <a class="tab" href="#us" data-tab="us">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+      <span>US stocks</span><span class="tab__tag">US only</span>
+    </a>
   </div>
 </nav>
 
@@ -108,7 +116,7 @@
 
       <div class="field" id="field-pct">
         <div class="field__row">
-          <label class="field__label" for="pct">Target move</label>
+          <label class="field__label" for="pct" id="pct-label">Target move</label>
           <div class="input input--suffix input--small">
             <input id="pct" name="pct" inputmode="decimal" autocomplete="off" value="3" aria-describedby="pct-hint pct-error">
             <span class="input__affix" aria-hidden="true">%</span>
@@ -146,6 +154,18 @@
         </div>
         <p class="field__hint" id="period-hint">Swing trade, delivery (CNC): 5 trading sessions.</p>
         <p class="field__error" id="period-error" role="alert"></p>
+      </fieldset>
+
+      <fieldset class="field" id="field-side">
+        <legend class="field__label">Side</legend>
+        <div class="segmented segmented--3" id="side-group">
+          <label class="seg" title="Buy first, sell higher (the default)"><input type="radio" name="side" value="long" checked aria-describedby="side-hint"><span>Long</span></label>
+          <label class="seg" id="seg-short"><input type="radio" name="side" value="short" aria-describedby="side-hint"><span>Short</span></label>
+          <label class="seg" title="Long and intraday short setups, ranked together by the same rule"><input type="radio" name="side" value="both" aria-describedby="side-hint"><span>Both</span></label>
+        </div>
+        <p class="field__hint" id="side-hint">Long: buy first, sell higher. The default.</p>
+        <p class="side-note" id="side-note" role="note" hidden></p>
+        <p class="field__error" id="side-error" role="alert"></p>
       </fieldset>
 
       <div class="field" id="field-risk">
@@ -211,7 +231,7 @@
           <span class="btn-primary__label">Find the best stock</span>
           <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
-        <p class="form__note" id="form-note">Long only · no leverage · intraday flat by <span class="js-flat">15:15</span> IST</p>
+        <p class="form__note" id="form-note">Long (buy first) · no leverage · intraday flat by <span class="js-flat">15:15</span> IST</p>
       </div>
     </form>
   </aside>
@@ -248,13 +268,17 @@
   <div class="az-view" id="az-view"></div>
 </main>
 
+<main class="nw" id="news-tab" aria-labelledby="nw-title" hidden></main>
+
+<main class="layout us" id="us-tab" aria-labelledby="us-title" hidden></main>
+
 <footer class="footer" role="contentinfo">
   <div class="footer__inner">
     <p class="footer__disclaimer" id="disclaimer">Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises.</p>
     <ul class="footer__rules">
       <li>Intraday trades are flat by <span class="js-flat">15:15</span> IST</li>
-      <li>Long only</li>
-      <li>No leverage, no shorting</li>
+      <li>Long by default; intraday (MIS) shorts only when you choose them</li>
+      <li>No leverage, no swing shorts, no F&amp;O</li>
       <li>Swing trades are delivery (CNC)</li>
     </ul>
     <p class="footer__credits">Charts by <a href="https://www.tradingview.com/" rel="noopener noreferrer" target="_blank">TradingView</a> Lightweight Charts™ (Apache-2.0). Prices via Moneycontrol and NSE, delayed.</p>
@@ -269,5 +293,7 @@
 <script src="/static/money.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/analyze.js"></script>
+<script src="/static/news.js"></script>
+<script src="/static/us.js"></script>
 </body>
 </html>
