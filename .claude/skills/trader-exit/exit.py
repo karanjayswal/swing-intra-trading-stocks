@@ -341,7 +341,7 @@ def compute(entry, stop_rule, stop_param, target_rule, target_param, or_high=Non
 
 def load_series(sym, interval, day, offline=None, now=None):
     """The symbol's bars as an nsetrader.data.Series: a saved fixture (--offline FILE or a folder
-    of <SYMBOL>_<interval>.json[.gz]) or data.get_series (Yahoo, then Moneycontrol; or the
+    of <SYMBOL>_<interval>.json[.gz]) or data.get_series (Moneycontrol; or the
     fixture provider when $NSETRADER_FIXTURES is set)."""
     if offline:
         path = offline
@@ -751,6 +751,10 @@ def cmd_show(a):
     plan = read_json(a.plan, "plan")
     if not isinstance(plan, dict):
         raise PlanError("%s is not a plan: make a new plan with exit.py plan --write" % a.plan)
+    if str(plan.get("direction") or "").lower() == "short" or str(plan.get("side") or "buy").lower() in ("sell", "short"):
+        raise PlanError("%s is an intraday SHORT plan (%s, from trader-pick): trader-exit plans and shows longs only. "
+                        "Its stop (above the entry), target (below it) and exit steps are in the plan itself; size it "
+                        "with /trader-budget and check it with /trader-risk" % (a.plan, plan.get("symbol") or "?"))
     for k in ("symbol", "date", "entry", "stop", "target", "risk_per_share", "reward_risk", "flat_by"):
         if plan.get(k) is None:
             raise PlanError("%s is missing %r: make a new plan with exit.py plan --write" % (a.plan, k))
