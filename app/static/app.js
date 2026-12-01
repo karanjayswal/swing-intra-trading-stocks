@@ -7,7 +7,7 @@
   const qs = new URLSearchParams(location.search);
   const DEMO = qs.get("demo");                  // swing | intraday | next | none: fill the form and run
   // mock market state, forwarded to the API; each demo implies the moment its sample was taken
-  const PAGE_STATE = qs.get("state") || ({ swing: "holiday", intraday: "open", next: "closed", none: "holiday" }[DEMO] || null);
+  const PAGE_STATE = qs.get("state") || ({ swing: "holiday", intraday: "open", next: "closed", none: "holiday", short: "open", both: "open" }[DEMO] || null);
   const STAGES = ["Universe", "Prices", "Setups", "Simulation", "Ranking"];
   const PERIOD_WORDS = { "2d": "2 days", "1w": "1 week", "2w": "2 weeks", "1m": "1 month", "3m": "3 months" };
   const PERIOD_SESSIONS = { "2d": 2, "1w": 5, "2w": 10, "1m": 21, "3m": 63 };
@@ -258,7 +258,7 @@
     }
     updateStale();
   }
-  const PROVIDER_NAMES = { yahoo: "Yahoo", moneycontrol: "Moneycontrol", "nse-bhavcopy": "NSE bhavcopy", nse: "NSE", fixture: "Sample data (real NSE prices)" };
+  const PROVIDER_NAMES = { yahoo: "Yahoo", moneycontrol: "Moneycontrol", "nse-bhavcopy": "NSE bhavcopy", nse: "NSE", fixture: "Sample data (real NSE prices)", indmoney: "INDmoney" };
   function providerName(p) { return PROVIDER_NAMES[p] || p; }
   function setSource(names, delayed, title) {
     const chip = $("#source-chip");
@@ -307,6 +307,7 @@
     }
     tickClock();
     updatePeriodHint();
+    updateSide(false);
   }
   async function loadStatus() {
     try {
@@ -638,20 +639,83 @@
   $$("input[name=period]").forEach((r) => r.addEventListener("change", () => {
     clearFieldError("period");
     updatePeriodHint();
+    updateSide(true);
     if (r.value === "custom" && r.checked) F.sessions.focus();
   }));
   F.sessions.addEventListener("input", () => { clearFieldError("period"); updatePeriodHint(); });
+
+  // ------------------------------------------------------------------ side: Long (default) / Short / Both (docs/design/shorts-zones.md)
+  // NSE cash shares can be sold short only for the day (MIS): Short needs the intraday period; Both with a swing
+  // period runs long trades only (the engine warns). Never swing shorts, never leverage.
+  const SWING_SHORT_TIP = "Shorts are intraday only: NSE cash shares can be sold short only for the day (MIS) and bought back before the close. No swing shorts, no F&O, no leverage.";
+  function sideValue() { const r = $("input[name=side]:checked"); return r ? r.value : "long"; }
+  function flatByText() { return (S.status && S.status.flat_by) || "15:15"; }
+  function flatSpan() { return h("span", { class: "js-flat", text: flatByText() }); }
+  function updateSide(fromPeriod) {
+    const intraday = periodValue() === "intraday";
+    const shortIn = $("input[name=side][value=short]");
+    let switched = false;
+    if (shortIn) {
+      if (!intraday && shortIn.checked) {
+        const lg = $("input[name=side][value=long]");
+        if (lg) lg.checked = true;
+        switched = true;
+      }
+      shortIn.disabled = !intraday;
+      const seg = $("#seg-short");
+      if (seg) {
+        seg.title = intraday ? "Sell first, buy back (cover) lower, the same day (MIS)" : SWING_SHORT_TIP;
+        seg.classList.toggle("is-disabled", !intraday);
+      }
+    }
+    const side = sideValue();
+    const fb = flatByText();
+    const hint = $("#side-hint");
+    hint.classList.toggle("is-warn", switched);
+    if (switched) hint.textContent = "Switched to Long. " + SWING_SHORT_TIP;
+    else if (side === "short") hint.textContent = "Short (MIS, intraday only): sell first, buy back (cover) lower by " + fb + " IST the same day.";
+    else if (side === "both") hint.textContent = intraday ? "Both: long and intraday short setups, ranked together by the same rule; each card says its side."
+      : "Both with a swing period runs long trades only: shorts are intraday only (MIS). No swing shorts, no leverage.";
+    else hint.textContent = "Long: buy first, sell higher. The default." + (intraday ? "" : " Short needs the intraday period: shorts are intraday only (MIS).");
+    if (switched && fromPeriod) announce("Side switched to Long: shorts are intraday only.");
+    const note = $("#side-note");
+    note.hidden = side !== "short";
+    if (side === "short") {
+      note.replaceChildren(icon("alert"), h("span", null, h("b", { text: "A short: " }), "the % is the target ", h("b", { text: "fall" }),
+        ". The plan is bought back (squared off) by ", flatSpan(), " IST the same day. A short sale that is not covered goes to NSE's auction with a penalty, and your broker squares off MIS on its own."));
+    }
+    // the % label follows the side
+    const word = side === "short" ? "Target fall" : side === "both" ? "Target move" : "Target rise";
+    $("#pct-label").textContent = word;
+    F.slider.setAttribute("aria-label", word + " in percent");
+    $("#pct-hint").textContent = side === "short" ? "The price fall you want: a short gains when the price falls." : side === "both" ? "The move you want: up for a long, down for a short." : "The price rise you want from the stock.";
+    // the form's footer line says what this search will plan
+    const fnote = $("#form-note");
+    if (fnote) {
+      if (side === "short") fnote.replaceChildren("Intraday short (MIS) · bought back by ", flatSpan(), " IST · no leverage");
+      else if (side === "both" && intraday) fnote.replaceChildren("Long and intraday shorts (MIS) · flat by ", flatSpan(), " IST · no leverage");
+      else if (side === "both") fnote.replaceChildren("Long only for a swing (no swing shorts) · delivery (CNC) · no leverage");
+      else fnote.replaceChildren("Long (buy first) · no leverage · intraday flat by ", flatSpan(), " IST");
+    }
+    const kick = $("#empty-side");
+    if (kick) kick.textContent = sideKicker();
+  }
+  function sideKicker() {
+    const side = sideValue();
+    return side === "short" ? "Intraday short (MIS) · no leverage" : side === "both" ? "Long + intraday shorts · no leverage" : "Long by default · no leverage";
+  }
+  $$("input[name=side]").forEach((r) => r.addEventListener("change", () => { clearFieldError("side"); updateSide(false); }));
 
   function clearFieldError(name) {
     const err = $("#" + name + "-error");
     if (err) err.textContent = "";
     const field = $("#field-" + name);
     if (field) field.classList.remove("is-invalid");
-    const input = { capital: F.capital, pct: F.pct, risk: F.risk, symbols: F.symbols, universe: F.universe, period: F.sessions }[name];
+    const input = { capital: F.capital, pct: F.pct, risk: F.risk, symbols: F.symbols, universe: F.universe, period: F.sessions, side: $("input[name=side]:checked") }[name];
     if (input) input.removeAttribute("aria-invalid");
   }
   function clearErrors() {
-    ["capital", "pct", "period", "risk", "universe", "symbols"].forEach(clearFieldError);
+    ["capital", "pct", "period", "risk", "universe", "symbols", "side"].forEach(clearFieldError);
     $("#form-error").textContent = "";
   }
   function setFieldError(name, msg) {
@@ -660,7 +724,7 @@
     err.textContent = msg;
     const field = $("#field-" + name);
     if (field) field.classList.add("is-invalid");
-    const input = { capital: F.capital, pct: F.pct, risk: F.risk, symbols: F.symbols, universe: F.universe, period: F.sessions }[name];
+    const input = { capital: F.capital, pct: F.pct, risk: F.risk, symbols: F.symbols, universe: F.universe, period: F.sessions, side: $("input[name=side]:checked") }[name];
     if (input) input.setAttribute("aria-invalid", "true");
     if (name === "symbols" || name === "universe") $("#advanced").open = true;
     if (name === "symbols") $("#field-symbols").hidden = false;
@@ -712,7 +776,10 @@
     }
     // DESIGN 10.7: a preference, not an edge (the engine's ranking weights do not change)
     const smcFilter = !!(F.smc && F.smc.checked);
-    return { errors, body: { capital, pct, period, risk_amount: riskAmount, risk_pct: riskPct, universe, symbols, smc_filter: smcFilter } };
+    // shorts are intraday only (the server answers 400 field "side" too)
+    const side = sideValue();
+    if (side === "short" && period !== "intraday") errors.push(["side", SWING_SHORT_TIP + " Choose Intraday, or Long for a swing trade."]);
+    return { errors, body: { capital, pct, period, risk_amount: riskAmount, risk_pct: riskPct, universe, symbols, smc_filter: smcFilter, side } };
   }
 
   F.form.addEventListener("submit", (e) => { e.preventDefault(); runSearch(); });
@@ -894,7 +961,7 @@
     const card = h("section", { class: "card empty", "aria-labelledby": "empty-title" },
       h("div", null,
         h("div", { class: "empty__kicker" }, h("span", { class: "badge badge--accent" }, icon("candles"), "NSE · intraday and swing"),
-          h("span", { class: "badge" }, "Long only · no leverage")),
+          h("span", { class: "badge", id: "empty-side", text: sideKicker() })),
         h("h2", { class: "empty__title", id: "empty-title" }, h("em", { text: "One stock" }), ", with the entry, the stop, the target and how long it usually takes."),
         h("p", { class: "empty__lede", text: "Set your capital, the move you want and the time you can hold. The finder scans a NIFTY universe, reads every chart, simulates thousands of paths from each stock's own history and ranks the setups by the chance the target comes before the stop. It recommends a trade only when its expected value is positive and its reward is at least its risk; otherwise it says so and shows the closest candidates." }),
         h("ol", { class: "steps" },
@@ -942,6 +1009,51 @@
     const items = rows.slice(0, 4).map((x) => h("li", null, h("span", { text: (x.date === today ? "Today · " : "") + dayLabel(x.date) }), h("span", { text: x.name })));
     if (!items.length) items.push(h("li", null, h("span", { class: "muted", text: known ? "No more holidays listed." : "NSE has not published next year's list yet." })));
     ul.replaceChildren.apply(ul, items);
+  }
+
+  // ------------------------------------------------------------------ side and zones of a pick (docs/design/shorts-zones.md)
+  // A short is sold first and bought back (covered) lower: its target is BELOW the entry and its stop ABOVE. Green stays
+  // the trade's gain and red its loss, always next to words. Zones are guidance for placing the orders: they never
+  // change the odds, the size or the ranking.
+  function sideOf(p) {
+    const s = p && (p.side || (p.orders || {}).side || (p.setup || {}).side || (p.plan_meta || {}).side);
+    return s === "short" ? "short" : "long";
+  }
+  function isShort(p) { return sideOf(p) === "short"; }
+  function anyShort(picks) { return (picks || []).some(isShort); }
+  function mixedSides(picks) { return anyShort(picks) && (picks || []).some((p) => !isShort(p)); }
+  function rangeTxt(lo, hi) { return !ok(lo) ? "—" : !ok(hi) || lo === hi ? inr(lo) : inr(lo) + "–" + inr(hi); }
+  function zonesOf(p) { const z = p && p.zones; return z && typeof z === "object" ? z : null; }
+  function zoneStatusOf(p) { const lc = liveOf(p); const z = lc && lc.zone_status; return z && z.status ? z : null; }
+  const ZONE_TONES = { in_zone: "good", wait: "neutral", missed: "bad", past_stop: "bad", no_price: "muted" };
+  function zoneChip(zs, cls) {
+    if (!zs) return null;
+    const tone = ["good", "neutral", "bad", "muted"].indexOf(zs.tone) >= 0 ? zs.tone : (ZONE_TONES[zs.status] || "muted");
+    return h("span", { class: "zone-chip live-badge live-badge--" + tone + (cls ? " " + cls : ""), title: (zs.text || "") + " Where the price is against the entry zone; it never changes the odds." },
+      h("span", { class: "zone-chip__k", text: "Zone" }), zs.label || String(zs.status).replace("_", " "));
+  }
+  function sideChip(p, r) {
+    const tx = p.texts || {};
+    if (isShort(p)) {
+      return h("span", { class: "side-chip side-chip--short", title: (tx.side_label || "Short (sell first, buy back later)") + ": " + (tx.direction || "profits if the price FALLS") + ". Intraday (MIS) only; bought back by the session's flat-by. No leverage." },
+        icon("down"), "SHORT · intraday (MIS)");
+    }
+    const asked = (r && r.inputs && r.inputs.side) || "long";
+    if (asked === "long" && !anyShort(S.picks)) return null;
+    return h("span", { class: "side-chip side-chip--long", title: (tx.side_label || "Long (buy first, sell later)") + ": " + (tx.direction || "profits if the price RISES") + "." }, icon("up"), "LONG · buy first");
+  }
+  // the short-sale rules the engine attaches to every short (square-off and auction, upper circuit, ASM / GSM / BE)
+  const SHORT_RULE_RE = /square[ds]? off|auction|upper.circuit|ASM|GSM/i;
+  function shortRules(p) {
+    if (!isShort(p)) return [];
+    return (p.warnings || []).filter((w) => SHORT_RULE_RE.test(String(w)));
+  }
+  function shortRulesBlock(p) {
+    const rules = shortRules(p);
+    if (!rules.length) return null;
+    return h("section", { class: "short-rules", role: "note", "aria-label": "Short-sale rules" },
+      h("div", { class: "short-rules__head" }, icon("alert"), h("span", { class: "eyebrow", text: "Short-sale rules · read before you sell" })),
+      h("ul", null, rules.map((w) => h("li", { text: w }))));
   }
 
   // ------------------------------------------------------------------ result
@@ -1022,24 +1134,28 @@
       announce("Market data unavailable. " + (d.notes || []).slice(0, 2).join(" "));
     } else if (!r.best) {
       S.focus = -1;
-      const blocks = [metaStrip(r), resultBanners(r), noResultCard(r)];
+      const blocks = [metaStrip(r), resultBanners(r), liveBanner(r), noResultCard(r)];
       if (S.picks.length) blocks.push(altsCard(r, true));
       blocks.push(h("div", { id: "focus-slot", class: "focus-slot" }));
       setView(blocks);
       if (S.picks.length) focusPick(0, false);      // the closest candidate's full plan, marked not recommended
       announce("No stock is recommended. " + (r.no_pick_reason || ""));
     } else {
-      const blocks = [metaStrip(r), resultBanners(r), h("div", { id: "focus-slot", class: "focus-slot" })];
+      const blocks = [metaStrip(r), resultBanners(r), liveBanner(r), h("div", { id: "focus-slot", class: "focus-slot" })];
       if (S.picks.length > 1) blocks.push(altsCard(r, false));
       setView(blocks);
       focusPick(0, false);
       const b = r.best;
       const pos = b.position || {};
-      announce("Best pick " + b.symbol + ". Entry " + inr(b.entry.price) + ", stop " + inr(b.stop.price) + ", target " + inr(b.target.price) +
+      announce("Best pick " + b.symbol + (isShort(b) ? ", an intraday short sale" : "") + ". Entry " + inr(b.entry.price) + ", stop " + inr(b.stop.price) + ", target " + inr(b.target.price) +
         (pos.qty ? ", " + plural(pos.qty, "share") : "") + ", " + (b.duration && b.duration.label ? b.duration.label : "") + ".");
     }
     if (window.matchMedia("(max-width: 1100px)").matches) {
       $("#results").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (DEMO && qs.get("recheck") === "1" && !S.demoRechecked && S.picks.length) {
+      S.demoRechecked = true;
+      window.setTimeout(() => recheckFind(S.picks.slice(), $(".js-recheck-all")), 300);
     }
   }
 
@@ -1049,9 +1165,12 @@
     const items = [];
     const periodTxt = inp.period === "intraday" ? "intraday" : (PERIOD_WORDS[inp.period] || (r.horizon && r.horizon.label) || inp.period);
     items.push(h("span", null, h("b", { text: inr(inp.capital, 0) }), " · ", h("b", { text: trimNum(inp.target_pct) + "%" }), " · ", h("b", { text: periodTxt }),
-      " · max loss ", h("b", { text: ok(inp.risk_amount) ? inr(inp.risk_amount, inp.risk_amount % 1 ? 2 : 0) : ok(inp.risk_pct) ? trimNum(inp.risk_pct) + "%" : ok(inp.risk_budget) ? inr(inp.risk_budget, 0) : "1%" }), " · ", h("b", { text: inp.symbols && inp.symbols.length ? plural(inp.symbols.length, "symbol") : universeLabel(inp.universe) })));
+      " · max loss ", h("b", { text: ok(inp.risk_amount) ? inr(inp.risk_amount, inp.risk_amount % 1 ? 2 : 0) : ok(inp.risk_pct) ? trimNum(inp.risk_pct) + "%" : ok(inp.risk_budget) ? inr(inp.risk_budget, 0) : "1%" }), " · ", h("b", { text: inp.symbols && inp.symbols.length ? plural(inp.symbols.length, "symbol") : universeLabel(inp.universe) }),
+      " · side ", h("b", { text: sideWords(inp) })));
+    const bySide = sc.by_side && typeof sc.by_side === "object" ? Object.keys(sc.by_side).filter((k) => ok(sc.by_side[k])) : [];
     items.push(h("span", null, "Scanned ", h("b", { text: nf(0).format(sc.universe || 0) }), " · with data ", h("b", { text: nf(0).format(sc.with_data || 0) }),
-      " · setups ", h("b", { text: nf(0).format(sc.with_setup || 0) }), " · simulated ", h("b", { text: nf(0).format(sc.simulated || 0) })));
+      " · setups ", h("b", { text: nf(0).format(sc.with_setup || 0) }), " · simulated ", h("b", { text: nf(0).format(sc.simulated || 0) }),
+      bySide.length > 1 || (bySide.length === 1 && bySide[0] === "short") ? [" · sized ", bySide.map((k, i) => [i ? ", " : "", h("b", { text: nf(0).format(sc.by_side[k]) }), " " + k])] : null));
     items.push(h("span", null, "Generated ", h("b", { text: dayLabel(r.generated_at) + ", " + istTime(r.generated_at) })));
     if (r.data && r.data.as_of) {
       items.push(h("span", null, "Prices to ", h("b", { text: dayLabel(r.data.as_of) + " " + istTime(r.data.as_of) })));
@@ -1059,12 +1178,25 @@
     if (r.regime) {
       items.push(h("span", { title: r.regime.note || "" }, (r.regime.index || "NIFTY 50") + " ", h("b", { text: r.regime.trend || "—" }), ok(r.regime.close) ? " at " + nf(2).format(r.regime.close) : ""));
     }
+    const ls = liveSummary(r);
+    if (ls) items.push(ls);
+    if (S.picks.length) {
+      const all = h("button", { class: "btn btn--ghost btn--sm js-recheck-all", type: "button", title: LIVE_NOTE }, icon("retry"), h("span", { text: S.picks.length > 1 ? "Re-check all" : "Re-check" }));
+      all.addEventListener("click", () => recheckFind(S.picks.slice(), all));
+      items.push(all);
+    }
     if (S.status && S.status.mock) {
       items.push(h("span", { class: "badge badge--plan", title: "Fixed sample from app/mock; your inputs do not change it" }, "Sample result"));
     }
     // the form is out of view while reading a result (above it on phones, scrolled in its panel on desktop)
     items.push(h("button", { class: "btn btn--ghost btn--sm meta__edit", type: "button", onclick: () => editInputs() }, icon("retry"), "Change inputs"));
+    items.push(h("p", { class: "live__err", role: "status", hidden: true }));
     return h("div", { class: "meta", role: "group", "aria-label": "About this result" }, items);
+  }
+  function sideWords(inp) {
+    const asked = (inp && inp.side) || "long", used = (inp && inp.side_used) || asked;
+    if (asked === "both" && used === "long") return "both → long only (shorts are intraday only)";
+    return asked === "short" ? "short (intraday, MIS)" : asked === "both" ? "long + short" : "long";
   }
   function editInputs() {
     const panel = $(".panel");
@@ -1123,6 +1255,8 @@
     const noSetup = !alts.length && sc.with_setup === 0;
     const title = noSetup ? (live ? "No intraday setup right now" : intraday ? "No intraday setup for " + dayLabel(hz.session_date) : "No setup " + when)
       : !alts.length ? "No stock to show"
+      : (inp.side_used || inp.side) === "short" ? "No short sale is recommended for a −" + trimNum(inp.target_pct) + "% fall " + when
+      : (inp.side_used || inp.side) === "both" ? "No stock is recommended for a " + trimNum(inp.target_pct) + "% move " + when
       : "No stock is recommended for +" + trimNum(inp.target_pct) + "% " + when;
     const actions = h("div", { class: "state__actions" });
     if (noSetup && live) {
@@ -1207,15 +1341,24 @@
     $$(".alt").forEach((b) => b.setAttribute("aria-current", String(Number(b.dataset.idx) === S.focus)));
   }
 
-  function heroCard(p, r) {
+  // opts (the News tab reuses this card): idp = prefix for the heading id, onRecheck(p, btn) = the Re-check handler,
+  // eyebrow = the card's label
+  function heroCard(p, r, opts) {
+    const o = opts || {};
+    const idp = o.idp || "";
     const intraday = r.mode === "intraday";
     const hz = r.horizon || {};
     const isPlan = !!hz.next_session_plan;
     const el = eligibility(p, r);
-    const eyebrow = !r.best ? "Closest candidate" : p.rank === 1 && r.best === p ? "Best pick" : "Alternative #" + p.rank;
-    const heroKind = !el.eligible ? " hero--closest" : r.best === p ? "" : " hero--alt";
+    const inv = isInvalid(p);
+    const eyebrow = o.eyebrow || (!r.best ? "Closest candidate" : p.rank === 1 && r.best === p ? "Best pick" : "Alternative #" + p.rank);
+    const heroKind = (inv ? " hero--invalid" : "") + (!el.eligible ? " hero--closest" : r.best === p ? "" : " hero--alt");
     const fb = hz.flat_by || "15:15";
+    const short = isShort(p);
+    const tx = p.texts || {};
+    const zn = zonesOf(p);
     const badges = h("div", { class: "hero__badges" },
+      sideChip(p, r),
       p.setup ? h("span", { class: "badge", title: "Setup quality " + p.setup.score + "/100" }, p.setup.label) : null,
       h("span", { class: "badge" }, (p.position && p.position.product) === "MIS" || intraday ? "MIS · intraday" : "CNC · delivery"),
       h("span", { class: "badge" }, intraday ? (isPlan ? "Flat by " + fb + " IST on " + dayLabel(hz.session_date) : "Today · flat by " + fb + " IST") : (hz.label || "")));
@@ -1223,30 +1366,51 @@
     const head = h("div", { class: "hero__head" },
       h("div", { class: "hero__id" },
         h("div", { class: "hero__eyebrow" }, h("span", { class: "eyebrow" + (el.eligible && r.best === p ? " eyebrow--best" : ""), text: eyebrow }),
-          el.eligible ? null : h("span", { class: "badge badge--warn" }, icon("alert"), "Not recommended"),
+          inv ? h("span", { class: "badge badge--bad" }, icon("x"), "Invalidated today") : el.eligible ? null : h("span", { class: "badge badge--warn" }, icon("alert"), "Not recommended"),
           isPlan ? h("span", { class: "badge badge--plan" }, icon("calendar"), "Plan for " + dayLabel(hz.session_date) + " · confirms after 09:30 IST") : null),
-        h("h2", { class: "hero__symbol", id: "hero-sym-" + p.rank, tabindex: "-1" }, baseSym(p.symbol), h("span", { class: "suffix", text: ".NS" })),
+        h("h2", { class: "hero__symbol", id: idp + "hero-sym-" + p.rank, tabindex: "-1" }, baseSym(p.symbol), h("span", { class: "suffix", text: ".NS" })),
         h("p", { class: "hero__name" }, p.name || "", p.industry ? h("span", { class: "dot", "aria-hidden": "true", text: "·" }) : null, p.industry || ""),
         badges, smcChips(p, r)),
       h("div", { class: "hero__last" }, h("div", { class: "hero__last-price num", text: inr(p.last_price) }), h("div", { class: "hero__last-sub", text: lastSub })));
-    const notRec = el.eligible ? null : h("div", { class: "notrec", role: "note" }, icon("alert"),
+    // a live-check invalidation is its own ribbon (the engine's ineligible_reason then repeats it)
+    const lcv = liveOf(p);
+    const invalid = inv ? h("div", { class: "invalid", role: "note" }, icon("x"),
+      h("p", null, h("b", { text: "Invalidated by today's prices: " }), cleanReason(lcv.reason) + ". The plan cannot be taken as written now. Its chance below is the original plan's: the live check never changes it."),
+      (lcv.reasons || []).length > 1 ? h("ul", null, lcv.reasons.slice(1).map((t) => h("li", { text: t }))) : null) : null;
+    const notRec = el.eligible || (inv && /invalidat/i.test(el.reason || "")) ? null : h("div", { class: "notrec", role: "note" }, icon("alert"),
       h("p", null, h("b", { text: "Not recommended: " }), el.reason + ". The plan is shown so you can see how close it came, not as a trade to take."));
 
     const e = p.entry || {}, s = p.stop || {}, t = p.target || {}, du = p.duration || {};
-    const entryKind = e.type === "limit" ? "Buy at or below" : e.type === "market" ? "Buy now" : "Buy above";
+    const entryKind = short ? (e.type === "limit" ? "Sell short at or above" : e.type === "market" ? "Sell short now" : "Sell short below")
+      : e.type === "limit" ? "Buy at or below" : e.type === "market" ? "Buy now" : "Buy above";
     const valid = validLabel(p, r);
+    const ez = zn && zn.entry_zone, tz = zn && zn.target_zone;
+    const ezLine = ez && ok(ez.low) ? h("div", { class: "level__zone", title: ez.text || null },
+      h("span", { class: "zkey zkey--entry", "aria-hidden": "true" }), h("span", null, (ez.label || (short ? "Sell zone" : "Buy zone")) + " ", h("b", { text: rangeTxt(ez.low, ez.high) }))) : null;
+    const tzLine = tz && tz.kind === "zone" && ok(tz.low) ? h("div", { class: "level__zone", title: tz.text || null },
+      h("span", { class: "zkey zkey--target", "aria-hidden": "true" }), h("span", null, (tz.label || "Target zone") + " ", h("b", { text: rangeTxt(tz.low, tz.high) }))) : null;
+    const taSub = ok(t.ta_target) ? ["Chart ", h("b", { text: inr(t.ta_target) }), t.ta_basis ? " · " + t.ta_basis : ""] : null;
     const durValue = du.unit === "minutes" ? "~" + minutesLabel(du.median) : ok(du.median) ? "~" + plural(du.median, "session") : "—";
     const durRange = du.unit === "minutes" ? minutesLabel(du.p25) + " to " + minutesLabel(du.p75) : ok(du.p25) ? du.p25 + " to " + plural(du.p75, "session") : "";
     const levels = h("div", { class: "levels", role: "group", "aria-label": "Trade levels" },
-      level("entry", "Entry", inr(e.price), null, [h("b", { class: "js-entry-kind", text: entryKind }), valid ? " · " + valid : ""]),
-      level("stop", "Stop loss", inr(s.price), s.pct, s.basis, false, String(s.basis || "").length > 70),
-      level("target", "Target", inr(t.price), t.pct, ok(t.ta_target) ? ["Chart ", h("b", { text: inr(t.ta_target) }), t.ta_basis ? " · " + t.ta_basis : ""] : t.basis),
+      level("entry", short ? "Entry · sell short" : "Entry", inr(e.price), null, [h("b", { class: "js-entry-kind", text: entryKind }), valid ? " · " + valid : ""], false, false,
+        { extra: ezLine, title: tx.entry || null }),
+      short
+        ? level("stop", "Stop · buy back", inr(s.price), s.pct, [h("b", { text: tx.stop || "Stop: buy back if price trades " + inr(s.price) }), s.basis ? " · " + s.basis : ""], false, String(s.basis || "").length > 50,
+          { deltaText: pctTxt(s.pct) + " rise", deltaTone: "down", deltaTitle: "A rise to the stop is the short's loss" })
+        : level("stop", "Stop loss", inr(s.price), s.pct, s.basis, false, String(s.basis || "").length > 70, { deltaTone: "down" }),
+      short
+        ? level("target", "Target · buy back", inr(t.price), t.pct, [h("b", { text: tx.target || "Buy back (cover) at the target " + inr(t.price) }), " · the price falls to it: the short's gain", taSub ? [" · "].concat(taSub) : ""], false, false,
+          { deltaText: pctTxt(t.pct) + " fall", deltaTone: "up", deltaTitle: "The short's gain: it profits when the price falls to the target", extra: tzLine })
+        : level("target", "Target", inr(t.price), t.pct, taSub || t.basis, false, false, { deltaTone: "up", extra: tzLine }),
       level("time", "Duration", durValue, null, [durRange ? durRange + " · " : "", h("b", { text: etaLabel(du, r) }),
         du.likely_within_period === false ? " · unlikely within the period" : ""], true));
     const stale = h("div", { class: "stale", role: "status", hidden: true });
 
     const planText = [e.instruction || entryKind + " " + inr(e.price)];
-    const planSmall = intraday
+    const planSmall = short
+      ? "Then ONE exit order: an SL buy at " + inr(s.price) + ", modified into the target buy at " + inr(t.price) + " (never a second buy order); buy back whatever is open by " + fb + " IST."
+      : intraday
       ? "Then ONE exit order: an SL sell at " + inr(s.price) + ", modified into the target sell at " + inr(t.price) + " (never a second sell order); exit whatever is open by " + fb + " IST."
       : "Then ONE GTT OCO sell: stop " + inr(s.price) + ", target " + inr(t.price) + "; delivery (CNC), no leverage.";
     const copyBtn = h("button", { class: "btn btn--ghost", type: "button", "aria-label": "Copy the trade plan" }, icon("copy"), "Copy plan");
@@ -1256,12 +1420,13 @@
 
     const pb = positionBlock(p, r);
     const posBlock = h("section", { class: "block", "aria-label": "Position" },
-      h("div", { class: "block__head" }, h("span", { class: "eyebrow", text: "Position" }), h("span", { class: "muted", style: { "font-size": "12px" }, text: "Whole shares · no leverage" })),
+      h("div", { class: "block__head" }, h("span", { class: "eyebrow", text: short ? "Position · short sale" : "Position" }), h("span", { class: "muted", style: { "font-size": "12px" }, text: short ? "Whole shares · cash-backed · no leverage" : "Whole shares · no leverage" })),
       pb.sizeBy, pb.facts, pb.budget, h("p", { class: "sizing-note", text: pb.note }));
     const analysis = h("div", { class: "analysis" }, oddsBlock(p, r), posBlock);
     // the answer first: levels, then the one-line summary, the odds and the size; the plan after them
-    const kids = [head, notRec, stale, levels, summaryLine(p, r), analysis, p.exit_plan ? exitPlanBlock(p, r) : plan, ladderBlock(p), realismBlock(p, r), whyBlock(p)];
-    const card = h("article", { class: "card hero" + heroKind, "aria-labelledby": "hero-sym-" + p.rank }, kids);
+    const kids = [head, invalid, notRec, stale, liveBlock(p, r, o), levels, summaryLine(p, r), shortRulesBlock(p), analysis, p.exit_plan ? exitPlanBlock(p, r) : plan,
+      ladderBlock(p), realismBlock(p, r), pickNewsBlock(p), whyBlock(p)];
+    const card = h("article", { class: "card hero" + heroKind + (inv ? " is-invalid" : "") + (short ? " hero--short" : ""), "aria-labelledby": idp + "hero-sym-" + p.rank, "data-sym": p.symbol, "data-side": sideOf(p) }, kids);
     const vm = validMs(p);
     if (isFinite(vm)) card.dataset.validMs = String(vm);
     if (intraday && !isPlan && hz.session_date) card.dataset.flatMs = String(Date.parse(hz.session_date + "T" + fb + ":00+05:30"));
@@ -1295,11 +1460,264 @@
       title: (s.summary ? smcText(s.summary) + " " : "") + (s.evidence_note || SMC_NOTE) }, chips);
   }
 
+  // ------------------------------------------------------------------ live check (docs/design/livecheck.md)
+  // A same-day technical read of the session's own bars and quote. It never changes a probability, a level or a size;
+  // "invalidated" only means the plan cannot be taken as written now.
+  const LIVE_NOTE = "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.";
+  const LIVE_TONES = { invalidated: "bad", caution: "warn", confirmed: "good", neutral: "neutral", no_live_data: "muted" };
+  const LIVE_LABELS = { invalidated: "Invalidated", caution: "Caution", confirmed: "Confirmed", neutral: "Neutral", no_live_data: "No live data" };
+  function liveOf(p) { const lc = p && p.live_check; return lc && typeof lc === "object" && lc.verdict ? lc : null; }
+  function isInvalid(p) { const lc = liveOf(p); return !!lc && lc.verdict === "invalidated"; }
+  function liveTone(lc) {
+    const t = lc && lc.badge && lc.badge.tone;
+    return ["good", "warn", "bad", "neutral", "muted"].indexOf(t) >= 0 ? t : (LIVE_TONES[lc && lc.verdict] || "muted");
+  }
+  function liveLabel(lc) { return (lc.badge && lc.badge.label) || "Live: " + String(LIVE_LABELS[lc.verdict] || lc.verdict).toLowerCase(); }
+  function liveShort(lc) { return LIVE_LABELS[lc.verdict] || upFirst(String(lc.verdict || "")); }
+  // "as of 10:10 IST · Moneycontrol · delayed" (with the day when it is not today)
+  function liveWhen(lc) {
+    const bits = [];
+    if (lc.as_of) {
+      const today = istDate(nowMs()) === istDate(Date.parse(lc.as_of));
+      bits.push("as of " + (today ? "" : dayLabel(lc.as_of) + ", ") + istTime(lc.as_of));
+    }
+    if (lc.provider) bits.push(providerName(lc.provider));
+    if (lc.delayed !== false) bits.push("delayed");
+    return bits.join(" · ");
+  }
+  // + always leans with the plan: a short's score_for_plan is the session score with its sign flipped
+  function liveScore(lc) {
+    const v = ok(lc.score_for_plan) ? lc.score_for_plan : lc.score;
+    return ok(v) ? (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) : null;
+  }
+  function liveBadge(lc, cls) {
+    return h("span", { class: "live-badge live-badge--" + liveTone(lc) + (cls ? " " + cls : ""), title: (lc.badge && lc.badge.title) || lc.reason || null },
+      h("span", { class: "live-badge__dot", "aria-hidden": "true" }), liveLabel(lc));
+  }
+  function liveSignals(lc) {
+    const sig = Array.isArray(lc.signals) ? lc.signals.filter((x) => x && (x.text || x.name)) : [];
+    if (!sig.length) return null;
+    // "for" / "against" the plan: a bullish sign is for a long and against a short
+    const short = lc.side === "short";
+    const forPlan = (x) => (short ? x.bullish === false : x.bullish === true);
+    const against = (x) => (short ? x.bullish === true : x.bullish === false);
+    const up = sig.filter(forPlan).length, down = sig.filter(against).length;
+    return h("details", { class: "live__signals" },
+      h("summary", null, h("span", { text: "Today's signals" }),
+        h("span", { class: "live__count", text: up + " for · " + down + " against" + (sig.length - up - down ? " · " + (sig.length - up - down) + " info" : "") })),
+      h("ul", { class: "live__list" }, sig.map((x) => {
+        const k = forPlan(x) ? "up" : against(x) ? "down" : "info";
+        return h("li", null, h("span", { class: "sig sig--" + k, "aria-hidden": "true", text: k === "up" ? "+" : k === "down" ? "−" : "·" }),
+          h("span", { class: "sr-only", text: k === "up" ? "For the plan: " : k === "down" ? "Against the plan: " : "Information: " }),
+          h("span", { text: upFirst(String(x.text || x.name)) }));
+      })));
+  }
+  function liveBlock(p, r, opts) {
+    const o = opts || {};
+    const lc = liveOf(p);
+    const btn = h("button", { class: "btn btn--ghost btn--sm live__btn", type: "button", "aria-label": "Re-check " + baseSym(p.symbol) + " against today's session now" },
+      icon("retry"), h("span", { text: "Re-check now" }));
+    btn.addEventListener("click", () => (o.onRecheck || recheckFind)(p, btn));
+    const err = h("p", { class: "live__err", role: "status", hidden: true });
+    if (!lc) {
+      const rl = (r && r.live_check) || {};
+      const why = rl.enabled === false && rl.reason ? "Live check off for this result (" + rl.reason + ")." : "Not checked against today's session yet.";
+      return h("section", { class: "live live--muted", "aria-label": "Live check" },
+        h("div", { class: "live__head" }, h("span", { class: "live__none", text: why }), btn), err);
+    }
+    const sc = liveScore(lc);
+    const more = lc.verdict !== "invalidated" && Array.isArray(lc.reasons) ? lc.reasons.filter((t) => t && t !== lc.reason).slice(0, 3) : [];
+    return h("section", { class: "live live--" + liveTone(lc), "aria-label": "Live check" },
+      h("div", { class: "live__head" }, liveBadge(lc), zoneChip(zoneStatusOf(p)),
+        sc != null ? h("span", { class: "live__score", title: "The same-day signals summed, + leaning with the plan" + (lc.side === "short" ? " (for a short, a falling session counts +)" : "") + ". A summary, not the verdict's rule and not a probability." }, "score ", h("b", { text: sc })) : null,
+        h("span", { class: "live__when", text: liveWhen(lc) }), btn),
+      lc.reason && lc.verdict !== "invalidated" ? h("p", { class: "live__reason", text: lc.reason }) : null,
+      more.length ? h("ul", { class: "live__more" }, more.map((t) => h("li", { text: t }))) : null,
+      liveSignals(lc), err,
+      h("p", { class: "live__note", text: lc.note || LIVE_NOTE }));
+  }
+  // the keys livecheck.plan_from_pick reads, so a re-check body stays small
+  function planInput(p) {
+    const o = {};
+    ["rank", "side", "symbol", "name", "entry", "stop", "target", "orders", "plan_meta", "setup", "chart", "last_price", "last_time"].forEach((k) => { if (p[k] != null) o[k] = p[k]; });
+    if (p.position) o.position = { product: p.position.product, qty: p.position.qty, buy_limit: p.position.buy_limit, sell_limit: p.position.sell_limit, stop_limit: p.position.stop_limit, side: p.position.side };
+    return o;
+  }
+  // POST /api/livecheck {picks, mode, horizon} -> {checks: {SYMBOL: livecheck.summary()}}; updates each pick's live_check
+  async function recheckPicks(picks, r) {
+    const { res, data } = await getJSON(apiUrl("/api/livecheck"), {
+      method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ picks: picks.slice(0, 10).map(planInput), mode: r.mode || null, horizon: r.horizon || null }),
+    });
+    if (!res.ok || !data) throw new Error((data && data.error) || "The server answered HTTP " + res.status + ".");
+    const checks = data.checks || {};
+    let n = 0;
+    picks.forEach((p) => {
+      const c = checks[p.symbol] || (data.symbol === p.symbol ? data.live_check : null);
+      // a check read for the other side (a long's signs on a short) would point the wrong way: keep the old one
+      if (c && c.verdict && (!c.side || c.side === sideOf(p))) { p.live_check = c; n++; }
+    });
+    return { n: n, data: data };
+  }
+  function busyButtons(on) {
+    $$(".live__btn, .js-recheck-all").forEach((b) => {
+      b.disabled = on;
+      b.setAttribute("aria-busy", String(on));
+      const lbl = b.lastChild;
+      if (lbl && lbl.nodeType === 1) {
+        if (!lbl.dataset.orig) lbl.dataset.orig = lbl.textContent;
+        lbl.textContent = on ? "Checking…" : lbl.dataset.orig;
+      }
+    });
+  }
+  function liveError(btn, msg) {
+    const box = btn && btn.closest(".live, .meta");
+    const err = box && $(".live__err", box);
+    if (err) { err.hidden = false; err.textContent = msg; } else announce(msg);
+  }
+  async function recheckFind(target, btn) {
+    const r = S.result;
+    if (!r || S.rechecking) return;
+    const picks = Array.isArray(target) ? target : [target];
+    S.rechecking = true;
+    busyButtons(true);
+    try {
+      const out = await recheckPicks(picks, r);
+      S.rechecking = false;
+      busyButtons(false);
+      refreshLive(btn && btn.classList.contains("js-recheck-all"));
+      const bad = picks.filter(isInvalid).map((p) => baseSym(p.symbol));
+      announce(out.n ? "Live check done for " + plural(out.n, "pick") + (bad.length ? ": " + bad.join(", ") + " invalidated." : ".") : "The live check returned nothing for these picks.");
+    } catch (err) {
+      S.rechecking = false;
+      busyButtons(false);
+      liveError(btn, "Re-check failed: " + (err.message || err));
+    }
+  }
+  // re-draw what a live check changes (the focus card, the rows, the meta strip, the banner) without reloading the chart
+  function refreshLive(fromMeta) {
+    const r = S.result;
+    if (!r) return;
+    const slot = $("#focus-slot");
+    const old = slot && $(".hero", slot);
+    const p = S.picks[S.focus];
+    if (old && p) {
+      const card = heroCard(p, r);
+      old.replaceWith(card);
+      requestAnimationFrame(() => { fitSegLabels(); fitLadders(); });
+      updateStale();
+      if (!fromMeta) { const b = $(".live__btn", card); if (b) b.focus(); }
+    }
+    const alts = $("#view > .alts");
+    if (alts) alts.replaceWith(altsCard(r, !r.best));
+    markAlts();
+    const meta = $("#view > .meta");
+    if (meta) {
+      const m = metaStrip(r);
+      meta.replaceWith(m);
+      if (fromMeta) { const b = $(".js-recheck-all", m); if (b) b.focus(); }
+    }
+    const lb = $("#live-banner");
+    if (lb) lb.replaceWith(liveBanner(r));
+  }
+  // the best pick invalidated by a re-check: say so above the cards (the engine would pick the next one on a new search)
+  function liveBanner(r) {
+    const b = r && r.best;
+    if (!b || !isInvalid(b)) return h("div", { id: "live-banner", hidden: true });
+    return h("div", { id: "live-banner", class: "banner banner--error", role: "alert" }, icon("x"),
+      h("div", null, h("strong", { text: "Today's prices invalidated the best pick, " + baseSym(b.symbol) + ". " }),
+        cleanReason(liveOf(b).reason) + ". Search again for a fresh plan: the picker then ranks the next candidate first. The odds shown are the original plan's and do not change.",
+        h("div", { class: "state__actions", style: { "margin-top": "8px" } }, h("button", { class: "btn btn--sm", type: "button", onclick: () => runSearch() }, icon("retry"), "Search again"))));
+  }
+  // "Live check 5 re-read as of 10:10 IST · 1 invalidated · 2 caution" (counts from the picks, so a re-check shows)
+  function liveSummary(r) {
+    const rl = r.live_check;
+    const checked = S.picks.map(liveOf).filter(Boolean);
+    if (!checked.length) {
+      if (!rl) return null;
+      return h("span", { title: rl.reason || null }, "Live check ", h("b", { text: rl.enabled === false ? "off" : "not run" }), rl.reason ? " · " + rl.reason : "");
+    }
+    const n = (v) => checked.filter((x) => x.verdict === v).length;
+    const asOf = checked.map((x) => x.as_of).filter(Boolean).sort().pop();
+    const bits = [h("span", null, "Live check ", h("b", { text: checked.length + " re-read" }), asOf ? " as of " + istTime(asOf) : "")];
+    [["invalidated", "invalidated"], ["caution", "caution"], ["no_live_data", "no live data"]].forEach(([v, w]) => {
+      if (n(v)) bits.push(h("span", { class: "meta__live meta__live--" + LIVE_TONES[v] }, " · ", h("b", { text: String(n(v)) }), " " + w));
+    });
+    return h("span", { class: "meta__lc", title: LIVE_NOTE }, bits);
+  }
+
+  // ------------------------------------------------------------------ news per pick (Economic Times; docs/design/news.md)
+  // Headlines and their sentiment are shown beside the plan and never change its chance.
+  function engineLabel(engine, reason, model) {
+    if (engine === "gemini") return "Gemini" + (model ? " · " + model : "");
+    if (engine === "mixed") return "Gemini, partly word-list fallback" + (reason ? ": " + reason : "");
+    if (engine === "lexicon" || engine === "word-list") return "word-list fallback" + (reason ? ": " + reason : "");
+    return engine ? String(engine) : "";
+  }
+  function engineChip(engine, reason, model) {
+    const txt = engineLabel(engine, reason, model);
+    if (!txt) return null;
+    return h("span", { class: "engine-chip engine-chip--" + (engine === "gemini" ? "ai" : engine === "mixed" ? "mixed" : "lex"), title: "Who read the headline sentiment" + (reason ? ". " + reason : "") },
+      h("span", { class: "engine-chip__k", text: "Sentiment" }), h("span", { class: "engine-chip__v", text: txt }));
+  }
+  // a -1..+1 headline reading: "Bullish +0.60" (label from the number, as the engine does)
+  function sentLabel(x) {
+    if (x && (x.label === "bullish" || x.label === "bearish" || x.label === "neutral")) return x.label;
+    const v = x && x.sentiment;
+    return !ok(v) ? "neutral" : v >= 0.25 ? "bullish" : v <= -0.25 ? "bearish" : "neutral";
+  }
+  function signed2(v) { return ok(v) ? (v > 0 ? "+" : v < 0 ? "−" : "±") + nf(2).format(Math.abs(v)) : ""; }
+  function newsSent(x, engine) {
+    const lab = sentLabel(x);
+    const tone = lab === "bullish" ? "up" : lab === "bearish" ? "down" : "flat";
+    const eng = x.engine || engine;
+    const by = eng === "gemini" ? "Gemini" : eng === "lexicon" ? "word list" : eng || "";
+    return h("span", { class: "sent sent--" + tone, title: [by ? "Read by " + by : null, x.reason || null, ok(x.relevance) ? "relevance " + nf(2).format(x.relevance) : null].filter(Boolean).join(" · ") || null },
+      icon(tone === "up" ? "up" : tone === "down" ? "down" : "minus"), upFirst(lab) + (ok(x.sentiment) ? " " + signed2(x.sentiment) : ""));
+  }
+  function newsWhen(iso) { if (!iso) return ""; const d = Date.parse(iso); if (isNaN(d)) return String(iso); return dayLabel(iso) + ", " + istTime(iso); }
+  function headlineRow(x, engine, extraMeta) {
+    const url = x.url || x.link;
+    const safe = /^https?:\/\//i.test(url || "");
+    const title = safe ? h("a", { class: "news-item__title", href: url, target: "_blank", rel: "noopener noreferrer", text: x.title || "(untitled)" })
+      : h("span", { class: "news-item__title", text: x.title || "(untitled)" });
+    const src = x.official || x.source === "NSE filing" || x.kind === "filing" ? h("span", { class: "tag tag--filing", text: "NSE filing" }) : null;
+    const pub = x.publisher && x.publisher !== x.source ? x.publisher : null;
+    return h("li", { class: "news-item" }, newsSent(x, engine),
+      h("div", { class: "news-item__body" }, title,
+        h("p", { class: "news-item__meta" }, src, h("span", { text: [src ? null : (x.source || "The Economic Times"), pub, newsWhen(x.published)].filter(Boolean).join(" · ") }), extraMeta || null),
+        x.reason && (x.engine || engine) === "gemini" ? h("p", { class: "news-item__why", text: x.reason }) : null));
+  }
+  function pickNewsBlock(p) {
+    const n = p && p.news;
+    if (!n || typeof n !== "object") return null;
+    const items = n.latest || n.items || n.headlines || [];
+    const count = ok(n.count) ? n.count : ok(n.headline_count) ? n.headline_count : ok(n.total) ? n.total : items.length;
+    const days = n.days || 7;
+    const engine = n.engine || (items[0] && items[0].engine) || null;
+    const head = h("div", { class: "block__head" }, h("span", { class: "eyebrow", text: "In the news · " + (n.source || "The Economic Times") }),
+      engineChip(engine, n.engine_reason || n.reason, n.model));
+    if (n.available === false || n.error) {
+      return h("section", { class: "block pnews", "aria-label": "News" }, head,
+        h("p", { class: "muted pnews__line", text: "News not available: " + (n.error || n.reason || "the source did not answer") + "." }));
+    }
+    const lab = n.label || (ok(n.sentiment) ? sentLabel({ sentiment: n.sentiment }) : null);
+    const tally = [ok(n.bullish) ? n.bullish + " bullish" : null, ok(n.bearish) ? n.bearish + " bearish" : null, ok(n.neutral) ? n.neutral + " neutral" : null].filter(Boolean).join(", ");
+    const line = count ? h("p", { class: "pnews__line" }, h("b", { text: plural(count, "headline") }), " naming " + baseSym(p.symbol) + " in the last " + plural(days, "day"),
+      lab ? [" · mostly ", h("b", { class: lab === "bullish" ? "up" : lab === "bearish" ? "down" : null, text: lab }), ok(n.sentiment) ? " (" + signed2(n.sentiment) + ")" : ""] : null,
+      tally ? " · " + tally : null)
+      : h("p", { class: "muted pnews__line", text: "No Economic Times headline named " + baseSym(p.symbol) + " in the last " + plural(days, "day") + "." });
+    return h("section", { class: "block pnews", "aria-label": "News" }, head, line,
+      items.length ? h("ul", { class: "news-list news-list--compact" }, items.slice(0, 3).map((x) => headlineRow(x, engine))) : null,
+      h("p", { class: "pnews__note", text: (n.note ? upFirst(n.note).replace(/\.?$/, ". ") : "") + "Headlines are leads, not facts; they are shown beside the plan and never change its chance." }));
+  }
+
   // "Buy 180 shares · worst case ₹29,918 (99.7% of ₹30,000) · 58% target first · by Thu 26 Nov"
   function summaryLine(p, r) {
     const pos = p.position || {}, pr = p.probability || {}, du = p.duration || {};
     const items = [];
-    if (pos.qty > 0) items.push(h("li", null, "Buy ", h("b", { text: plural(pos.qty, "share") }), pos.product ? " (" + pos.product + ")" : ""));
+    if (pos.qty > 0 && isShort(p)) items.push(h("li", null, "Sell short ", h("b", { text: plural(pos.qty, "share") }), " (" + (pos.product || "MIS") + "), buy back by " + ((r.horizon || {}).flat_by || "15:15") + " IST"));
+    else if (pos.qty > 0) items.push(h("li", null, "Buy ", h("b", { text: plural(pos.qty, "share") }), pos.product ? " (" + pos.product + ")" : ""));
     if (ok(pos.max_loss_net)) items.push(h("li", null, "Worst case ", h("b", { text: inr(pos.max_loss_net, 0) }),
       ok(pos.budget_used_pct) && ok(pos.risk_budget) ? " (" + trimNum(pos.budget_used_pct, 1) + "% of " + inr(pos.risk_budget, 0) + ")" : ""));
     if (prob(pr.target_first) != null) items.push(h("li", null, h("b", { text: prob(pr.target_first) + "%" }), " chance of target first",
@@ -1362,15 +1780,76 @@
       row("Time exit", "var(--ink-3)", te.action, teLabel),
       row("Breakeven / trail", "var(--entry-line)", xp.trail, ok(xp.breakeven_at) ? "at " + inr(xp.breakeven_at) : ""));
     $$(".exits__row", exits).forEach((x) => x.setAttribute("role", "listitem"));
+    const orders = ordersBlock(p, r);
+    const zones = zonesBlock(p, r);
     const worst = ok(pos.max_loss_net) ? h("p", { class: "worst" }, icon("alert"),
       h("span", null, "Worst case ", h("b", { text: inr(pos.max_loss_net, 0) }), " including charges",
         ok(pos.budget_used_pct) && ok(pos.risk_budget) ? [" = ", h("b", { text: trimNum(pos.budget_used_pct, 1) + "%" }), " of your " + inr(pos.risk_budget, 0) + " risk budget."] : ".")) : null;
     return h("section", { class: "block exitplan", "aria-label": "Exit plan" },
       h("div", { class: "block__head" }, h("span", { class: "eyebrow", text: "Exit plan" }), copyBtn),
-      h("div", { class: "exitplan__grid" }, steps, h("div", { class: "exitplan__side" }, exits, worst)));
+      h("div", { class: "exitplan__grid" }, h("div", { class: "exitplan__main" }, orders, steps), h("div", { class: "exitplan__side" }, exits, worst)),
+      zones);
+  }
+  // the orders in the sequence they are placed: a short SELLs first, then ONE SL BUY, then that order is modified into the
+  // target buy or the flat-by buy (never two exit orders); a long the mirror; a swing a BUY then one GTT OCO
+  function ordersBlock(p, r) {
+    const o = p.orders || {}, pos = p.position || {}, e = p.entry || {};
+    if (!ok(o.stop_trigger) && !(p.stop && ok(p.stop.price))) return null;
+    const short = isShort(p);
+    const intraday = r.mode === "intraday";
+    const fb = (r.horizon || {}).flat_by || "15:15";
+    const qty = pos.qty > 0 ? plural(pos.qty, "share") : "the shares";
+    const lim = short ? (o.sell_limit || o.entry_limit) : (o.buy_limit || o.entry_limit);
+    const st = ok(o.stop_trigger) ? o.stop_trigger : p.stop.price;
+    const tgt = ok(o.target) ? o.target : p.target.price;
+    const open = short ? "SELL" : "BUY", close = short ? "BUY" : "SELL";
+    const entryTxt = e.type === "stop" ? "SL " + open.toLowerCase() + ", trigger " + inr(o.trigger || e.price) + ", limit " + inr(lim)
+      : e.type === "limit" ? "LIMIT " + open.toLowerCase() + " at " + inr(e.price)
+      : "LIMIT " + open.toLowerCase() + " at " + inr(lim) + " (marketable)";
+    const rows = [
+      [open, (short ? "Sell short " : "Buy ") + qty + " · " + entryTxt + " · " + (pos.product || (intraday ? "MIS" : "CNC"))],
+    ];
+    if (intraday) {
+      rows.push([close, "Stop-loss right after the fill: SL " + close.toLowerCase() + ", trigger " + inr(st) + (ok(o.stop_limit) ? ", limit " + inr(o.stop_limit) : "") + " (the only exit order)"]);
+      rows.push([close, "Target or time: modify that SL " + close.toLowerCase() + " into a LIMIT " + close.toLowerCase() + " at " + inr(tgt) + ", or into a marketable LIMIT " + close.toLowerCase() + " at " + fb + " IST" + (short ? " to buy back (cover)" : " to flatten")]);
+    } else {
+      rows.push([close, "One GTT OCO " + close.toLowerCase() + " after the fill: stop " + inr(st) + (ok(o.stop_limit) ? " (limit " + inr(o.stop_limit) + ")" : "") + ", target " + inr(tgt) + "; delivery (CNC)"]);
+    }
+    return h("div", { class: "orders" }, h("span", { class: "eyebrow", text: "Orders, in sequence" }),
+      h("ol", { class: "orders__list" }, rows.map(([tx, txt]) => h("li", null, h("span", { class: "tx tx--" + tx.toLowerCase(), text: tx }), h("span", { text: txt })))));
+  }
+  // entry zone (with the live check's zone status), target zone (your target vs the chart's, the optional partial exit), the stop
+  function zonesBlock(p, r) {
+    const z = zonesOf(p);
+    if (!z) return null;
+    const short = isShort(p);
+    const ez = z.entry_zone || {}, tz = z.target_zone || {}, st = z.stop || {};
+    const zs = zoneStatusOf(p);
+    const row = (key, label, value, extra, text, more) => h("div", { class: "zones__row", role: "listitem" },
+      h("span", { class: "zkey zkey--" + key, "aria-hidden": "true" }),
+      h("div", null, h("div", { class: "zones__k" }, h("span", { text: label }), value ? h("b", { text: value }) : null, extra || null),
+        text ? h("p", { class: "zones__v", text: text }) : null, more || null));
+    const targetMore = [];
+    if (ok(tz.your_target)) {
+      targetMore.push(h("p", { class: "zones__v" }, "Your target ", h("b", { text: inr(tz.your_target) }),
+        ok(tz.chart_target) ? [" · chart target ", h("b", { text: inr(tz.chart_target) })] : " · no chart target"));
+    }
+    if (tz.partial && tz.partial.text) targetMore.push(h("p", { class: "zones__partial" }, h("b", { text: "Optional partial exit: " }), upFirst(String(tz.partial.text).replace(/^Optional partial exit:\s*/i, "")) + "."));
+    else if (tz.partial_note) targetMore.push(h("p", { class: "zones__v zones__small", text: tz.partial_note + "." }));
+    const list = h("div", { class: "zones__list", role: "list" },
+      ok(ez.low) ? row("entry", ez.label || (short ? "Sell zone" : "Buy zone"), rangeTxt(ez.low, ez.high), zoneChip(zs, "zone-chip--row"), ez.text ? ez.text + "." : null) : null,
+      ok(tz.low) ? row("target", tz.label || "Target", rangeTxt(tz.low, tz.high), null, tz.text ? tz.text + "." : null, targetMore) : null,
+      ok(st.price) ? row("stop", "Stop · one price", inr(st.price), null, (st.text || "") + (st.text ? ". " : "") + "The size and the worst case are worked out on it.") : null);
+    return h("section", { class: "zones", "aria-label": "Zones" },
+      h("div", { class: "block__head" }, h("span", { class: "eyebrow", text: "Zones · for placing the orders" }),
+        zs ? h("span", { class: "muted zones__asof", text: "zone status " + liveWhen(liveOf(p)) }) : null),
+      list, h("p", { class: "zones__note" }, icon("info"), h("span", { text: z.note || "Zones are guidance for placing the orders: they never change the odds, the size or the ranking." })));
   }
 
-  function level(kind, label, value, delta, sub, words, clamp) {
+  // opt: deltaText (the % in words, e.g. "−0.80% fall"), deltaTone ("up" = the trade's gain, "down" = its loss: a
+  // short's target falls but is still its gain), deltaTitle, extra (a zone line under the sub), title (tile tooltip)
+  function level(kind, label, value, delta, sub, words, clamp, opt) {
+    const op = opt || {};
     let subEl = sub ? h("div", { class: "level__sub" }, sub) : null;
     if (subEl && clamp) {
       // a long stop basis (next-session plans explain the provisional stop) stays two lines until asked
@@ -1383,21 +1862,27 @@
       });
       subEl = [subEl, more];
     }
-    return h("div", { class: "level level--" + kind },
+    const tone = op.deltaTone || (delta < 0 ? "down" : "up");
+    return h("div", { class: "level level--" + kind, title: op.title || null },
       h("div", { class: "level__label" }, h("span", { class: "eyebrow", text: label }),
-        ok(delta) ? h("span", { class: "level__delta " + (delta < 0 ? "down" : "up"), text: pctTxt(delta) }) : null),
+        ok(delta) ? h("span", { class: "level__delta " + tone, title: op.deltaTitle || null, text: op.deltaText || pctTxt(delta) }) : null),
       h("div", { class: "level__value" + (words ? " level__value--words" : ""), text: value }),
-      subEl);
+      subEl, op.extra || null);
   }
 
   function copyPlan(p, r, btn) {
     const steps = p.exit_plan && p.exit_plan.steps;
     const el = eligibility(p, r);
     const head = el.eligible ? [] : ["NOT RECOMMENDED: " + el.reason + ". Shown for context only."];
+    if (isShort(p)) head.push("SHORT SALE (intraday, MIS): sell first, buy back (cover) by " + ((r.horizon && r.horizon.flat_by) || "15:15") + " IST the same day; the target is below the entry, the stop above. No leverage.");
+    const zc = zonesOf(p);
+    const zoneLines = zc ? [zc.entry_zone && ok(zc.entry_zone.low) ? (zc.entry_zone.label || "Entry zone") + " " + rangeTxt(zc.entry_zone.low, zc.entry_zone.high) : null,
+      zc.target_zone && ok(zc.target_zone.low) ? (zc.target_zone.label || "Target") + " " + rangeTxt(zc.target_zone.low, zc.target_zone.high) : null,
+      zc.target_zone && zc.target_zone.partial && zc.target_zone.partial.text ? zc.target_zone.partial.text : null].filter(Boolean) : [];
     const lines = steps && steps.length ? [
       p.symbol + " (" + (p.name || "") + ") — " + (p.setup ? p.setup.label : ""),
       "Entry " + inr(p.entry.price) + " · Stop " + inr(p.stop.price) + " · Target " + inr(p.target.price),
-    ].concat(steps.map((x, i) => (i + 1) + ". " + x), [
+    ].concat(zoneLines, steps.map((x, i) => (i + 1) + ". " + x), [
       "Chance of target first " + chanceText(p) + " (simulation, not a promise). Not investment advice.",
     ]) : [
       p.symbol + " (" + (p.name || "") + ") — " + (p.setup ? p.setup.label : ""),
@@ -1434,7 +1919,7 @@
     const hz = r.horizon || {};
     const within = intraday ? "before " + (hz.flat_by || "15:15") + (hz.next_session_plan ? " on " + dayLabel(hz.session_date) : " today") : "within " + (hz.label || "the period");
     const parts = [
-      { key: "good", name: "Target first", v: tf, desc: "Target is hit before the stop " + within + "." },
+      { key: "good", name: "Target first", v: tf, desc: (isShort(p) ? "The price falls to the target before it rises to the stop " : "Target is hit before the stop ") + within + "." },
       { key: "neutral", name: "Neither", v: ne, desc: intraday ? "Still open at " + (hz.flat_by || "15:15") + ": exits at that price." : "Neither level is hit by the end of the period." },
       { key: "critical", name: "Stop first", v: sf, desc: "The stop-loss is hit first." },
     ];
@@ -1449,7 +1934,7 @@
       legend.append(h("li", { "data-k": x.key }, h("span", { class: "swatch swatch--" + x.key }), x.name, h("b", { class: "legend__v", hidden: true, text: x.v + "%" })));
     });
     const fill = ok(pr.p_fill) && p.entry && p.entry.type !== "market" ? h("p", { class: "sizing-note" },
-      "The entry fills on about ", h("b", { text: prob(pr.p_fill) + "%" }), " of simulated paths (price has to trade " + (p.entry.type === "limit" ? "down to " : "above ") + inr(p.entry.price) + ")" +
+      "The entry fills on about ", h("b", { text: prob(pr.p_fill) + "%" }), " of simulated paths (price has to trade " + (isShort(p) ? (p.entry.type === "limit" ? "up to " : "below ") : (p.entry.type === "limit" ? "down to " : "above ")) + inr(p.entry.price) + ")" +
       (fillCond(p) ? ", so about " : "."), fillCond(p) ? h("b", { text: overallPct(p) + "%" }) : null, fillCond(p) ? " counting the fill." : null) : null;
     const hist = pr.history || {};
     const orow = (key, name, v, n) => h("tr", null, h("td", null, h("span", { class: "swatch swatch--" + key }), name),
@@ -1465,7 +1950,7 @@
       h("div", { class: "block__head" }, h("span", { class: "eyebrow", text: "Chance of target first" }),
         h("span", { class: "muted", style: { "font-size": "12px" }, text: hist.n ? "simulation + " + plural(hist.n, "past setup") : "simulation" })),
       h("div", { class: "odds" }, h("div", { class: "odds__figure" }, tf == null ? "—" : String(tf), h("small", { text: "%" })),
-        h("p", { class: "odds__caption", text: "chance the target comes before the stop " + within + (fillCond(p) ? ", if the entry fills." : ".") })),
+        h("p", { class: "odds__caption", text: (isShort(p) ? "chance the price falls to the target before it rises to the stop " : "chance the target comes before the stop ") + within + (fillCond(p) ? ", if the entry fills." : ".") })),
       bar, legend, fill, h("div", { class: "block__rule" }), table, details);
   }
 
@@ -1511,7 +1996,7 @@
     const free = ok(inp.capital) && ok(pos.value) ? inp.capital - pos.value : null;
     const facts = h("dl", { class: "facts" },
       fact("Quantity", plural(pos.qty || 0, "share"), pos.product),
-      fact("Capital used", inr(pos.value, 0), ok(pos.capital_used_pct) ? trimNum(pos.capital_used_pct, 1) + "%" : ""),
+      fact(isShort(p) ? "Sale value, cash-backed" : "Capital used", inr(pos.value, 0), ok(pos.capital_used_pct) ? trimNum(pos.capital_used_pct, 1) + "%" : ""),
       fact("Profit at target", inrSigned(pos.profit_at_target_net, 0), "net", "up"),
       fact("Return on capital", pctTxt(pos.return_on_capital_pct), "at target"),
       fact("Charges", ok(chT) ? inr(chT, chT >= 100 ? 0 : 2) : "—", "at target" + (ok(chS) ? " · " + inr(chS, chS >= 100 ? 0 : 2) + " at stop" : "")),
@@ -1519,43 +2004,47 @@
     const budget = ok(pos.risk_budget) ? inr(pos.risk_budget, 0) : ok(inp.risk_budget) ? inr(inp.risk_budget, 0) : "your";
     const note = pos.limit_note || (pos.limited_by === "risk"
       ? "Your " + budget + " max loss decided the size: a stop-out costs about " + inr(pos.max_loss_net, 0) + " after charges" + (ok(free) && free > 0 ? ", so " + inr(free, 0) + " of your capital stays free." : ".")
-      : "Your capital decided the size: " + plural(pos.qty || 0, "share") + " is what " + inr(inp.capital, 0) + " buys. A stop-out costs about " + inr(pos.max_loss_net, 0) + " after charges, inside your " + budget + " budget.");
-    return { facts, note, sizeBy: sizeByBlock(pos, inp), budget: budgetMeter(pos) };
+      : "Your capital decided the size: " + plural(pos.qty || 0, "share") + " is what " + inr(inp.capital, 0) + (isShort(p) ? " backs as a short sale (no leverage)" : " buys") + ". A stop-out costs about " + inr(pos.max_loss_net, 0) + " after charges, inside your " + budget + " budget.");
+    return { facts, note, sizeBy: sizeByBlock(pos, inp, isShort(p)), budget: budgetMeter(pos) };
   }
   // price ladder: stop -> entry -> target on one scale, with the last price marked
   function ladderBlock(p) {
     const e = p.entry && p.entry.price, s = p.stop && p.stop.price, t = p.target && p.target.price, last = p.last_price;
-    if (!ok(e) || !ok(s) || !ok(t) || !(s < e && e < t)) return null;
-    const lo = Math.min(s, ok(last) ? last : s), hi = Math.max(t, ok(last) ? last : t);
+    const short = isShort(p);
+    if (!ok(e) || !ok(s) || !ok(t) || !(short ? t < e && e < s : s < e && e < t)) return null;
+    // a short's ladder runs target (left, lower) -> entry -> stop (right, higher): the price scale always rises to the right
+    const lo = Math.min(s, t, ok(last) ? last : e), hi = Math.max(s, t, ok(last) ? last : e);
     const pad = (hi - lo) * 0.04;
     const a = lo - pad, b = hi + pad;
     const x = (v) => ((v - a) / (b - a)) * 100;
     const rr = p.reward_risk;
-    const risk = e - s, reward = t - e;
+    const risk = Math.abs(e - s), reward = Math.abs(t - e);
+    const band = (u, v) => ({ left: x(Math.min(u, v)) + "%", width: Math.abs(x(v) - x(u)) + "%" });
     const track = h("div", { class: "ladder__track", role: "img",
-      "aria-label": "Stop " + inr(s) + ", entry " + inr(e) + ", target " + inr(t) + (ok(last) ? ", last price " + inr(last) : "") },
-      h("div", { class: "ladder__zone ladder__zone--risk", style: { left: x(s) + "%", width: (x(e) - x(s)) + "%" } }),
-      h("div", { class: "ladder__zone ladder__zone--reward", style: { left: x(e) + "%", width: (x(t) - x(e)) + "%" } }),
+      "aria-label": (short ? "Short: target " + inr(t) + " below the entry " + inr(e) + ", stop " + inr(s) + " above it" : "Stop " + inr(s) + ", entry " + inr(e) + ", target " + inr(t)) + (ok(last) ? ", last price " + inr(last) : "") },
+      h("div", { class: "ladder__zone ladder__zone--risk", style: band(s, e) }),
+      h("div", { class: "ladder__zone ladder__zone--reward", style: band(e, t) }),
       h("div", { class: "ladder__tick", style: { left: x(s) + "%", background: "var(--down)" } }),
       h("div", { class: "ladder__tick ladder__tick--entry", style: { left: x(e) + "%" } }),
       h("div", { class: "ladder__tick", style: { left: x(t) + "%", background: "var(--up)" } }),
       ok(last) ? h("div", { class: "ladder__last", style: { left: x(last) + "%" }, title: "Last " + inr(last) }) : null);
     const lab = (v, k, txt, cls) => h("span", { class: cls || null, style: { left: x(v) + "%" } }, h("b", { text: inr(v) }), txt);
+    const edge = (v) => (x(v) < 12 ? "is-start" : x(v) > 88 ? "is-end" : null);
     const labels = h("div", { class: "ladder__labels", "aria-hidden": "true" },
-      lab(s, "stop", "Stop " + pctTxt(p.stop.pct), x(s) < 12 ? "is-start" : null),
-      lab(e, "entry", "Entry", "ladder__entry"),
-      lab(t, "target", "Target " + pctTxt(p.target.pct), x(t) > 88 ? "is-end" : null));
+      lab(s, "stop", (short ? "Stop (buy back) " : "Stop ") + pctTxt(p.stop.pct), edge(s)),
+      lab(e, "entry", short ? "Entry (sell)" : "Entry", "ladder__entry"),
+      lab(t, "target", (short ? "Target (buy back) " : "Target ") + pctTxt(p.target.pct), edge(t)));
     const lastTxt = ok(last) ? "Last " + inr(last) + (last < e ? ", " + pctTxt((e / last - 1) * 100, 2, false) + " below the entry" : last > e ? ", " + pctTxt((last / e - 1) * 100, 2, false) + " above the entry" : ", at the entry") + "." : "";
     return h("section", { class: "ladder", "aria-label": "Price ladder" },
       h("div", { class: "ladder__head" }, h("span", { class: "eyebrow", text: "Risk and reward per share" }),
         h("span", { class: "ladder__rr" }, "Reward : risk", h("b", { text: ok(rr) ? nf(2).format(rr) : "—" }),
           ok(rr) && rr < 1 ? h("span", { class: "badge badge--plan", style: { "margin-left": "8px" }, text: "below 1" }) : null)),
       track, labels,
-      h("p", { class: "ladder__note" }, "Risk " + inr(risk) + " a share, reward " + inr(reward) + " a share. ", lastTxt ? h("span", null, "▼ " + lastTxt) : null));
+      h("p", { class: "ladder__note" }, "Risk " + inr(risk) + " a share" + (short ? " (if the price rises)" : "") + ", reward " + inr(reward) + " a share" + (short ? " (if it falls)" : "") + ". ", lastTxt ? h("span", null, "▼ " + lastTxt) : null));
   }
 
   // "Size set by ..." in plain words (DESIGN section 1: which limit decided the quantity)
-  function sizeByBlock(pos, inp) {
+  function sizeByBlock(pos, inp, short) {
     const budget = ok(pos.risk_budget) ? pos.risk_budget : inp.risk_budget;
     if (pos.qty === 0 || pos.skip_reason) {
       return h("div", { class: "sizeby sizeby--skip" }, icon("x"),
@@ -1564,7 +2053,7 @@
     const byCap = pos.limited_by === "capital";
     const title = byCap ? "Size set by your capital" : "Size set by your " + (ok(budget) ? inr(budget, 0) : "") + " risk";
     const sub = byCap
-      ? plural(pos.qty || 0, "share") + " is what " + inr(inp.capital, 0) + " buys" + (ok(pos.budget_used_pct) ? "; a stop-out uses " + trimNum(pos.budget_used_pct, 1) + "% of your risk budget." : ".")
+      ? plural(pos.qty || 0, "share") + " is what " + inr(inp.capital, 0) + (short ? " backs" : " buys") + (ok(pos.budget_used_pct) ? "; a stop-out uses " + trimNum(pos.budget_used_pct, 1) + "% of your risk budget." : ".")
       : "A stop-out costs about " + inr(pos.max_loss_net, 0) + " after charges" + (ok(pos.capital_used_pct) ? "; " + trimNum(pos.capital_used_pct, 1) + "% of your capital is used." : ".");
     return h("div", { class: "sizeby" }, icon(byCap ? "wallet" : "shield"),
       h("div", null, h("div", { class: "sizeby__t", text: title }), h("div", { class: "sizeby__s", text: sub })));
@@ -1603,7 +2092,7 @@
       h("span", { class: pos(want) > 88 ? "is-end" : null, style: { left: pos(want) + "%" }, text: trimNum(want) + "% yours" }));
     const hz = r.horizon || {};
     const span = r.mode === "intraday" ? "before " + (hz.flat_by || "15:15") : "in " + (hz.label || "the period");
-    const text = "About " + trimNum(real, 1) + "% is the move " + baseSym(p.symbol) + " reaches with roughly even odds " + span + ". " +
+    const text = "About " + trimNum(real, 1) + "% is the " + (isShort(p) ? "fall " : "move ") + baseSym(p.symbol) + " reaches with roughly even odds " + span + ". " +
       (sev === "good" ? "Your " + trimNum(want) + "% is inside that." : "Your " + trimNum(want) + "% asks for " + trimNum(ratio, 1) + "× that.");
     return h("section", { class: "block meter", "aria-label": "Is the target realistic" },
       h("div", { class: "meter__head" }, h("span", { class: "eyebrow", text: "Is " + trimNum(want) + "% realistic?" }),
@@ -1618,7 +2107,8 @@
       h("span", null, h("span", { class: "name", text: s.name }), h("span", { class: "val", text: s.value }), h("span", { class: "sr-only", text: s.ok ? " (supports the trade)" : " (against)" })))));
     const reasons = h("ul", { class: "reasons" }, (p.reasons || []).map((t) => h("li", null, h("span", { text: t }))));
     // the engine also lists ineligible_reason among the warnings; the card's ribbon already says it
-    const pw = (p.warnings || []).filter((w) => !(p.ineligible_reason && w === p.ineligible_reason));
+    const rules = shortRules(p);
+    const pw = (p.warnings || []).filter((w) => !(p.ineligible_reason && w === p.ineligible_reason) && rules.indexOf(w) < 0);
     const warns = pw.length ? h("ul", { class: "warnings", "aria-label": "Warnings" }, pw.map((w) => h("li", null, icon("alert"), h("span", { text: w })))) : null;
     const smc = p.smc && p.smc.summary ? h("div", { class: "why-smc" },
       h("span", { class: "eyebrow", text: "SMC structure · descriptive, not part of the ranking" }),
@@ -1635,6 +2125,7 @@
   function altsCard(r, closest) {
     const picks = S.picks;
     const intraday = r.mode === "intraday";
+    const tagSides = anyShort(picks);       // a short-only list or a mixed one: every row says its side
     const rows = picks.map((p, i) => {
       const pr = p.probability || {};
       const tf = prob(pr.target_first), sf = prob(pr.stop_first);
@@ -1646,11 +2137,16 @@
       const du = p.duration || {};
       const lv = (label, v, d, kind) => h("span", { class: "alt__lvl r" + (kind ? " is-" + kind : "") }, h("span", { class: "alt__label", text: label }), h("b", { text: inr(v) }), ok(d) ? h("span", { text: pctTxt(d) }) : null);
       const el = eligibility(p, r);
-      const btn = h("button", { class: "alt" + (el.eligible ? "" : " alt--no"), type: "button", "data-idx": String(i), "aria-current": String(i === S.focus),
-        "aria-label": "#" + p.rank + " " + p.symbol + (el.eligible ? "" : ", not recommended: " + el.reason) + ", " + (p.setup ? p.setup.label : "") + ", entry " + inr(p.entry.price) + ", stop " + inr(p.stop.price) + ", target " + inr(p.target.price) + ", " + tf + "% target first" + (fillCond(p) ? " if filled" : "") + ", " + etaLabel(du, r) },
+      const lc = liveOf(p);
+      const inv = isInvalid(p);
+      const btn = h("button", { class: "alt" + (el.eligible ? "" : " alt--no") + (inv ? " alt--invalid" : ""), type: "button", "data-idx": String(i), "aria-current": String(i === S.focus),
+        "aria-label": "#" + p.rank + " " + (tagSides ? (isShort(p) ? "short sale " : "long ") : "") + p.symbol + (inv ? ", invalidated by today's prices: " + cleanReason(lc.reason) : el.eligible ? "" : ", not recommended: " + el.reason) +
+          (lc && !inv ? ", live check " + liveShort(lc).toLowerCase() : "") + ", " + (p.setup ? p.setup.label : "") + ", entry " + inr(p.entry.price) + ", stop " + inr(p.stop.price) + ", target " + inr(p.target.price) + ", " + tf + "% target first" + (fillCond(p) ? " if filled" : "") + ", " + etaLabel(du, r) },
         h("span", { class: "alt__rank", text: String(p.rank) }),
-        h("span", { class: "alt__sym" }, h("b", { text: baseSym(p.symbol) }), h("span", { text: p.name || "" }),
-          el.eligible ? null : h("span", { class: "alt__flag", title: "Not recommended: " + el.reason }, "Not recommended"),
+        h("span", { class: "alt__sym" }, h("b", null, tagSides ? h("i", { class: "side-tag side-tag--" + sideOf(p), text: isShort(p) ? "Short" : "Long" }) : null, baseSym(p.symbol)), h("span", { text: p.name || "" }),
+          inv ? null : el.eligible ? null : h("span", { class: "alt__flag", title: "Not recommended: " + el.reason }, "Not recommended"),
+          lc ? h("span", { class: "alt__live live-badge live-badge--" + liveTone(lc), title: (lc.reason || "") + " (" + liveWhen(lc) + ")" }, h("span", { class: "live-badge__dot", "aria-hidden": "true" }), liveShort(lc)) : null,
+          inv ? h("span", { class: "alt__why", text: cleanReason(lc.reason) }) : null,
           p.smc && p.smc.bias && p.smc.available !== false ? h("span", { class: "alt__smc alt__smc--" + smcTone(p.smc.bias), title: smcText(p.smc.summary) + " " + SMC_NOTE }, "SMC " + p.smc.bias) : null),
         h("span", { class: "alt__setup", title: p.setup ? p.setup.label : null, text: p.setup ? p.setup.label : "" }),
         h("span", { class: "alt__lvls" }, lv("Entry", p.entry.price), lv("Stop", p.stop.price, p.stop.pct, "stop"), lv("Target", p.target.price, p.target.pct, "target")),
@@ -1669,7 +2165,7 @@
         h("h2", { class: "section-title", id: "alts-title", text: closest ? "Closest candidates, not recommended" : "All candidates" }),
         h("span", { class: "muted alts__note", text: (closest
           ? "None of these is a recommendation: each is marked with what it lacks. "
-          : "") + "A pick needs a positive expected value after charges, reward:risk of at least " + trimNum(minRR(r), 2) + " and at least a 10% chance of the target first counting the odds the entry fills; candidates that pass are ranked by that chance (weighted by the fill odds), then expected value and setup quality. For a buy-above entry the chance shown assumes the entry fills. Choose one to see its full plan and chart." + (r.inputs && r.inputs.smc_filter ? " With the SMC filter on, only a bullish SMC structure can be the best pick: a preference, not an edge." : "") })),
+          : "") + (S.picks.some(isInvalid) ? "A row marked Invalidated traded through a level today (live check); its odds are the original plan's and do not change. " : "") + (tagSides ? (mixedSides(picks) ? "Long and short candidates are ranked together by the same rule; each row says its side. A short's target is below its entry (a fall) and its stop above. " : "Every row is an intraday short sale: its target is below the entry (a fall) and its stop above. ") : "") + "A pick needs a positive expected value after charges, reward:risk of at least " + trimNum(minRR(r), 2) + " and at least a 10% chance of the target first counting the odds the entry fills; candidates that pass are ranked by that chance (weighted by the fill odds), then expected value and setup quality. For a buy-above (or sell-below) entry the chance shown assumes the entry fills. Choose one to see its full plan and chart." + (r.inputs && r.inputs.smc_filter ? " With the SMC filter on, only a bullish SMC structure can be the best pick: a preference, not an edge." : "") })),
       h("div", { class: "alts__cols", "aria-hidden": "true" },
         h("span", { text: "#" }), h("span", { text: "Stock" }), h("span", { class: "c-setup", text: "Setup" }),
         h("span", { class: "r", text: "Entry" }), h("span", { class: "r", text: "Stop" }), h("span", { class: "r", text: "Target" }),
@@ -1728,7 +2224,8 @@
     const legend = $("#chart-legend");
     if (!legend) return;
     const lv = (p.chart && p.chart.levels) || { entry: p.entry.price, stop: p.stop.price, target: p.target.price };
-    const rows = [["Entry", lv.entry, tok("--entry-line")], ["Stop", lv.stop, tok("--down")], ["Target", lv.target, tok("--up")]];
+    const sh = isShort(p);
+    const rows = [[sh ? "Entry (sell)" : "Entry", lv.entry, tok("--entry-line")], [sh ? "Stop (buy back)" : "Stop", lv.stop, tok("--down")], [sh ? "Target (buy back)" : "Target", lv.target, tok("--up")]];
     legend.replaceChildren.apply(legend, rows.filter((x) => ok(x[1])).map((x) => h("li", { class: "lv" },
       h("span", { class: "linekey linekey--dash", style: { "--c": x[2] } }), x[0] + " ", h("b", { text: inr(x[1]) }))));
   }
@@ -1778,6 +2275,38 @@
     return dayLabel(t);
   }
 
+  // a horizontal band across the price pane (Lightweight Charts series primitive), drawn under the candles
+  class ZoneBands {
+    constructor(bands) { this._bands = bands; this._series = null; this._items = []; const self = this; this._view = { zOrder: () => "bottom", renderer: () => self._renderer() }; }
+    attached(p) { this._series = p.series; }
+    detached() { this._series = null; }
+    updateAllViews() {
+      const s = this._series;
+      this._items = !s ? [] : this._bands.map((b) => ({ y1: s.priceToCoordinate(b.hi), y2: s.priceToCoordinate(b.lo), color: b.color })).filter((b) => b.y1 != null && b.y2 != null);
+    }
+    paneViews() { return [this._view]; }
+    _renderer() {
+      const items = this._items;
+      return {
+        draw(target) {
+          target.useBitmapCoordinateSpace((scope) => {
+            const ctx = scope.context, vr = scope.verticalPixelRatio;
+            items.forEach((b) => {
+              const top = Math.round(Math.min(b.y1, b.y2) * vr), hgt = Math.max(Math.round(2 * vr), Math.round(Math.abs(b.y2 - b.y1) * vr));
+              ctx.globalAlpha = 0.16;
+              ctx.fillStyle = b.color;
+              ctx.fillRect(0, top, scope.bitmapSize.width, hgt);
+              ctx.globalAlpha = 0.45;
+              ctx.fillRect(0, top, scope.bitmapSize.width, Math.max(1, Math.round(vr)));
+              ctx.fillRect(0, top + hgt - Math.max(1, Math.round(vr)), scope.bitmapSize.width, Math.max(1, Math.round(vr)));
+            });
+            ctx.globalAlpha = 1;
+          });
+        },
+      };
+    }
+  }
+
   function drawChart(p, data) {
     const box = $("#chart-box");
     if (!box) return;
@@ -1808,7 +2337,9 @@
     nameLinks();
     window.setTimeout(nameLinks, 300);
     const levelVals = [lv.entry, lv.stop, lv.target].filter(ok);
-    const taIn = ok(lv.ta_target) && ok(lv.target) && lv.ta_target <= lv.target * (intraday ? 1.012 : 1.06);
+    const short = isShort(p);
+    const reach = intraday ? 0.012 : 0.06;
+    const taIn = ok(lv.ta_target) && ok(lv.target) && (short ? lv.ta_target >= lv.target * (1 - reach) : lv.ta_target <= lv.target * (1 + reach));
     if (taIn) levelVals.push(lv.ta_target);
     const candles = chart.addCandlestickSeries({
       upColor: "rgba(0,0,0,0)", downColor: tok("--candle-down"), borderUpColor: tok("--candle-up"), borderDownColor: tok("--candle-down"),
@@ -1854,10 +2385,17 @@
       x.map = new Map(ov[x.key].map((pt) => [pt.time, pt.value]));
     });
 
+    // zone bands (docs/design/shorts-zones.md §7): the entry zone in the entry blue, the target zone in the target green,
+    // both at low alpha; informational, they never change the odds
+    const zz = zonesOf(p);
+    const bands = [];
+    if (zz && zz.entry_zone && ok(zz.entry_zone.low) && ok(zz.entry_zone.high)) bands.push({ lo: zz.entry_zone.low, hi: zz.entry_zone.high, color: tok("--entry-line"), name: zz.entry_zone.label || (short ? "Sell zone" : "Buy zone") });
+    if (zz && zz.target_zone && zz.target_zone.kind === "zone" && ok(zz.target_zone.low) && ok(zz.target_zone.high)) bands.push({ lo: zz.target_zone.low, hi: zz.target_zone.high, color: tok("--up"), name: zz.target_zone.label || "Target zone" });
+    if (bands.length) candles.attachPrimitive(new ZoneBands(bands));
     const priceLines = [
-      { v: lv.entry, title: "Entry", color: tok("--entry-line"), label: tok("--entry-line"), text: tok("--entry-label-ink"), style: 2 },
-      { v: lv.stop, title: "Stop", color: tok("--down"), label: tok("--down-fill"), text: tok("--down-on"), style: 2 },
-      { v: lv.target, title: "Target", color: tok("--up"), label: tok("--up-fill"), text: tok("--up-on"), style: 2 },
+      { v: lv.entry, title: short ? "Entry (sell)" : "Entry", color: tok("--entry-line"), label: tok("--entry-line"), text: tok("--entry-label-ink"), style: 2 },
+      { v: lv.stop, title: short ? "Stop (buy back)" : "Stop", color: tok("--down"), label: tok("--down-fill"), text: tok("--down-on"), style: 2 },
+      { v: lv.target, title: short ? "Target (buy back)" : "Target", color: tok("--up"), label: tok("--up-fill"), text: tok("--up-on"), style: 2 },
       { v: lv.ta_target, title: "Chart target", color: tok("--ink-3"), label: tok("--ink-3"), text: tok("--page"), style: 1, hide: !taIn },
     ];
     priceLines.forEach((x) => {
@@ -1908,6 +2446,8 @@
         h("span", { class: "linekey " + (x.style === 1 ? "linekey--dot" : "linekey--dash"), style: { "--c": x.color } }),
         x.title + " ", h("b", { text: inr(x.v) }), x.hide ? h("span", { class: "muted", text: " (off chart)" }) : null));
     });
+    bands.forEach((b) => items.push(h("li", { class: "lv", title: "A band from " + inr(b.lo) + " to " + inr(b.hi) + ": guidance for placing the orders, not a change to the odds" },
+      h("span", { class: "linekey linekey--band", style: { "--c": b.color } }), b.name + " ", h("b", { text: rangeTxt(b.lo, b.hi) }))));
     if (SMCX) {
       const sbtn = h("button", { type: "button", class: "smc-toggle", "aria-pressed": String(S.smcOn), title: "Show or hide Smart Money Concepts zones, structure and liquidity (descriptive only)" },
         h("span", { class: "smc-glyph smc-glyph--zones", "aria-hidden": "true" }), "SMC");
@@ -1969,6 +2509,9 @@
       intraday: { capital: 100000, pct: 0.8, period: "intraday", universe: "nifty50" },
       next: { capital: 100000, pct: 1, period: "intraday", universe: "nifty50" },
       none: { capital: 100000, pct: 10, period: "2d", universe: "custom", symbols: "NONE.NS" },
+      // phase 3 (build_shorts.py): intraday short sales, and a mixed Long + Short list
+      short: { capital: 100000, pct: 1, period: "intraday", universe: "nifty50", side: "short" },
+      both: { capital: 100000, pct: 0.6, period: "intraday", universe: "nifty50", side: "both" },
     };
     const d = presets[kind];
     if (!d) return false;
@@ -1982,8 +2525,11 @@
     F.universe.value = d.universe;
     $("#field-symbols").hidden = d.universe !== "custom";
     if (d.symbols) F.symbols.value = d.symbols;
+    const sr = $("input[name=side][value='" + (d.side || "long") + "']");
+    if (sr) sr.checked = true;
     updateAdvancedSummary();
     updatePeriodHint();
+    updateSide(false);
     return true;
   }
 
@@ -1996,18 +2542,23 @@
       try { arg = decodeURIComponent(arg); } catch (e) { /* keep as typed */ }
       return { tab: "analyze", arg: arg };
     }
+    if (/^news$/i.test(raw)) return { tab: "news", arg: "" };
+    if (/^us$/i.test(raw)) return { tab: "us", arg: "" };
     return { tab: "find", arg: "" };
   }
+  const TAB_INFO = {
+    find: { el: "#main", skip: "#results", skipText: "Skip to results", title: "NSE Stock Finder" },
+    analyze: { el: "#az-tab", skip: "#az-q", skipText: "Skip to the stock search", title: "Analyze a stock · NSE Stock Finder" },
+    news: { el: "#news-tab", skip: "#nw-main", skipText: "Skip to the news", title: "News · NSE Stock Finder" },
+    us: { el: "#us-tab", skip: "#us-results", skipText: "Skip to the US results", title: "US stocks · NSE Stock Finder" },
+  };
   function showTab(tab) {
-    const find = tab !== "analyze";
-    $("#main").hidden = !find;
-    const az = $("#az-tab");
-    if (az) az.hidden = find;
+    Object.keys(TAB_INFO).forEach((k) => { const el = $(TAB_INFO[k].el); if (el) el.hidden = k !== tab; });
     $$(".tab").forEach((a) => { if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    const info = TAB_INFO[tab] || TAB_INFO.find;
     const skip = $(".skip");
-    if (skip) { skip.setAttribute("href", find ? "#results" : "#az-q"); skip.textContent = find ? "Skip to results" : "Skip to the stock search"; }
-    if (find) document.title = "NSE Stock Finder";
-    else if (!/Analyze/.test(document.title)) document.title = "Analyze a stock · NSE Stock Finder";
+    if (skip) { skip.setAttribute("href", info.skip); skip.textContent = info.skipText; }
+    if (tab !== "analyze" || !/Analyze/.test(document.title)) document.title = info.title;
   }
   let lastTab = null;
   function route() {
@@ -2019,6 +2570,10 @@
       if (window.NSEAnalyze) window.NSEAnalyze.show(r.arg);
       else { const v = $("#az-view"); if (v) v.replaceChildren(h("p", { class: "muted", text: "The analysis screen did not load (static/analyze.js)." })); }
       if (changed && !r.arg) { const q = $("#az-q"); if (q) { try { q.focus({ preventScroll: true }); } catch (e) { q.focus(); } } }
+    } else if (r.tab === "news" || r.tab === "us") {
+      const mod = r.tab === "news" ? window.NSENews : window.NSEUS;
+      if (mod) mod.show(changed);
+      else { const v = $(TAB_INFO[r.tab].el); if (v) v.replaceChildren(h("p", { class: "muted", style: { padding: "24px" }, text: "This screen did not load (static/" + r.tab + ".js)." })); }
     }
   }
   window.addEventListener("hashchange", route);
@@ -2027,6 +2582,10 @@
     h, icon, inr, inrSigned, pctTxt, nf, trimNum, ok, prob, dayLabel, timeLabel, istTime, tok, getJSON, apiUrl, announce,
     showTip, hideTip, withTip, providerName, baseSym, plural, upFirst, setSource, barLabel, route,
     nowMs: () => nowMs(), status: () => S.status,
+    // the News and US tabs: the pick card, the live check and the news pieces of this screen
+    heroCard, eligibility, cleanReason, liveOf, isInvalid, sideOf, isShort, liveBadge, liveTone, liveShort, liveWhen, recheckPicks, busyButtons, liveError,
+    engineLabel, engineChip, newsSent, headlineRow, sentLabel, signed2, newsWhen, istDayTime, fitCards: () => { fitSegLabels(); fitLadders(); },
+    universeLabel, PERIOD_WORDS, LIVE_NOTE, demo: DEMO, qs,
   };
 
   async function boot() {
@@ -2034,6 +2593,7 @@
     setPct(numValue(F.pct));
     updateRiskHint();
     updatePeriodHint();
+    updateSide(false);
     renderEmpty();
     loadTicker();
     // analyze.js loads after this file: route once every script has run
@@ -2044,6 +2604,7 @@
     window.setInterval(loadStatus, 30000);
     window.setInterval(loadTicker, 120000);
     if (DEMO && routeOf().tab === "find" && applyDemo(DEMO)) runSearch();
+    else if ((DEMO === "news" || DEMO === "us") && routeOf().tab === "find") location.hash = "#" + DEMO;
   }
   boot();
 })();
