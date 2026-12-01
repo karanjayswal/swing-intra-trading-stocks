@@ -1,0 +1,3032 @@
+{
+ "ok": true,
+ "generated_at": "2026-11-23T09:46:00+05:30",
+ "inputs": {
+  "capital": 100000.0,
+  "target_pct": 0.6,
+  "period": "intraday",
+  "risk_amount": 1000.0,
+  "risk_pct": null,
+  "risk_budget": 1000.0,
+  "risk_budget_source": "amount",
+  "risk_pct_used": null,
+  "universe": "nifty50",
+  "symbols": null,
+  "top": 5,
+  "min_rr": 1.0,
+  "smc_filter": false,
+  "live_check": false,
+  "news": false,
+  "side": "both",
+  "side_used": "both"
+ },
+ "mode": "intraday",
+ "horizon": {
+  "sessions": 1,
+  "label": "Intraday, today until 15:05",
+  "start": "2026-11-23",
+  "end": "2026-11-23",
+  "flat_by": "15:05",
+  "entry_window": [
+   "09:30",
+   "14:30"
+  ],
+  "session_date": "2026-11-23",
+  "next_session_plan": false
+ },
+ "market": {
+  "now": "2026-11-23T09:46:00+05:30",
+  "date": "2026-11-23",
+  "state": "open",
+  "holiday_name": null,
+  "open": "09:15",
+  "close": "15:30",
+  "flat_by": "15:05",
+  "entry_window": [
+   "09:30",
+   "14:30"
+  ],
+  "in_entry_window": true,
+  "minutes_to_flat_by": 319,
+  "next_open": "2026-11-25T09:15:00+05:30",
+  "next_session_date": "2026-11-25",
+  "last_session_date": "2026-11-20",
+  "holidays_known_through": "2026-12-31",
+  "timezone": "IST (UTC+05:30)",
+  "warnings": []
+ },
+ "regime": {
+  "index": "NIFTY 50",
+  "trend": "up",
+  "close": 25800.6,
+  "above_ema20": true,
+  "above_ema50": true,
+  "above_ema200": true,
+  "note": "NIFTY 50 is above its 20, 50 and 200-day EMAs with the 20 above the 50: the market backs long setups.",
+  "ema20": 24569.11,
+  "ema50": 23950.98,
+  "ema200": 24032.53,
+  "as_of": "2026-11-20"
+ },
+ "data": {
+  "providers_used": [
+   "moneycontrol"
+  ],
+  "delayed": true,
+  "as_of": "2026-11-23T09:45:00+05:30",
+  "notes": [
+   "Sample: real Moneycontrol 5-minute and daily bars of Mon 23 Nov 2026 (offline captures), replayed by the picker at 09:46 IST; not live data",
+   "Corporate events (results, board meetings, ex-dates) were not checked (offline fixtures)",
+   "Live check: 5 picks re-read against today's 5-minute bars (moneycontrol, delayed) as of 09:45 IST; 4 caution",
+   "News: Economic Times headlines of the last 7 days read for 5 of 5 picks (lexicon; Gemini not used: no GEMINI_API_KEY set)"
+  ]
+ },
+ "scanned": {
+  "universe": 50,
+  "with_data": 50,
+  "liquid": 50,
+  "with_setup": 6,
+  "simulated": 6,
+  "sized": 6,
+  "skipped_by_size": 0,
+  "skip_reasons": [],
+  "dropped": {
+   "no_data": 0,
+   "short_history": 0,
+   "low_price": 0,
+   "illiquid": 0,
+   "stale": 0,
+   "no_intraday_bars": 35
+  },
+  "by_side": {
+   "long": 5,
+   "short": 1
+  }
+ },
+ "best": {
+  "rank": 1,
+  "side": "long",
+  "symbol": "RELIANCE.NS",
+  "name": "Reliance Industries Ltd.",
+  "industry": "Oil Gas & Consumable Fuels",
+  "last_price": 1373.1,
+  "last_time": "2026-11-23T09:45:00+05:30",
+  "setup": {
+   "id": "smc_fvg_fill_15m",
+   "label": "SMC 15-minute: bullish fair value gap filled in an uptrend, close back above it",
+   "score": 58,
+   "style": "intraday",
+   "side": "long"
+  },
+  "entry": {
+   "type": "market",
+   "price": 1373.1,
+   "zone": null,
+   "valid_until": "2026-11-23T09:50:00+05:30",
+   "instruction": "Buy now with a LIMIT buy at ₹1,374.50 (MIS; price about ₹1,373.10, do not chase above the limit); the idea expires at 09:50 IST; flat by 15:05",
+   "trigger": 1369.4,
+   "qty": 72,
+   "limit": 1374.5,
+   "side": "long"
+  },
+  "stop": {
+   "price": 1367.1,
+   "pct": -0.44,
+   "basis": "one tick below the 15-minute fill's low ₹1,367.20"
+  },
+  "target": {
+   "price": 1381.3,
+   "pct": 0.6,
+   "basis": "your 0.6% target",
+   "ta_target": 1383.0,
+   "ta_basis": "20-day high ₹1,383.00; the previous day's high ₹1,383.00"
+  },
+  "reward_risk": 1.37,
+  "probability": {
+   "target_first": 0.4285,
+   "stop_first": 0.4294,
+   "neither": 0.1421,
+   "p_fill": null,
+   "conditional_on_fill": false,
+   "target_first_overall": 0.4285,
+   "method": "3,000 simulated paths of the 64 five-minute slots from 09:45 to 15:05, each slot taken from the same time of day in RELIANCE.NS's last 60 sessions, blended with 20 past signals on 5-minute bars (history weight 50%)",
+   "history": {
+    "n": 20,
+    "target_first": 9,
+    "stop_first": 6,
+    "neither": 5,
+    "hit_rate": 0.45
+   },
+   "simulated": {
+    "target_first": 0.407,
+    "stop_first": 0.5587,
+    "neither": 0.0343,
+    "n": 3000,
+    "seed": 125540381551871,
+    "start": "2026-11-23T09:45:00+05:30",
+    "end": "2026-11-23T15:05:00+05:30"
+   },
+   "history_weight": 0.5
+  },
+  "duration": {
+   "median": 40,
+   "p25": 15,
+   "p75": 90,
+   "unit": "minutes",
+   "label": "about 40m (15m to 1h 30m)",
+   "eta": "10:25",
+   "eta_label": "by about 10:25 IST",
+   "likely_within_period": true,
+   "basis": "simulation, blended with 20 past setups",
+   "p_within_period": 0.4285,
+   "note": null
+  },
+  "position": {
+   "qty": 72,
+   "value": 98964.0,
+   "capital_used_pct": 99.0,
+   "limited_by": "capital",
+   "risk_budget": 1000.0,
+   "risk_budget_source": "amount",
+   "max_loss": 784.8,
+   "max_loss_net": 867.38,
+   "budget_used_pct": 86.7,
+   "profit_at_target": 489.6,
+   "profit_at_target_net": 406.98,
+   "return_on_capital_pct": 0.41,
+   "charges": {
+    "at_target": {
+     "brokerage": 40.0,
+     "stt": 25.0,
+     "exchange": 6.09,
+     "sebi": 0.2,
+     "stamp": 3.0,
+     "gst": 8.33,
+     "dp": 0.0,
+     "total": 82.62
+    },
+    "at_stop": {
+     "brokerage": 40.0,
+     "stt": 25.0,
+     "exchange": 6.05,
+     "sebi": 0.2,
+     "stamp": 3.0,
+     "gst": 8.33,
+     "dp": 0.0,
+     "total": 82.58
+    }
+   },
+   "product": "MIS",
+   "skip_reason": null,
+   "broker": "zerodha",
+   "risk_per_share": 10.9,
+   "risk_pct_of_capital": 1.0,
+   "qty_by_risk": 83,
+   "qty_by_capital": 72,
+   "cash_needed": 98994.31,
+   "reward_risk_net": 0.47,
+   "limit_note": "Capital decided the size: 72 shares cost ₹98,964.00 of your ₹1,00,000 (99%). At the stop they lose about ₹867 including charges, 86.7% of your ₹1,000 risk budget; the budget alone would allow 83 shares (11 more).",
+   "warnings": [],
+   "side": "long",
+   "assumptions": [
+    "The loss at the stop assumes the stop-loss order fills at its price; a gap through the stop can lose more.",
+    "Charges are Zerodha intraday (MIS) rates for NSE as of 2026-11-24."
+   ],
+   "buy_limit": 1374.5,
+   "stop_limit": 1363.6,
+   "sized_on": "the buy limit ₹1,374.50 and the stop's limit ₹1,363.60 (the worst prices the orders allow)"
+  },
+  "exit_plan": {
+   "target": {
+    "price": 1381.3,
+    "action": "Sell all at ₹1,381.30: when price gets there, modify the stop order into a LIMIT sell at ₹1,381.30 (one exit order, never two)"
+   },
+   "stop": {
+    "price": 1367.1,
+    "action": "Stop-loss sell at ₹1,367.10 (SL order, limit ₹1,363.60), placed right after the buy fills; it is the only exit order"
+   },
+   "time_exit": {
+    "at": "2026-11-23 15:05",
+    "action": "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+   },
+   "trail": "When price reaches ₹1,379.10 (+1R), modify the stop order up to the entry ₹1,373.10; after that trail it under the low of the last completed 15-minute bar",
+   "breakeven_at": 1379.1,
+   "steps": [
+    "Buy 72 shares of RELIANCE.NS (MIS, intraday) now with a LIMIT buy at ₹1,374.50 (price about ₹1,373.10); do not chase above ₹1,374.50, and skip it after 09:50 IST",
+    "Right after the fill, place ONE stop-loss order: an SL sell for all 72 shares, trigger ₹1,367.10, limit ₹1,363.60. It is the only exit order: when price reaches the target ₹1,381.30, modify it into a LIMIT sell at ₹1,381.30. Never place a separate target sell (if one filled, the other could open a short MIS position), and cancel the stop if you exit any other way",
+    "Worst case at the stop: about ₹867 including charges if you buy at the limit ₹1,374.50 and the stop fills at its limit ₹1,363.60 (86.7% of your ₹1,000 risk budget); a gap through the stop can lose more",
+    "Best case at the target: about ₹407 profit after charges (0.41% on your ₹1,00,000 capital)",
+    "When price reaches ₹1,379.10 (+1R), modify the stop order up to the entry ₹1,373.10; after that trail it under the low of the last completed 15-minute bar",
+    "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+   ]
+  },
+  "signals": [
+   {
+    "name": "SMC structure",
+    "value": "bullish 15-minute swing structure",
+    "ok": true
+   },
+   {
+    "name": "Fair value gap",
+    "value": "₹1,367.70 - ₹1,369.40 (15-minute, from Fri 20 Nov 14:45)",
+    "ok": true
+   },
+   {
+    "name": "Fill",
+    "value": "traded into the gap from 09:30, 100% filled; the 09:30 bar closed ₹1,373.10 back above its top",
+    "ok": true
+   },
+   {
+    "name": "Trend",
+    "value": "daily close > EMA20 > EMA50 < EMA200, 5-min EMA9 > EMA21, price < VWAP ₹1,380.07",
+    "ok": false
+   },
+   {
+    "name": "ADX",
+    "value": "ADX 38.4 (+DI 32.2 > -DI 9.6)",
+    "ok": true
+   },
+   {
+    "name": "Relative strength",
+    "value": "-1.9% vs NIFTY 50 over 3 months (stock +5.1%, index +7.2%)",
+    "ok": false
+   },
+   {
+    "name": "Volume",
+    "value": "0.6x the usual volume for this time of day",
+    "ok": false
+   },
+   {
+    "name": "Room to resistance",
+    "value": "next resistance ₹1,383.00 (20-day high ₹1,383.00; the previous day's high ₹1,383.00), 1.7R above entry",
+    "ok": true
+   },
+   {
+    "name": "Cleanliness",
+    "value": "entry -0.24 daily ATR above VWAP, closed at 31% of the bar, stop at the structure",
+    "ok": true
+   },
+   {
+    "name": "Range vs target",
+    "value": "ATR 2.08% a day; about 1.92% in the time left today vs your 0.6%",
+    "ok": true
+   },
+   {
+    "name": "Chart target vs yours",
+    "value": "₹1,383.00 (20-day high ₹1,383.00; the previous day's high ₹1,383.00) is above your target ₹1,381.30",
+    "ok": true
+   },
+   {
+    "name": "Market regime",
+    "value": "NIFTY 50 up",
+    "ok": true
+   }
+  ],
+  "reasons": [
+   "Bullish 15-minute structure; the bullish 15-minute fair value gap ₹1,367.70 - ₹1,369.40 from Fri 20 Nov 14:45 was traded into from 09:30 (100% filled)",
+   "The 09:30 15-minute bar closed at ₹1,373.10, back above the gap's top",
+   "Entry: buy at market near ₹1,373.10 now (bar closed 09:45 IST), valid until 09:50 IST",
+   "Stop ₹1,367.10 (0.44% below entry): one tick below the 15-minute fill's low ₹1,367.20",
+   "Chart target ₹1,383.00 (+0.72%): 20-day high ₹1,383.00; the previous day's high ₹1,383.00",
+   "Day trade: no new entry after 14:30, flat by 15:05 IST",
+   "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+   "This setup appeared 20 times on this stock in the last ~3 months of 5-minute bars; 9 reached the same 0.6% target first, 6 hit the stop first, 5 neither.",
+   "Simulation: 41% of 3,000 paths reach ₹1,381.30 before ₹1,367.10 before the 15:05 flat-by; 56% hit the stop first."
+  ],
+  "warnings": [
+   "Live check (as of 09:45 IST, delayed): caution: 3 of the bearish signs a pick should not have: below the session VWAP ₹1,380.07 (-0.50%); below the session's open ₹1,381.00; relative volume 2.39x to 09:40 IST (6 sessions) on a down move."
+  ],
+  "realistic_target_pct": 0.4,
+  "eligible": true,
+  "ineligible_reason": null,
+  "orders": {
+   "entry_type": "market",
+   "trigger": null,
+   "buy_limit": 1374.5,
+   "stop_trigger": 1367.1,
+   "stop_limit": 1363.6,
+   "target": 1381.3,
+   "entry_buffer_pct": 0.1,
+   "stop_limit_gap_pct": 0.25,
+   "exit_order": "one SL sell, modified to the target",
+   "side": "long",
+   "entry_limit": 1374.5,
+   "entry_transaction": "BUY",
+   "exit_transaction": "SELL"
+  },
+  "zones": {
+   "side": "long",
+   "entry_zone": {
+    "low": 1373.1,
+    "high": 1374.5,
+    "label": "Buy zone",
+    "text": "Buy from about ₹1,373.10 (the planned price) up to ₹1,374.50 (the LIMIT buy). Above ₹1,374.50 do not chase: skip the trade",
+    "entry_type": "market"
+   },
+   "target_zone": {
+    "low": 1381.3,
+    "high": 1383.0,
+    "label": "Target zone",
+    "text": "From your +0.6% target ₹1,381.30 to the chart's own target ₹1,383.00 (20-day high ₹1,383.00; the previous day's high ₹1,383.00)",
+    "kind": "zone",
+    "your_target": 1381.3,
+    "chart_target": 1383.0,
+    "partial": {
+     "qty": 36,
+     "price": 1381.3,
+     "rest_qty": 36,
+     "rest_toward": 1383.0,
+     "text": "Optional partial exit: when price reaches ₹1,381.30, first modify the stop order down to the other 36 shares and up to the entry ₹1,373.10, then sell 36 shares with a LIMIT at ₹1,381.30; trail the stop for the rest toward the chart's ₹1,383.00 under the low of the last completed 15-minute bar; everything is out by 15:05 IST"
+    },
+    "partial_note": null
+   },
+   "stop": {
+    "price": 1367.1,
+    "text": "Stop: sell if price trades ₹1,367.10"
+   },
+   "note": "Zones are guidance for placing the orders: they never change the odds, the size or the ranking. The stop stays one price, so the size and the worst case stay exact."
+  },
+  "texts": {
+   "side_label": "Long (buy first, sell later)",
+   "action": "BUY",
+   "entry": "Buy at about ₹1,373.10",
+   "target": "Sell at the target ₹1,381.30",
+   "stop": "Stop: sell if price trades ₹1,367.10",
+   "direction": "profits if the price RISES"
+  },
+  "scores": {
+   "rank_score": 0.4285,
+   "setup": 58,
+   "p_hit": 0.4285,
+   "ev_r": 0.241,
+   "ev_r_net": 0.135,
+   "liquidity_cr": 2259.2,
+   "pre_score": 57.7
+  },
+  "chart": {
+   "interval": "5m",
+   "levels": {
+    "entry": 1373.1,
+    "stop": 1367.1,
+    "target": 1381.3,
+    "ta_target": 1383.0
+   }
+  },
+  "smc": {
+   "available": true,
+   "bias": "bullish",
+   "aligned": true,
+   "last_event": {
+    "type": "BOS",
+    "dir": "up",
+    "scope": "internal",
+    "time": "2026-11-20 13:30",
+    "level": 1365.7,
+    "bars_ago": 8,
+    "timeframe": "15m"
+   },
+   "nearest": {
+    "bullish_ob": {
+     "top": 1362.1,
+     "bottom": 1360.0,
+     "dist_atr": -1.81,
+     "status": "fresh",
+     "from_time": "2026-11-20 13:00",
+     "inside": false,
+     "scope": "internal"
+    },
+    "bullish_fvg": {
+     "top": 1364.5,
+     "bottom": 1362.1,
+     "dist_atr": -1.41,
+     "status": "partial",
+     "from_time": "2026-11-20 13:15",
+     "inside": false
+    },
+    "buy_side_liquidity": null,
+    "sell_side_liquidity": {
+     "level": 1360.0,
+     "kind": "internal",
+     "count": 1,
+     "dist_atr": -2.15,
+     "from_time": "2026-11-20 12:45"
+    }
+   },
+   "zone": "premium",
+   "range_position": 0.579,
+   "summary": "Daily structure bullish since Wed 11 Nov (CHoCH above ₹1,333.00). ₹1,377.50 is in the premium half of the ₹1,152.20 - ₹1,383.00 range. Nearest bullish order block ₹1,152.20 - ₹1,185.50 (6.7 ATR below). Liquidity below: equal lows ₹1,152.20. Above: swing high ₹1,473.40. Buy-side ₹1,371.10 swept Tue 17 Nov. 15-minute structure bullish since Thu 19 Nov 14:15 (BOS above ₹1,376.10). ₹1,373.10 is in the premium half of the ₹1,350.00 - ₹1,389.90 range. Nearest bullish order block ₹1,360.00 - ₹1,362.10 (1.8 ATR below). Liquidity below: ₹1,360.00. Buy-side ₹1,382.20 swept Fri 20 Nov 15:00. Combined (daily leads): bullish, daily and 15-minute agree. SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+   "timeframes": [
+    "1d",
+    "15m"
+   ],
+   "parts": {
+    "1d": 1,
+    "15m": 1
+   },
+   "as_of": {
+    "1d": "2026-11-20",
+    "15m": "2026-11-23 09:30"
+   },
+   "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+  },
+  "plan_meta": {
+   "setup_meta": {
+    "date": "2026-11-23",
+    "time": "2026-11-23T09:45:00+05:30",
+    "bar_start": "09:40",
+    "trigger": 1369.4,
+    "order_above": null,
+    "trigger_fired": true,
+    "entry_mode": "market",
+    "atr": 28.6524,
+    "atr_pct": 2.08,
+    "vwap": 1380.0651,
+    "previous_high": 1383.0,
+    "previous_close": 1377.5,
+    "orb_high": 1389.9,
+    "orb_low": 1372.0,
+    "structure": 1367.2,
+    "stop_clamp": null,
+    "risk_pct": 0.437,
+    "nearest_resistance": 1383.0,
+    "room_r": 1.65,
+    "rs_3m": -0.0194,
+    "rvol": 0.64,
+    "measured_move": null,
+    "instruction": "Buy at market near ₹1,373.10, valid until 09:50 IST",
+    "score_parts": {
+     "Trend": [
+      15.0,
+      25
+     ],
+     "ADX": [
+      15.0,
+      15
+     ],
+     "Relative strength": [
+      6.04,
+      15
+     ],
+     "Volume": [
+      0.0,
+      15
+     ],
+     "Room to resistance": [
+      11.5,
+      15
+     ],
+     "Cleanliness": [
+      10.13,
+      15
+     ]
+    },
+    "smc": {
+     "pattern": "fvg_fill",
+     "fvg_top": 1369.4,
+     "fvg_bottom": 1367.7,
+     "fvg_from": "2026-11-20 14:45",
+     "touch_time": "2026-11-23 09:30",
+     "fill": 1.0,
+     "timeframe": "15m",
+     "bar_15m": "2026-11-23 09:30",
+     "atr_15m": 6.0912,
+     "bsl_target": null
+    }
+   },
+   "opening_range": {
+    "high": 1389.9,
+    "low": 1372.0,
+    "minutes": 15
+   },
+   "signal_bar_end": "09:45",
+   "stop_clamp": null,
+   "stop_clamp_source": null,
+   "provisional": false,
+   "tick_size": 0.1,
+   "tick_ref_close": 1164.9,
+   "side": "long"
+  },
+  "live_check": {
+   "verdict": "caution",
+   "verdict_label": "Caution",
+   "reason": "3 of the bearish signs a pick should not have: below the session VWAP ₹1,380.07 (-0.50%); below the session's open ₹1,381.00; relative volume 2.39x to 09:40 IST (6 sessions) on a down move",
+   "reasons": [
+    "3 of the bearish signs a pick should not have: below the session VWAP ₹1,380.07 (-0.50%); below the session's open ₹1,381.00; relative volume 2.39x to 09:40 IST (6 sessions) on a down move"
+   ],
+   "score": -1,
+   "signals": [
+    {
+     "name": "vwap",
+     "value": -0.5,
+     "bullish": false,
+     "text": "below the session VWAP ₹1,380.07 (-0.50%)"
+    },
+    {
+     "name": "open",
+     "value": -0.57,
+     "bullish": false,
+     "text": "below the session's open ₹1,381.00"
+    },
+    {
+     "name": "ema",
+     "value": "9>21",
+     "bullish": true,
+     "text": "5-minute EMA9 ₹1,374.45 above EMA21 ₹1,372.11"
+    },
+    {
+     "name": "rsi",
+     "value": 52.7,
+     "bullish": null,
+     "text": "5-minute RSI(14) 52.7"
+    },
+    {
+     "name": "day_change_atr",
+     "value": -0.15,
+     "bullish": null,
+     "text": "day change -0.32% vs the previous close ₹1,377.50, -0.2 x the daily ATR of 2.08%"
+    },
+    {
+     "name": "volume",
+     "value": 2.39,
+     "bullish": false,
+     "text": "relative volume 2.39x to 09:40 IST (6 sessions) on a down move"
+    },
+    {
+     "name": "opening_range",
+     "value": "inside",
+     "bullish": null,
+     "text": "inside the 09:15-09:30 range ₹1,372.00-₹1,389.90"
+    },
+    {
+     "name": "daily_ema20",
+     "value": 4.92,
+     "bullish": true,
+     "text": "above the daily EMA20 ₹1,308.67 (+4.92%)"
+    },
+    {
+     "name": "gap",
+     "value": 0.25,
+     "bullish": null,
+     "text": "opened ₹1,381.00 vs the previous close (gap +0.25%)"
+    },
+    {
+     "name": "range_atr",
+     "value": 0.79,
+     "bullish": null,
+     "text": "the session's range ₹1,367.20-₹1,389.90 is 0.79 x the daily ATR ₹28.65"
+    }
+   ],
+   "session_state": "live",
+   "session_date": "2026-11-23",
+   "as_of": "2026-11-23T09:45:00+05:30",
+   "provider": "moneycontrol",
+   "delayed": true,
+   "stale_minutes": 1,
+   "badge": {
+    "label": "Live: caution",
+    "tone": "warn",
+    "title": "3 of the bearish signs a pick should not have: below the session VWAP ₹1,380.07 (-0.50%); below the session's open ₹1,381.00; relative volume 2.39x to 09:40 IST (6 sessions) on a down move"
+   },
+   "note": "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.",
+   "side": "long",
+   "score_for_plan": -1,
+   "zone_status": {
+    "status": "in_zone",
+    "label": "In the buy zone",
+    "tone": "good",
+    "text": "₹1,373.10 is inside the buy zone ₹1,373.10-₹1,374.50: a BUY order placed now can fill",
+    "price": 1373.1,
+    "low": 1373.1,
+    "high": 1374.5,
+    "side": "long",
+    "entry_type": "market",
+    "in_play": true
+   },
+   "last_price": 1373.1,
+   "latest_price": 1373.1,
+   "change_pct": -0.32,
+   "vwap": 1380.07,
+   "levels": {
+    "since": "2026-11-23T09:45:00+05:30",
+    "in_play": true,
+    "high_since": 1373.1,
+    "low_since": 1373.1,
+    "trigger": null,
+    "buy_limit": 1374.5,
+    "sell_limit": null,
+    "entry_limit": 1374.5
+   }
+  },
+  "news": {
+   "available": true,
+   "source": "The Economic Times",
+   "days": 7,
+   "count": 4,
+   "latest": [
+    {
+     "title": "Reliance, Indian Oil, other Indian refiners race to secure oil tankers as freight costs rise",
+     "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxPTlFfRVRBYnc4TmNob1owdEl0R0NFNnAwNC1UNnI5d3kxdmphaEFzVkhCNW5WbkZVSHZLTW1XRWhFckxsX1JHN3ZIakVWSExSZWowWG1CSUpsTlV5WUNfVmZSOHplSVY1UDdQMS15cVRWRUY5dlR3WHFjOS14a0Q4QVZtYlhyTTdaYkxNT0NjcmliTkE1b29QM1VMYUd6MGt5Z3owWHRrcnN1WEZzMnk1SGVQRWgzVU8tVzNSMXBfeVBmbFVLY1dGZ2U3QzdVZGo1em9yNXVPMGpTcnc0QjFwUk9PRkt3UVBiMlVGRFJGUHN2aWM?oc=5",
+     "published": "2026-11-20T19:44:50+05:30",
+     "publisher": "ET EnergyWorld",
+     "sentiment": 0.125,
+     "label": "neutral",
+     "relevance": null,
+     "reason": "lexicon: term (+0.5)",
+     "engine": "lexicon"
+    },
+    {
+     "title": "RIL sets up R&D unit for consumer goods business",
+     "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOY3JGbzdwbkN6VjhzN0NIRjBDN0lmSlg0eUlJVHZlc1VfeENReWpwSDA2OXk1TlZya19JaFgzU1Q5dW5GYzRtT2FyaW42QVhuVEw3U090R2hXQTlvUFNUTEEzYnFwaW5yMS1JZERnYS1DZzJjWi1MUVhjOWJ6SEVhLWg3TWo0MlBRUW9ZMXRzcVlQQmJTcnJfWXBaZXZqVXlMQXNXcVR6ZTU4eFJXNV9vdzhMQVd6ZXZUNFHSAb4BQVVfeXFMT3FTb1Q2T3d3T3BKU1R0NWZBeWtJVUEwYndYT0xwV0RydEtrUERnbkFFTHNoY1NmeWxoV3l4VlFob2p3dUg3YmJndkl1eHYtVDczeGxlUUljaDB2dnlmQXlUeF9EcjJNUjI1SjhXNzlPbnhETllkclFyODd4d1pEMjlrU0M1cUwxM3UxZHZTcmxCSnNKYTlYLTF3OGVhVUhYaGtib1hFaHV2Z0kwQXQ1enlneWNBZkJTYVJMdUJQQQ?oc=5",
+     "published": "2026-11-19T13:30:00+05:30",
+     "publisher": "ET Manufacturing",
+     "sentiment": 0.0,
+     "label": "neutral",
+     "relevance": null,
+     "reason": "lexicon: no scored words",
+     "engine": "lexicon"
+    },
+    {
+     "title": "Reliance plans ₹1,600 crore Campa cola plant in Vijayapura, eyes 2,000 jobs",
+     "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPMldJXzdoN1VDUWl0Z3ZKQjQ3NmQyOEppYjczaWpVSVlJbzlYNS10TGRJc1lYNk4yRnI0S2NfNmd3V0QwYklOUWtvSzZEVVlpa29wSFNmNXhtdG9Yb3E1b1ZXUVEtdFZxUlY4Vk9oY3RVc3JTejdsN2l2MHJCYi1PS3RWdlZwSzRhMGdDSEMwN2VNdzFXd05qeHM0VFVIdzJ4cUVuSE9wNFhaZUNYLVVQODdFS19JcVR2LXUxb3FmdHVTamJXendYYVFLMDl1WDhWaDRWTA?oc=5",
+     "published": "2026-11-17T13:30:00+05:30",
+     "publisher": "ET Food",
+     "sentiment": 0.0,
+     "label": "neutral",
+     "relevance": null,
+     "reason": "lexicon: no scored words",
+     "engine": "lexicon"
+    }
+   ],
+   "scored": 4,
+   "sentiment": 0.031,
+   "label": "neutral",
+   "bullish": 0,
+   "bearish": 0,
+   "neutral": 4,
+   "engine": "lexicon",
+   "engine_reason": "no GEMINI_API_KEY set",
+   "model": null,
+   "note": "news sentiment read by the lexicon from headlines (Gemini not used: no GEMINI_API_KEY set), not a forecast; it never changes a probability"
+  }
+ },
+ "alternatives": [
+  {
+   "rank": 2,
+   "side": "long",
+   "symbol": "BAJFINANCE.NS",
+   "name": "Bajaj Finance Ltd.",
+   "industry": "Financial Services",
+   "last_price": 1111.65,
+   "last_time": "2026-11-23T09:45:00+05:30",
+   "setup": {
+    "id": "smc_fvg_fill_15m",
+    "label": "SMC 15-minute: bullish fair value gap filled in an uptrend, close back above it",
+    "score": 66,
+    "style": "intraday",
+    "side": "long"
+   },
+   "entry": {
+    "type": "market",
+    "price": 1111.7,
+    "zone": null,
+    "valid_until": "2026-11-23T09:50:00+05:30",
+    "instruction": "Buy now with a LIMIT buy at ₹1,112.90 (MIS; price about ₹1,111.70, do not chase above the limit); the idea expires at 09:50 IST; flat by 15:05",
+    "trigger": 1109.8,
+    "qty": 89,
+    "limit": 1112.9,
+    "side": "long"
+   },
+   "stop": {
+    "price": 1106.9,
+    "pct": -0.43,
+    "basis": "one tick below the 15-minute gap's bottom ₹1,107.00"
+   },
+   "target": {
+    "price": 1118.3,
+    "pct": 0.59,
+    "basis": "your 0.6% target",
+    "ta_target": 1125.0,
+    "ta_basis": "the previous day's high ₹1,125.00"
+   },
+   "reward_risk": 1.37,
+   "probability": {
+    "target_first": 0.422,
+    "stop_first": 0.4697,
+    "neither": 0.1083,
+    "p_fill": null,
+    "conditional_on_fill": false,
+    "target_first_overall": 0.422,
+    "method": "3,000 simulated paths of the 64 five-minute slots from 09:45 to 15:05, each slot taken from the same time of day in BAJFINANCE.NS's last 60 sessions, blended with 19 past signals on 5-minute bars (history weight 50%)",
+    "history": {
+     "n": 19,
+     "target_first": 8,
+     "stop_first": 7,
+     "neither": 4,
+     "hit_rate": 0.4211
+    },
+    "simulated": {
+     "target_first": 0.423,
+     "stop_first": 0.571,
+     "neither": 0.006,
+     "n": 3000,
+     "seed": 143048584651708,
+     "start": "2026-11-23T09:45:00+05:30",
+     "end": "2026-11-23T15:05:00+05:30"
+    },
+    "history_weight": 0.5
+   },
+   "duration": {
+    "median": 45,
+    "p25": 15,
+    "p75": 70,
+    "unit": "minutes",
+    "label": "about 45m (15m to 1h 10m)",
+    "eta": "10:30",
+    "eta_label": "by about 10:30 IST",
+    "likely_within_period": true,
+    "basis": "simulation, blended with 19 past setups",
+    "p_within_period": 0.422,
+    "note": null
+   },
+   "position": {
+    "qty": 89,
+    "value": 99048.1,
+    "capital_used_pct": 99.0,
+    "limited_by": "capital",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "max_loss": 783.2,
+    "max_loss_net": 865.79,
+    "budget_used_pct": 86.6,
+    "profit_at_target": 480.6,
+    "profit_at_target_net": 397.97,
+    "return_on_capital_pct": 0.4,
+    "charges": {
+     "at_target": {
+      "brokerage": 40.0,
+      "stt": 25.0,
+      "exchange": 6.1,
+      "sebi": 0.2,
+      "stamp": 3.0,
+      "gst": 8.33,
+      "dp": 0.0,
+      "total": 82.63
+     },
+     "at_stop": {
+      "brokerage": 40.0,
+      "stt": 25.0,
+      "exchange": 6.06,
+      "sebi": 0.2,
+      "stamp": 3.0,
+      "gst": 8.33,
+      "dp": 0.0,
+      "total": 82.59
+     }
+    },
+    "product": "MIS",
+    "skip_reason": null,
+    "broker": "zerodha",
+    "risk_per_share": 8.8,
+    "risk_pct_of_capital": 1.0,
+    "qty_by_risk": 103,
+    "qty_by_capital": 89,
+    "cash_needed": 99078.41,
+    "reward_risk_net": 0.46,
+    "limit_note": "Capital decided the size: 89 shares cost ₹99,048.10 of your ₹1,00,000 (99%). At the stop they lose about ₹866 including charges, 86.6% of your ₹1,000 risk budget; the budget alone would allow 103 shares (14 more).",
+    "warnings": [],
+    "side": "long",
+    "assumptions": [
+     "The loss at the stop assumes the stop-loss order fills at its price; a gap through the stop can lose more.",
+     "Charges are Zerodha intraday (MIS) rates for NSE as of 2026-11-24."
+    ],
+    "buy_limit": 1112.9,
+    "stop_limit": 1104.1,
+    "sized_on": "the buy limit ₹1,112.90 and the stop's limit ₹1,104.10 (the worst prices the orders allow)"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 1118.3,
+     "action": "Sell all at ₹1,118.30: when price gets there, modify the stop order into a LIMIT sell at ₹1,118.30 (one exit order, never two)"
+    },
+    "stop": {
+     "price": 1106.9,
+     "action": "Stop-loss sell at ₹1,106.90 (SL order, limit ₹1,104.10), placed right after the buy fills; it is the only exit order"
+    },
+    "time_exit": {
+     "at": "2026-11-23 15:05",
+     "action": "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    },
+    "trail": "When price reaches ₹1,116.50 (+1R), modify the stop order up to the entry ₹1,111.70; after that trail it under the low of the last completed 15-minute bar",
+    "breakeven_at": 1116.5,
+    "steps": [
+     "Buy 89 shares of BAJFINANCE.NS (MIS, intraday) now with a LIMIT buy at ₹1,112.90 (price about ₹1,111.70); do not chase above ₹1,112.90, and skip it after 09:50 IST",
+     "Right after the fill, place ONE stop-loss order: an SL sell for all 89 shares, trigger ₹1,106.90, limit ₹1,104.10. It is the only exit order: when price reaches the target ₹1,118.30, modify it into a LIMIT sell at ₹1,118.30. Never place a separate target sell (if one filled, the other could open a short MIS position), and cancel the stop if you exit any other way",
+     "Worst case at the stop: about ₹866 including charges if you buy at the limit ₹1,112.90 and the stop fills at its limit ₹1,104.10 (86.6% of your ₹1,000 risk budget); a gap through the stop can lose more",
+     "Best case at the target: about ₹398 profit after charges (0.4% on your ₹1,00,000 capital)",
+     "When price reaches ₹1,116.50 (+1R), modify the stop order up to the entry ₹1,111.70; after that trail it under the low of the last completed 15-minute bar",
+     "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    ]
+   },
+   "signals": [
+    {
+     "name": "SMC structure",
+     "value": "bullish 15-minute swing structure",
+     "ok": true
+    },
+    {
+     "name": "Fair value gap",
+     "value": "₹1,107.00 - ₹1,109.80 (15-minute, from Fri 20 Nov 11:45)",
+     "ok": true
+    },
+    {
+     "name": "Fill",
+     "value": "traded into the gap from 09:30, 9% filled; the 09:30 bar closed ₹1,111.65 back above its top",
+     "ok": true
+    },
+    {
+     "name": "Trend",
+     "value": "daily close > EMA20 > EMA50 > EMA200, 5-min EMA9 < EMA21, price < VWAP ₹1,115.03",
+     "ok": false
+    },
+    {
+     "name": "ADX",
+     "value": "ADX 36.9 (+DI 32.8 > -DI 11.4)",
+     "ok": true
+    },
+    {
+     "name": "Relative strength",
+     "value": "-3.1% vs NIFTY 50 over 3 months (stock +3.9%, index +7.2%)",
+     "ok": false
+    },
+    {
+     "name": "Volume",
+     "value": "1.0x the usual volume for this time of day",
+     "ok": true
+    },
+    {
+     "name": "Room to resistance",
+     "value": "next resistance ₹1,125.00 (the previous day's high ₹1,125.00), 2.8R above entry",
+     "ok": true
+    },
+    {
+     "name": "Cleanliness",
+     "value": "entry -0.11 daily ATR above VWAP, closed at 76% of the bar, stop at the structure",
+     "ok": true
+    },
+    {
+     "name": "Range vs target",
+     "value": "ATR 2.7% a day; about 2.49% in the time left today vs your 0.6%",
+     "ok": true
+    },
+    {
+     "name": "Chart target vs yours",
+     "value": "₹1,125.00 (the previous day's high ₹1,125.00) is above your target ₹1,118.30",
+     "ok": true
+    },
+    {
+     "name": "Market regime",
+     "value": "NIFTY 50 up",
+     "ok": true
+    }
+   ],
+   "reasons": [
+    "Bullish 15-minute structure; the bullish 15-minute fair value gap ₹1,107.00 - ₹1,109.80 from Fri 20 Nov 11:45 was traded into from 09:30 (9% filled)",
+    "The 09:30 15-minute bar closed at ₹1,111.65, back above the gap's top",
+    "Entry: buy at market near ₹1,111.70 now (bar closed 09:45 IST), valid until 09:50 IST",
+    "Stop ₹1,106.90 (0.43% below entry): one tick below the 15-minute gap's bottom ₹1,107.00",
+    "Chart target ₹1,125.00 (+1.20%): the previous day's high ₹1,125.00",
+    "Day trade: no new entry after 14:30, flat by 15:05 IST",
+    "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+    "This setup appeared 19 times on this stock in the last ~3 months of 5-minute bars; 8 reached the same 0.6% target first, 7 hit the stop first, 4 neither.",
+    "Simulation: 42% of 3,000 paths reach ₹1,118.30 before ₹1,106.90 before the 15:05 flat-by; 57% hit the stop first."
+   ],
+   "warnings": [
+    "Live check (as of 09:45 IST, delayed): caution: 5 of the bearish signs a pick should not have: below the session VWAP ₹1,115.03 (-0.30%); below the session's open ₹1,124.10; 5-minute EMA9 ₹1,114.25 below EMA21 ₹1,115.68; 5-minute RSI(14) 38.8 (weak, under 40); relative volume 1.98x to 09:40 IST (5 sessions) on a down move."
+   ],
+   "realistic_target_pct": 0.4,
+   "eligible": true,
+   "ineligible_reason": null,
+   "orders": {
+    "entry_type": "market",
+    "trigger": null,
+    "buy_limit": 1112.9,
+    "stop_trigger": 1106.9,
+    "stop_limit": 1104.1,
+    "target": 1118.3,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "one SL sell, modified to the target",
+    "side": "long",
+    "entry_limit": 1112.9,
+    "entry_transaction": "BUY",
+    "exit_transaction": "SELL"
+   },
+   "zones": {
+    "side": "long",
+    "entry_zone": {
+     "low": 1111.7,
+     "high": 1112.9,
+     "label": "Buy zone",
+     "text": "Buy from about ₹1,111.70 (the planned price) up to ₹1,112.90 (the LIMIT buy). Above ₹1,112.90 do not chase: skip the trade",
+     "entry_type": "market"
+    },
+    "target_zone": {
+     "low": 1118.3,
+     "high": 1125.0,
+     "label": "Target zone",
+     "text": "From your +0.6% target ₹1,118.30 to the chart's own target ₹1,125.00 (the previous day's high ₹1,125.00)",
+     "kind": "zone",
+     "your_target": 1118.3,
+     "chart_target": 1125.0,
+     "partial": {
+      "qty": 44,
+      "price": 1118.3,
+      "rest_qty": 45,
+      "rest_toward": 1125.0,
+      "text": "Optional partial exit: when price reaches ₹1,118.30, first modify the stop order down to the other 45 shares and up to the entry ₹1,111.70, then sell 44 shares with a LIMIT at ₹1,118.30; trail the stop for the rest toward the chart's ₹1,125.00 under the low of the last completed 15-minute bar; everything is out by 15:05 IST"
+     },
+     "partial_note": null
+    },
+    "stop": {
+     "price": 1106.9,
+     "text": "Stop: sell if price trades ₹1,106.90"
+    },
+    "note": "Zones are guidance for placing the orders: they never change the odds, the size or the ranking. The stop stays one price, so the size and the worst case stay exact."
+   },
+   "texts": {
+    "side_label": "Long (buy first, sell later)",
+    "action": "BUY",
+    "entry": "Buy at about ₹1,111.70",
+    "target": "Sell at the target ₹1,118.30",
+    "stop": "Stop: sell if price trades ₹1,106.90",
+    "direction": "profits if the price RISES"
+   },
+   "scores": {
+    "rank_score": 0.422,
+    "setup": 66,
+    "p_hit": 0.422,
+    "ev_r": 0.269,
+    "ev_r_net": 0.164,
+    "liquidity_cr": 894.8,
+    "pre_score": 65.8
+   },
+   "chart": {
+    "interval": "5m",
+    "levels": {
+     "entry": 1111.7,
+     "stop": 1106.9,
+     "target": 1118.3,
+     "ta_target": 1125.0
+    }
+   },
+   "smc": {
+    "available": true,
+    "bias": "bullish",
+    "aligned": true,
+    "last_event": {
+     "type": "CHoCH",
+     "dir": "down",
+     "scope": "internal",
+     "time": "2026-11-23 09:15",
+     "level": 1112.55,
+     "bars_ago": 1,
+     "timeframe": "15m"
+    },
+    "nearest": {
+     "bullish_ob": {
+      "top": 1086.9930901783407,
+      "bottom": 1078.15,
+      "dist_atr": -4.38,
+      "status": "fresh",
+      "from_time": "2026-11-20 09:15",
+      "inside": false,
+      "scope": "swing"
+     },
+     "bullish_fvg": {
+      "top": 1109.8,
+      "bottom": 1107.0,
+      "dist_atr": -0.33,
+      "status": "partial",
+      "from_time": "2026-11-20 11:45",
+      "inside": false
+     },
+     "buy_side_liquidity": null,
+     "sell_side_liquidity": {
+      "level": 1078.15,
+      "kind": "swing",
+      "count": 1,
+      "dist_atr": -5.95,
+      "from_time": "2026-11-20 09:15"
+     }
+    },
+    "zone": "premium",
+    "range_position": 0.641,
+    "summary": "Daily structure bullish since Thu 12 Nov (CHoCH above ₹1,107.00). ₹1,122.00 is in the premium half of the ₹899.15 - ₹1,126.90 range. Nearest bullish order block ₹899.15 - ₹924.00 (6.5 ATR below). Liquidity below: swing low ₹899.15. Above: ₹1,126.90. 15-minute structure bullish since Fri 20 Nov 10:30 (CHoCH above ₹1,100.80). ₹1,111.65 is in the premium half of the ₹1,078.15 - ₹1,130.40 range. Nearest bullish order block ₹1,078.15 - ₹1,086.99 (4.4 ATR below). Liquidity below: swing low ₹1,078.15. Buy-side ₹1,125.10 swept Mon 23 Nov 09:15. Combined (daily leads): bullish, daily and 15-minute agree. SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+    "timeframes": [
+     "1d",
+     "15m"
+    ],
+    "parts": {
+     "1d": 1,
+     "15m": 1
+    },
+    "as_of": {
+     "1d": "2026-11-20",
+     "15m": "2026-11-23 09:30"
+    },
+    "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+   },
+   "plan_meta": {
+    "setup_meta": {
+     "date": "2026-11-23",
+     "time": "2026-11-23T09:45:00+05:30",
+     "bar_start": "09:40",
+     "trigger": 1109.8,
+     "order_above": null,
+     "trigger_fired": true,
+     "entry_mode": "market",
+     "atr": 30.2778,
+     "atr_pct": 2.699,
+     "vwap": 1115.0336,
+     "previous_high": 1125.0,
+     "previous_close": 1122.0,
+     "orb_high": 1130.4,
+     "orb_low": 1111.05,
+     "structure": 1107.0,
+     "stop_clamp": null,
+     "risk_pct": 0.432,
+     "nearest_resistance": 1125.0,
+     "room_r": 2.77,
+     "rs_3m": -0.0306,
+     "rvol": 1.044,
+     "measured_move": null,
+     "instruction": "Buy at market near ₹1,111.70, valid until 09:50 IST",
+     "score_parts": {
+      "Trend": [
+       15.0,
+       25
+      ],
+      "ADX": [
+       15.0,
+       15
+      ],
+      "Relative strength": [
+       5.2,
+       15
+      ],
+      "Volume": [
+       0.65,
+       15
+      ],
+      "Room to resistance": [
+       15.0,
+       15
+      ],
+      "Cleanliness": [
+       15.0,
+       15
+      ]
+     },
+     "smc": {
+      "pattern": "fvg_fill",
+      "fvg_top": 1109.8,
+      "fvg_bottom": 1107.0,
+      "fvg_from": "2026-11-20 11:45",
+      "touch_time": "2026-11-23 09:30",
+      "fill": 0.089,
+      "timeframe": "15m",
+      "bar_15m": "2026-11-23 09:30",
+      "atr_15m": 5.629,
+      "bsl_target": null
+     }
+    },
+    "opening_range": {
+     "high": 1130.4,
+     "low": 1111.05,
+     "minutes": 15
+    },
+    "signal_bar_end": "09:45",
+    "stop_clamp": null,
+    "stop_clamp_source": null,
+    "provisional": false,
+    "tick_size": 0.1,
+    "tick_ref_close": 939.1,
+    "side": "long"
+   },
+   "live_check": {
+    "verdict": "caution",
+    "verdict_label": "Caution",
+    "reason": "5 of the bearish signs a pick should not have: below the session VWAP ₹1,115.03 (-0.30%); below the session's open ₹1,124.10; 5-minute EMA9 ₹1,114.25 below EMA21 ₹1,115.68; 5-minute RSI(14) 38.8 (weak, under 40); relative volume 1.98x to 09:40 IST (5 sessions) on a down move",
+    "reasons": [
+     "5 of the bearish signs a pick should not have: below the session VWAP ₹1,115.03 (-0.30%); below the session's open ₹1,124.10; 5-minute EMA9 ₹1,114.25 below EMA21 ₹1,115.68; 5-minute RSI(14) 38.8 (weak, under 40); relative volume 1.98x to 09:40 IST (5 sessions) on a down move"
+    ],
+    "score": -3,
+    "signals": [
+     {
+      "name": "vwap",
+      "value": -0.3,
+      "bullish": false,
+      "text": "below the session VWAP ₹1,115.03 (-0.30%)"
+     },
+     {
+      "name": "open",
+      "value": -1.11,
+      "bullish": false,
+      "text": "below the session's open ₹1,124.10"
+     },
+     {
+      "name": "ema",
+      "value": "9<21",
+      "bullish": false,
+      "text": "5-minute EMA9 ₹1,114.25 below EMA21 ₹1,115.68"
+     },
+     {
+      "name": "rsi",
+      "value": 38.8,
+      "bullish": false,
+      "text": "5-minute RSI(14) 38.8 (weak, under 40)"
+     },
+     {
+      "name": "day_change_atr",
+      "value": -0.34,
+      "bullish": null,
+      "text": "day change -0.92% vs the previous close ₹1,122.00, -0.3 x the daily ATR of 2.70%"
+     },
+     {
+      "name": "volume",
+      "value": 1.98,
+      "bullish": false,
+      "text": "relative volume 1.98x to 09:40 IST (5 sessions) on a down move"
+     },
+     {
+      "name": "opening_range",
+      "value": "inside",
+      "bullish": null,
+      "text": "inside the 09:15-09:30 range ₹1,111.05-₹1,130.40"
+     },
+     {
+      "name": "daily_ema20",
+      "value": 5.51,
+      "bullish": true,
+      "text": "above the daily EMA20 ₹1,053.59 (+5.51%)"
+     },
+     {
+      "name": "gap",
+      "value": 0.19,
+      "bullish": null,
+      "text": "opened ₹1,124.10 vs the previous close (gap +0.19%)"
+     },
+     {
+      "name": "range_atr",
+      "value": 0.69,
+      "bullish": null,
+      "text": "the session's range ₹1,109.55-₹1,130.40 is 0.69 x the daily ATR ₹30.28"
+     }
+    ],
+    "session_state": "live",
+    "session_date": "2026-11-23",
+    "as_of": "2026-11-23T09:45:00+05:30",
+    "provider": "moneycontrol",
+    "delayed": true,
+    "stale_minutes": 1,
+    "badge": {
+     "label": "Live: caution",
+     "tone": "warn",
+     "title": "5 of the bearish signs a pick should not have: below the session VWAP ₹1,115.03 (-0.30%); below the session's open ₹1,124.10; 5-minute EMA9 ₹1,114.25 below EMA21 ₹1,115.68; 5-minute RSI(14) 38.8 (weak, under 40); relative volume 1.98x to 09:40 IST (5 sessions) on a down move"
+    },
+    "note": "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.",
+    "side": "long",
+    "score_for_plan": -3,
+    "zone_status": {
+     "status": "in_zone",
+     "label": "In the buy zone",
+     "tone": "good",
+     "text": "₹1,111.65 is inside the buy zone ₹1,111.70-₹1,112.90: a BUY order placed now can fill",
+     "price": 1111.65,
+     "low": 1111.7,
+     "high": 1112.9,
+     "side": "long",
+     "entry_type": "market",
+     "in_play": true
+    },
+    "last_price": 1111.65,
+    "latest_price": 1111.65,
+    "change_pct": -0.92,
+    "vwap": 1115.03,
+    "levels": {
+     "since": "2026-11-23T09:45:00+05:30",
+     "in_play": true,
+     "high_since": 1111.65,
+     "low_since": 1111.65,
+     "trigger": null,
+     "buy_limit": 1112.9,
+     "sell_limit": null,
+     "entry_limit": 1112.9
+    }
+   },
+   "news": {
+    "available": true,
+    "source": "The Economic Times",
+    "days": 7,
+    "count": 0,
+    "latest": [],
+    "scored": 0,
+    "sentiment": null,
+    "label": null,
+    "bullish": 0,
+    "bearish": 0,
+    "neutral": 0,
+    "engine": "lexicon",
+    "engine_reason": "no GEMINI_API_KEY set",
+    "model": null,
+    "note": "news sentiment read by the lexicon from headlines (Gemini not used: no GEMINI_API_KEY set), not a forecast; it never changes a probability"
+   }
+  },
+  {
+   "rank": 3,
+   "side": "long",
+   "symbol": "KOTAKBANK.NS",
+   "name": "Kotak Mahindra Bank Ltd.",
+   "industry": "Financial Services",
+   "last_price": 510.55,
+   "last_time": "2026-11-23T09:45:00+05:30",
+   "setup": {
+    "id": "smc_fvg_fill_15m",
+    "label": "SMC 15-minute: bullish fair value gap filled in an uptrend, close back above it",
+    "score": 80,
+    "style": "intraday",
+    "side": "long"
+   },
+   "entry": {
+    "type": "market",
+    "price": 510.55,
+    "zone": null,
+    "valid_until": "2026-11-23T09:50:00+05:30",
+    "instruction": "Buy now with a LIMIT buy at ₹511.10 (MIS; price about ₹510.55, do not chase above the limit); the idea expires at 09:50 IST; flat by 15:05",
+    "trigger": 508.8,
+    "qty": 162,
+    "limit": 511.1,
+    "side": "long"
+   },
+   "stop": {
+    "price": 506.7,
+    "pct": -0.75,
+    "basis": "one tick below the 15-minute gap's bottom ₹506.75"
+   },
+   "target": {
+    "price": 513.6,
+    "pct": 0.6,
+    "basis": "your 0.6% target",
+    "ta_target": 516.6,
+    "ta_basis": "20-day high ₹516.60; 52-week high ₹516.60; the previous day's high ₹516.60"
+   },
+   "reward_risk": 0.79,
+   "probability": {
+    "target_first": 0.4675,
+    "stop_first": 0.3731,
+    "neither": 0.1593,
+    "p_fill": null,
+    "conditional_on_fill": false,
+    "target_first_overall": 0.4675,
+    "method": "3,000 simulated paths of the 64 five-minute slots from 09:45 to 15:05, each slot taken from the same time of day in KOTAKBANK.NS's last 60 sessions, blended with 29 past signals on 5-minute bars (history weight 50%)",
+    "history": {
+     "n": 29,
+     "target_first": 9,
+     "stop_first": 13,
+     "neither": 7,
+     "hit_rate": 0.3103
+    },
+    "simulated": {
+     "target_first": 0.6247,
+     "stop_first": 0.298,
+     "neither": 0.0773,
+     "n": 3000,
+     "seed": 181785170865087,
+     "start": "2026-11-23T09:45:00+05:30",
+     "end": "2026-11-23T15:05:00+05:30"
+    },
+    "history_weight": 0.5
+   },
+   "duration": {
+    "median": 45,
+    "p25": 20,
+    "p75": 110,
+    "unit": "minutes",
+    "label": "about 45m (20m to 1h 50m)",
+    "eta": "10:30",
+    "eta_label": "by about 10:30 IST",
+    "likely_within_period": true,
+    "basis": "simulation, blended with 29 past setups",
+    "p_within_period": 0.4675,
+    "note": null
+   },
+   "position": {
+    "qty": 162,
+    "value": 82798.2,
+    "capital_used_pct": 82.8,
+    "limited_by": "risk",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "max_loss": 923.4,
+    "max_loss_net": 998.76,
+    "budget_used_pct": 99.9,
+    "profit_at_target": 405.0,
+    "profit_at_target_net": 328.58,
+    "return_on_capital_pct": 0.33,
+    "charges": {
+     "at_target": {
+      "brokerage": 40.0,
+      "stt": 21.0,
+      "exchange": 5.1,
+      "sebi": 0.17,
+      "stamp": 2.0,
+      "gst": 8.15,
+      "dp": 0.0,
+      "total": 76.42
+     },
+     "at_stop": {
+      "brokerage": 40.0,
+      "stt": 20.0,
+      "exchange": 5.06,
+      "sebi": 0.16,
+      "stamp": 2.0,
+      "gst": 8.14,
+      "dp": 0.0,
+      "total": 75.36
+     }
+    },
+    "product": "MIS",
+    "skip_reason": null,
+    "broker": "zerodha",
+    "risk_per_share": 5.7,
+    "risk_pct_of_capital": 1.0,
+    "qty_by_risk": 162,
+    "qty_by_capital": 195,
+    "cash_needed": 82826.89,
+    "reward_risk_net": 0.33,
+    "limit_note": "Your risk budget decided the size: 162 shares lose about ₹999 at the stop including charges, 99.9% of your ₹1,000 budget. They cost ₹82,798.20, so ₹17,202 of your ₹1,00,000 capital stays free (capital alone would allow 195 shares).",
+    "warnings": [],
+    "side": "long",
+    "assumptions": [
+     "The loss at the stop assumes the stop-loss order fills at its price; a gap through the stop can lose more.",
+     "Charges are Zerodha intraday (MIS) rates for NSE as of 2026-11-24."
+    ],
+    "buy_limit": 511.1,
+    "stop_limit": 505.4,
+    "sized_on": "the buy limit ₹511.10 and the stop's limit ₹505.40 (the worst prices the orders allow)"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 513.6,
+     "action": "Sell all at ₹513.60: when price gets there, modify the stop order into a LIMIT sell at ₹513.60 (one exit order, never two)"
+    },
+    "stop": {
+     "price": 506.7,
+     "action": "Stop-loss sell at ₹506.70 (SL order, limit ₹505.40), placed right after the buy fills; it is the only exit order"
+    },
+    "time_exit": {
+     "at": "2026-11-23 15:05",
+     "action": "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    },
+    "trail": "When price reaches ₹512.10 (halfway to the target), modify the stop order up to the entry ₹510.55; after that trail it under the low of the last completed 15-minute bar",
+    "breakeven_at": 512.1,
+    "steps": [
+     "Buy 162 shares of KOTAKBANK.NS (MIS, intraday) now with a LIMIT buy at ₹511.10 (price about ₹510.55); do not chase above ₹511.10, and skip it after 09:50 IST",
+     "Right after the fill, place ONE stop-loss order: an SL sell for all 162 shares, trigger ₹506.70, limit ₹505.40. It is the only exit order: when price reaches the target ₹513.60, modify it into a LIMIT sell at ₹513.60. Never place a separate target sell (if one filled, the other could open a short MIS position), and cancel the stop if you exit any other way",
+     "Worst case at the stop: about ₹999 including charges if you buy at the limit ₹511.10 and the stop fills at its limit ₹505.40 (99.9% of your ₹1,000 risk budget); a gap through the stop can lose more",
+     "Best case at the target: about ₹329 profit after charges (0.33% on your ₹1,00,000 capital)",
+     "When price reaches ₹512.10 (halfway to the target), modify the stop order up to the entry ₹510.55; after that trail it under the low of the last completed 15-minute bar",
+     "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    ]
+   },
+   "signals": [
+    {
+     "name": "SMC structure",
+     "value": "bullish 15-minute swing structure",
+     "ok": true
+    },
+    {
+     "name": "Fair value gap",
+     "value": "₹506.75 - ₹508.80 (15-minute, from Fri 20 Nov 12:00)",
+     "ok": true
+    },
+    {
+     "name": "Fill",
+     "value": "traded into the gap from 09:30, 73% filled; the 09:30 bar closed ₹510.55 back above its top",
+     "ok": true
+    },
+    {
+     "name": "Trend",
+     "value": "daily close > EMA20 > EMA50 > EMA200, 5-min EMA9 < EMA21, price < VWAP ₹511.97",
+     "ok": false
+    },
+    {
+     "name": "ADX",
+     "value": "ADX 54.3 (+DI 37.8 > -DI 4.7)",
+     "ok": true
+    },
+    {
+     "name": "Relative strength",
+     "value": "+23.3% vs NIFTY 50 over 3 months (stock +32.2%, index +7.2%)",
+     "ok": true
+    },
+    {
+     "name": "Volume",
+     "value": "3.3x the usual volume for this time of day",
+     "ok": true
+    },
+    {
+     "name": "Room to resistance",
+     "value": "next resistance ₹516.60 (20-day high ₹516.60; 52-week high ₹516.60; the previous day's high ₹516.60), 1.6R above entry",
+     "ok": true
+    },
+    {
+     "name": "Cleanliness",
+     "value": "entry -0.13 daily ATR above VWAP, closed at 64% of the bar, stop at the structure",
+     "ok": true
+    },
+    {
+     "name": "Range vs target",
+     "value": "ATR 2.06% a day; about 1.9% in the time left today vs your 0.6%",
+     "ok": true
+    },
+    {
+     "name": "Chart target vs yours",
+     "value": "₹516.60 (20-day high ₹516.60; 52-week high ₹516.60; the previous day's high ₹516.60) is above your target ₹513.60",
+     "ok": true
+    },
+    {
+     "name": "Market regime",
+     "value": "NIFTY 50 up",
+     "ok": true
+    }
+   ],
+   "reasons": [
+    "Bullish 15-minute structure; the bullish 15-minute fair value gap ₹506.75 - ₹508.80 from Fri 20 Nov 12:00 was traded into from 09:30 (73% filled)",
+    "The 09:30 15-minute bar closed at ₹510.55, back above the gap's top",
+    "Entry: buy at market near ₹510.55 now (bar closed 09:45 IST), valid until 09:50 IST",
+    "Stop ₹506.70 (0.75% below entry): one tick below the 15-minute gap's bottom ₹506.75",
+    "Chart target ₹516.60 (+1.18%): 20-day high ₹516.60; 52-week high ₹516.60; the previous day's high ₹516.60",
+    "Day trade: no new entry after 14:30, flat by 15:05 IST",
+    "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+    "This setup appeared 29 times on this stock in the last ~3 months of 5-minute bars; 9 reached the same 0.6% target first, 13 hit the stop first, 7 neither.",
+    "Simulation: 62% of 3,000 paths reach ₹513.60 before ₹506.70 before the 15:05 flat-by; 30% hit the stop first."
+   ],
+   "warnings": [
+    "Not eligible for the best pick: reward:risk 0.79 is below the 1.0 minimum.",
+    "Reward:risk is 0.79, below 1.0: the stop is further away than the target.",
+    "Live check (as of 09:45 IST, delayed): caution: 4 of the bearish signs a pick should not have: below the session VWAP ₹511.97 (-0.28%); below the session's open ₹518.30; 5-minute EMA9 ₹511.31 below EMA21 ₹511.91; relative volume 2.83x to 09:40 IST (5 sessions) on a down move."
+   ],
+   "realistic_target_pct": 0.8,
+   "eligible": false,
+   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.79 is below the 1.0 minimum.",
+   "orders": {
+    "entry_type": "market",
+    "trigger": null,
+    "buy_limit": 511.1,
+    "stop_trigger": 506.7,
+    "stop_limit": 505.4,
+    "target": 513.6,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "one SL sell, modified to the target",
+    "side": "long",
+    "entry_limit": 511.1,
+    "entry_transaction": "BUY",
+    "exit_transaction": "SELL"
+   },
+   "zones": {
+    "side": "long",
+    "entry_zone": {
+     "low": 510.55,
+     "high": 511.1,
+     "label": "Buy zone",
+     "text": "Buy from about ₹510.55 (the planned price) up to ₹511.10 (the LIMIT buy). Above ₹511.10 do not chase: skip the trade",
+     "entry_type": "market"
+    },
+    "target_zone": {
+     "low": 513.6,
+     "high": 516.6,
+     "label": "Target zone",
+     "text": "From your +0.6% target ₹513.60 to the chart's own target ₹516.60 (20-day high ₹516.60; 52-week high ₹516.60; the previous day's high ₹516.60)",
+     "kind": "zone",
+     "your_target": 513.6,
+     "chart_target": 516.6,
+     "partial": {
+      "qty": 81,
+      "price": 513.6,
+      "rest_qty": 81,
+      "rest_toward": 516.6,
+      "text": "Optional partial exit: when price reaches ₹513.60, first modify the stop order down to the other 81 shares and up to the entry ₹510.55, then sell 81 shares with a LIMIT at ₹513.60; trail the stop for the rest toward the chart's ₹516.60 under the low of the last completed 15-minute bar; everything is out by 15:05 IST"
+     },
+     "partial_note": null
+    },
+    "stop": {
+     "price": 506.7,
+     "text": "Stop: sell if price trades ₹506.70"
+    },
+    "note": "Zones are guidance for placing the orders: they never change the odds, the size or the ranking. The stop stays one price, so the size and the worst case stay exact."
+   },
+   "texts": {
+    "side_label": "Long (buy first, sell later)",
+    "action": "BUY",
+    "entry": "Buy at about ₹510.55",
+    "target": "Sell at the target ₹513.60",
+    "stop": "Stop: sell if price trades ₹506.70",
+    "direction": "profits if the price RISES"
+   },
+   "scores": {
+    "rank_score": 0.4675,
+    "setup": 80,
+    "p_hit": 0.4675,
+    "ev_r": 0.102,
+    "ev_r_net": 0.02,
+    "liquidity_cr": 972.7,
+    "pre_score": 80.0
+   },
+   "chart": {
+    "interval": "5m",
+    "levels": {
+     "entry": 510.55,
+     "stop": 506.7,
+     "target": 513.6,
+     "ta_target": 516.6
+    }
+   },
+   "smc": {
+    "available": true,
+    "bias": "bullish",
+    "aligned": true,
+    "last_event": {
+     "type": "CHoCH",
+     "dir": "down",
+     "scope": "internal",
+     "time": "2026-11-23 09:15",
+     "level": 510.5,
+     "bars_ago": 1,
+     "timeframe": "15m"
+    },
+    "nearest": {
+     "bullish_ob": {
+      "top": 496.3,
+      "bottom": 493.85,
+      "dist_atr": -4.83,
+      "status": "fresh",
+      "from_time": "2026-11-19 10:30",
+      "inside": false,
+      "scope": "internal"
+     },
+     "bullish_fvg": {
+      "top": 508.8,
+      "bottom": 506.75,
+      "dist_atr": -0.59,
+      "status": "partial",
+      "from_time": "2026-11-20 12:00",
+      "inside": false
+     },
+     "buy_side_liquidity": null,
+     "sell_side_liquidity": {
+      "level": 503.35,
+      "kind": "internal",
+      "count": 1,
+      "dist_atr": -2.44,
+      "from_time": "2026-11-20 11:15"
+     }
+    },
+    "zone": "premium",
+    "range_position": 0.635,
+    "summary": "Daily structure bullish since Tue 6 Oct (BOS above ₹429.10). ₹515.80 is in the premium half of the ₹394.70 - ₹516.60 range. Nearest bullish order block ₹427.70 - ₹446.30 (6.5 ATR below). Liquidity below: swing low ₹427.70. 15-minute structure bullish since Fri 20 Nov 09:15 (BOS above ₹502.95). ₹510.55 is in the premium half of the ₹492.05 - ₹521.20 range. Nearest bullish order block ₹493.85 - ₹496.30 (4.8 ATR below). Liquidity below: ₹503.35. Buy-side ₹516.55 swept Mon 23 Nov 09:15. Combined (daily leads): bullish, daily and 15-minute agree. SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+    "timeframes": [
+     "1d",
+     "15m"
+    ],
+    "parts": {
+     "1d": 1,
+     "15m": 1
+    },
+    "as_of": {
+     "1d": "2026-11-20",
+     "15m": "2026-11-23 09:30"
+    },
+    "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+   },
+   "plan_meta": {
+    "setup_meta": {
+     "date": "2026-11-23",
+     "time": "2026-11-23T09:45:00+05:30",
+     "bar_start": "09:40",
+     "trigger": 508.8,
+     "order_above": null,
+     "trigger_fired": true,
+     "entry_mode": "market",
+     "atr": 10.648,
+     "atr_pct": 2.064,
+     "vwap": 511.9743,
+     "previous_high": 516.6,
+     "previous_close": 515.8,
+     "orb_high": 521.2,
+     "orb_low": 510.1,
+     "structure": 506.75,
+     "stop_clamp": null,
+     "risk_pct": 0.754,
+     "nearest_resistance": 516.6,
+     "room_r": 1.57,
+     "rs_3m": 0.2335,
+     "rvol": 3.346,
+     "measured_move": null,
+     "instruction": "Buy at market near ₹510.55, valid until 09:50 IST",
+     "score_parts": {
+      "Trend": [
+       15.0,
+       25
+      ],
+      "ADX": [
+       10.0,
+       15
+      ],
+      "Relative strength": [
+       15.0,
+       15
+      ],
+      "Volume": [
+       15.0,
+       15
+      ],
+      "Room to resistance": [
+       10.71,
+       15
+      ],
+      "Cleanliness": [
+       14.3,
+       15
+      ]
+     },
+     "smc": {
+      "pattern": "fvg_fill",
+      "fvg_top": 508.8,
+      "fvg_bottom": 506.75,
+      "fvg_from": "2026-11-20 12:00",
+      "touch_time": "2026-11-23 09:30",
+      "fill": 0.732,
+      "timeframe": "15m",
+      "bar_15m": "2026-11-23 09:30",
+      "atr_15m": 2.951,
+      "bsl_target": null
+     }
+    },
+    "opening_range": {
+     "high": 521.2,
+     "low": 510.1,
+     "minutes": 15
+    },
+    "signal_bar_end": "09:45",
+    "stop_clamp": null,
+    "stop_clamp_source": null,
+    "provisional": false,
+    "tick_size": 0.05,
+    "tick_ref_close": 461.6,
+    "side": "long"
+   },
+   "live_check": {
+    "verdict": "caution",
+    "verdict_label": "Caution",
+    "reason": "4 of the bearish signs a pick should not have: below the session VWAP ₹511.97 (-0.28%); below the session's open ₹518.30; 5-minute EMA9 ₹511.31 below EMA21 ₹511.91; relative volume 2.83x to 09:40 IST (5 sessions) on a down move",
+    "reasons": [
+     "4 of the bearish signs a pick should not have: below the session VWAP ₹511.97 (-0.28%); below the session's open ₹518.30; 5-minute EMA9 ₹511.31 below EMA21 ₹511.91; relative volume 2.83x to 09:40 IST (5 sessions) on a down move"
+    ],
+    "score": -3,
+    "signals": [
+     {
+      "name": "vwap",
+      "value": -0.28,
+      "bullish": false,
+      "text": "below the session VWAP ₹511.97 (-0.28%)"
+     },
+     {
+      "name": "open",
+      "value": -1.5,
+      "bullish": false,
+      "text": "below the session's open ₹518.30"
+     },
+     {
+      "name": "ema",
+      "value": "9<21",
+      "bullish": false,
+      "text": "5-minute EMA9 ₹511.31 below EMA21 ₹511.91"
+     },
+     {
+      "name": "rsi",
+      "value": 45.5,
+      "bullish": null,
+      "text": "5-minute RSI(14) 45.5"
+     },
+     {
+      "name": "day_change_atr",
+      "value": -0.5,
+      "bullish": null,
+      "text": "day change -1.02% vs the previous close ₹515.80, -0.5 x the daily ATR of 2.06%"
+     },
+     {
+      "name": "volume",
+      "value": 2.83,
+      "bullish": false,
+      "text": "relative volume 2.83x to 09:40 IST (5 sessions) on a down move"
+     },
+     {
+      "name": "opening_range",
+      "value": "inside",
+      "bullish": null,
+      "text": "inside the 09:15-09:30 range ₹510.10-₹521.20"
+     },
+     {
+      "name": "daily_ema20",
+      "value": 6.85,
+      "bullish": true,
+      "text": "above the daily EMA20 ₹477.83 (+6.85%)"
+     },
+     {
+      "name": "gap",
+      "value": 0.48,
+      "bullish": null,
+      "text": "opened ₹518.30 vs the previous close (gap +0.48%)"
+     },
+     {
+      "name": "range_atr",
+      "value": 1.31,
+      "bullish": null,
+      "text": "the session's range ₹507.30-₹521.20 is 1.31 x the daily ATR ₹10.65"
+     }
+    ],
+    "session_state": "live",
+    "session_date": "2026-11-23",
+    "as_of": "2026-11-23T09:45:00+05:30",
+    "provider": "moneycontrol",
+    "delayed": true,
+    "stale_minutes": 1,
+    "badge": {
+     "label": "Live: caution",
+     "tone": "warn",
+     "title": "4 of the bearish signs a pick should not have: below the session VWAP ₹511.97 (-0.28%); below the session's open ₹518.30; 5-minute EMA9 ₹511.31 below EMA21 ₹511.91; relative volume 2.83x to 09:40 IST (5 sessions) on a down move"
+    },
+    "note": "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.",
+    "side": "long",
+    "score_for_plan": -3,
+    "zone_status": {
+     "status": "in_zone",
+     "label": "In the buy zone",
+     "tone": "good",
+     "text": "₹510.55 is inside the buy zone ₹510.55-₹511.10: a BUY order placed now can fill",
+     "price": 510.55,
+     "low": 510.55,
+     "high": 511.1,
+     "side": "long",
+     "entry_type": "market",
+     "in_play": true
+    },
+    "last_price": 510.55,
+    "latest_price": 510.55,
+    "change_pct": -1.02,
+    "vwap": 511.97,
+    "levels": {
+     "since": "2026-11-23T09:45:00+05:30",
+     "in_play": true,
+     "high_since": 510.55,
+     "low_since": 510.55,
+     "trigger": null,
+     "buy_limit": 511.1,
+     "sell_limit": null,
+     "entry_limit": 511.1
+    }
+   },
+   "news": {
+    "available": true,
+    "source": "The Economic Times",
+    "days": 7,
+    "count": 0,
+    "latest": [],
+    "scored": 0,
+    "sentiment": null,
+    "label": null,
+    "bullish": 0,
+    "bearish": 0,
+    "neutral": 0,
+    "engine": "lexicon",
+    "engine_reason": "no GEMINI_API_KEY set",
+    "model": null,
+    "note": "news sentiment read by the lexicon from headlines (Gemini not used: no GEMINI_API_KEY set), not a forecast; it never changes a probability"
+   }
+  },
+  {
+   "rank": 4,
+   "side": "short",
+   "symbol": "TATASTEEL.NS",
+   "name": "Tata Steel Ltd.",
+   "industry": "Metals & Mining",
+   "last_price": 169.59,
+   "last_time": "2026-11-23T09:45:00+05:30",
+   "setup": {
+    "id": "gap_down_and_go",
+    "label": "Short: gap down holding below the opening range",
+    "score": 91,
+    "style": "intraday",
+    "side": "short"
+   },
+   "entry": {
+    "type": "market",
+    "price": 169.59,
+    "zone": null,
+    "valid_until": "2026-11-23T09:50:00+05:30",
+    "instruction": "Sell short now with a LIMIT sell at ₹169.42 (MIS; price about ₹169.59, do not chase below the limit); the idea expires at 09:50 IST; buy back (cover) by 15:05",
+    "trigger": 169.87,
+    "qty": 248,
+    "limit": 169.42,
+    "side": "short"
+   },
+   "stop": {
+    "price": 172.82,
+    "pct": 1.9,
+    "basis": "one tick above the opening-range high ₹172.81"
+   },
+   "target": {
+    "price": 168.58,
+    "pct": -0.6,
+    "basis": "your 0.6% target (a fall: buy back below the entry)",
+    "ta_target": 166.93,
+    "ta_basis": "measured move: the opening range taken from the day's low"
+   },
+   "reward_risk": 0.31,
+   "probability": {
+    "target_first": 0.619,
+    "stop_first": 0.1193,
+    "neither": 0.2617,
+    "p_fill": null,
+    "conditional_on_fill": false,
+    "target_first_overall": 0.619,
+    "method": "3,000 simulated paths of the 64 five-minute slots from 09:45 to 15:05, each slot taken from the same time of day in TATASTEEL.NS's last 60 sessions (a short sale: the same bars read in the falling direction); no past signals of this setup on TATASTEEL.NS to blend with",
+    "history": {
+     "n": 0,
+     "target_first": 0,
+     "stop_first": 0,
+     "neither": 0,
+     "hit_rate": null
+    },
+    "simulated": {
+     "target_first": 0.619,
+     "stop_first": 0.1193,
+     "neither": 0.2617,
+     "n": 3000,
+     "seed": 187587727544077,
+     "start": "2026-11-23T09:45:00+05:30",
+     "end": "2026-11-23T15:05:00+05:30"
+    },
+    "history_weight": 0.0
+   },
+   "duration": {
+    "median": 70,
+    "p25": 30,
+    "p75": 145,
+    "unit": "minutes",
+    "label": "about 1h 10m (30m to 2h 25m)",
+    "eta": "10:55",
+    "eta_label": "by about 10:55 IST",
+    "likely_within_period": true,
+    "basis": "simulation",
+    "p_within_period": 0.619,
+    "note": null
+   },
+   "position": {
+    "qty": 248,
+    "value": 42016.16,
+    "capital_used_pct": 42.0,
+    "limited_by": "risk",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "max_loss": 952.32,
+    "max_loss_net": 997.57,
+    "budget_used_pct": 99.8,
+    "profit_at_target": 208.32,
+    "profit_at_target_net": 163.53,
+    "return_on_capital_pct": 0.16,
+    "charges": {
+     "at_target": {
+      "brokerage": 25.14,
+      "stt": 11.0,
+      "exchange": 2.57,
+      "sebi": 0.08,
+      "stamp": 1.0,
+      "gst": 5.0,
+      "dp": 0.0,
+      "total": 44.79
+     },
+     "at_stop": {
+      "brokerage": 25.49,
+      "stt": 11.0,
+      "exchange": 2.61,
+      "sebi": 0.08,
+      "stamp": 1.0,
+      "gst": 5.07,
+      "dp": 0.0,
+      "total": 45.25
+     }
+    },
+    "product": "MIS",
+    "skip_reason": null,
+    "broker": "zerodha",
+    "risk_per_share": 3.84,
+    "risk_pct_of_capital": 1.0,
+    "qty_by_risk": 248,
+    "qty_by_capital": 589,
+    "cash_needed": 42043.6,
+    "reward_risk_net": 0.16,
+    "limit_note": "Your risk budget decided the size: 248 shares sold short lose about ₹998 at the stop including charges, 99.8% of your ₹1,000 budget. The sale is worth ₹42,016.16 of your ₹1,00,000 capital (capital alone would allow 589 shares).",
+    "warnings": [],
+    "side": "short",
+    "assumptions": [
+     "The loss at the stop assumes the stop-loss BUY order fills at its limit; a gap up through the stop can lose more.",
+     "A short sale is intraday only (MIS): it must be bought back the same day. The capital backs the whole sale value (no leverage), although brokers ask for less margin.",
+     "Charges are Zerodha intraday (MIS) rates for NSE as of 2026-11-24: STT on the sell leg, stamp duty on the buy leg."
+    ],
+    "buy_limit": null,
+    "sell_limit": 169.42,
+    "stop_limit": 173.26,
+    "sized_on": "the sell limit ₹169.42 and the stop's buy limit ₹173.26 (the worst prices the orders allow)"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 168.58,
+     "action": "Buy back (cover) at the target ₹168.58: when price gets there, modify the stop order into a LIMIT buy at ₹168.58 for all the shares (one exit order, never two)"
+    },
+    "stop": {
+     "price": 172.82,
+     "action": "Stop: buy back if price trades ₹172.82 (SL buy order, trigger ₹172.82, limit ₹173.26), placed right after the short sale fills; it is the only exit order"
+    },
+    "time_exit": {
+     "at": "2026-11-23 15:05",
+     "action": "Buy back (cover) everything by 15:05 IST: modify the stop order into a marketable LIMIT buy (or buy at market) for whatever is still short, target or not. An intraday short is never carried overnight: one you fail to cover goes to NSE's auction with a penalty"
+    },
+    "trail": "When price falls to ₹169.08 (halfway to the target), modify the stop order down to the entry ₹169.59; after that trail it above the high of the last completed 15-minute bar",
+    "breakeven_at": 169.08,
+    "steps": [
+     "Sell short 248 shares of TATASTEEL.NS (MIS, intraday) now with a LIMIT sell at ₹169.42 (price about ₹169.59); do not chase below ₹169.42, and skip it after 09:50 IST",
+     "Right after the short sale fills, place ONE stop-loss order: an SL BUY for all 248 shares, trigger ₹172.82, limit ₹173.26. It is the only exit order: when price falls to the target ₹168.58, modify it into a LIMIT buy at ₹168.58. Never place a separate target buy (if both filled, the second would open a long), and cancel the stop if you cover any other way",
+     "Worst case at the stop: about ₹998 including charges if you sell at the limit ₹169.42 and the stop buys back at its limit ₹173.26 (99.8% of your ₹1,000 risk budget); a gap UP through the stop, or an upper circuit, can lose more",
+     "Best case at the target: about ₹164 profit after charges (0.16% on your ₹1,00,000 capital) when you buy back at ₹168.58",
+     "When price falls to ₹169.08 (halfway to the target), modify the stop order down to the entry ₹169.59; after that trail it above the high of the last completed 15-minute bar",
+     "Buy back (cover) everything by 15:05 IST: modify the stop order into a marketable LIMIT buy (or buy at market) for whatever is still short, target or not. An intraday short is never carried overnight: one you fail to cover goes to NSE's auction with a penalty"
+    ]
+   },
+   "signals": [
+    {
+     "name": "Gap",
+     "value": "opened -2.92% at ₹172.81 vs the previous close ₹178.00",
+     "ok": true
+    },
+    {
+     "name": "Holding",
+     "value": "highs since 09:30 below the opening-range high ₹172.81; gap not filled",
+     "ok": true
+    },
+    {
+     "name": "Go",
+     "value": "first close below the day's low ₹169.87 at 09:40",
+     "ok": true
+    },
+    {
+     "name": "Trend",
+     "value": "daily close < EMA20 < EMA50 < EMA200, 5-min EMA9 < EMA21, price < VWAP ₹170.82",
+     "ok": true
+    },
+    {
+     "name": "ADX",
+     "value": "ADX 23.0 (-DI 24.7 > +DI 22.3)",
+     "ok": true
+    },
+    {
+     "name": "Relative weakness",
+     "value": "-9.7% vs NIFTY 50 over 3 months (stock -3.3%, index +7.2%)",
+     "ok": true
+    },
+    {
+     "name": "Volume",
+     "value": "10.8x the usual volume for this time of day",
+     "ok": true
+    },
+    {
+     "name": "Room to support",
+     "value": "next support ₹165.08 (swing low of ₹165.08 on Tue 25 Nov 2025), 1.4R below entry",
+     "ok": false
+    },
+    {
+     "name": "Cleanliness",
+     "value": "entry 0.25 daily ATR below VWAP, closed at 91% of the bar from its high, stop at the structure",
+     "ok": true
+    },
+    {
+     "name": "Range vs target",
+     "value": "ATR 2.72% a day; about 2.51% in the time left today vs your 0.6%",
+     "ok": true
+    },
+    {
+     "name": "Chart target vs yours",
+     "value": "₹166.93 (measured move: the opening range taken from the day's low) is below your target ₹168.58",
+     "ok": true
+    },
+    {
+     "name": "Market regime",
+     "value": "NIFTY 50 up",
+     "ok": false
+    }
+   ],
+   "reasons": [
+    "Gapped down 2.92% (open ₹172.81 vs close ₹178.00 on Fri 20 Nov) and held below the opening-range high ₹172.81",
+    "The 09:40 bar closed at ₹169.59, a new low of the day below ₹169.87",
+    "Entry: sell short at market near ₹169.59 now (bar closed 09:45 IST), valid until 09:50 IST",
+    "Stop ₹172.82 (1.90% above entry): one tick above the opening-range high ₹172.81",
+    "Chart target ₹166.93 (-1.57%): measured move: the opening range taken from the day's low",
+    "Intraday short (MIS): no new entry after 14:30, bought back (flat) by 15:05 IST",
+    "Simulation: 62% of 3,000 paths reach ₹168.58 before ₹172.82 before the 15:05 flat-by; 12% hit the stop first."
+   ],
+   "warnings": [
+    "Not eligible for the best pick: reward:risk 0.31 is below the 1.0 minimum; the average simulated outcome after charges is -0.04 R (0.008 R before charges), not positive.",
+    "Reward:risk is 0.31, below 1.0: the stop is further away than the target.",
+    "Intraday short (MIS): buy it back by 15:05 IST yourself. Brokers square off MIS positions automatically, Zerodha at 15:12 for this stock, which has derivatives and so stops continuous trading at 15:15 while the closing auction rules run, for about ₹50 + GST an order, but may fail in a circuit or an outage; a short that is not covered before the close becomes a short delivery, which NSE buys in through its auction on T+1 with a penalty (Zerodha puts it at up to 20% of the value).",
+    "Upper-circuit risk: a short loses when the price rises, and if the stock hits its upper price band there may be no sellers to buy back from, so the stop cannot fill until trading frees up; the loss can exceed the plan.",
+    "Not every stock can be shorted intraday: NSE's ASM / GSM / ESM surveillance stocks and the trade-for-trade series (BE, BZ) cannot (this pack drops BE / BZ but has no live ASM / GSM list), and your broker keeps its own MIS list. Check NSE's lists (Reports, ASM / GSM / ESM) and your broker before you sell."
+   ],
+   "realistic_target_pct": 0.8,
+   "eligible": false,
+   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.31 is below the 1.0 minimum; the average simulated outcome after charges is -0.04 R (0.008 R before charges), not positive.",
+   "orders": {
+    "entry_type": "market",
+    "trigger": null,
+    "buy_limit": null,
+    "stop_trigger": 172.82,
+    "stop_limit": 173.26,
+    "target": 168.58,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "one SL buy, modified to the target",
+    "side": "short",
+    "entry_limit": 169.42,
+    "sell_limit": 169.42,
+    "entry_transaction": "SELL",
+    "exit_transaction": "BUY"
+   },
+   "zones": {
+    "side": "short",
+    "entry_zone": {
+     "low": 169.42,
+     "high": 169.59,
+     "label": "Sell zone",
+     "text": "Sell short from about ₹169.59 (the planned price) down to ₹169.42 (the LIMIT sell). Below ₹169.42 do not chase: skip the trade",
+     "entry_type": "market"
+    },
+    "target_zone": {
+     "low": 166.93,
+     "high": 168.58,
+     "label": "Target zone",
+     "text": "From your -0.6% target ₹168.58 to the chart's own target ₹166.93 (measured move: the opening range taken from the day's low)",
+     "kind": "zone",
+     "your_target": 168.58,
+     "chart_target": 166.93,
+     "partial": {
+      "qty": 124,
+      "price": 168.58,
+      "rest_qty": 124,
+      "rest_toward": 166.93,
+      "text": "Optional partial exit: when price falls to ₹168.58, first modify the stop order down to the other 124 shares and to the entry ₹169.59, then buy back 124 shares with a LIMIT at ₹168.58; trail the stop for the rest toward the chart's ₹166.93 above the high of the last completed 15-minute bar; everything is bought back by 15:05 IST"
+     },
+     "partial_note": null
+    },
+    "stop": {
+     "price": 172.82,
+     "text": "Stop: buy back if price trades ₹172.82"
+    },
+    "note": "Zones are guidance for placing the orders: they never change the odds, the size or the ranking. The stop stays one price, so the size and the worst case stay exact."
+   },
+   "texts": {
+    "side_label": "Short (sell first, buy back later)",
+    "action": "SELL",
+    "entry": "Sell short at about ₹169.59",
+    "target": "Buy back (cover) at the target ₹168.58",
+    "stop": "Stop: buy back if price trades ₹172.82",
+    "direction": "profits if the price FALLS"
+   },
+   "scores": {
+    "rank_score": 0.619,
+    "setup": 91,
+    "p_hit": 0.619,
+    "ev_r": 0.008,
+    "ev_r_net": -0.039,
+    "liquidity_cr": 379.6,
+    "pre_score": 77.09
+   },
+   "chart": {
+    "interval": "5m",
+    "levels": {
+     "entry": 169.59,
+     "stop": 172.82,
+     "target": 168.58,
+     "ta_target": 166.93
+    }
+   },
+   "smc": {
+    "available": true,
+    "bias": "bearish",
+    "aligned": true,
+    "last_event": {
+     "type": "BOS",
+     "dir": "down",
+     "scope": "swing",
+     "time": "2026-11-23 09:15",
+     "level": 174.0,
+     "bars_ago": 1,
+     "timeframe": "15m"
+    },
+    "nearest": {
+     "bullish_ob": null,
+     "bullish_fvg": null,
+     "buy_side_liquidity": {
+      "level": 178.35,
+      "kind": "internal",
+      "count": 1,
+      "dist_atr": 6.73,
+      "from_time": "2026-11-20 13:45"
+     },
+     "sell_side_liquidity": null
+    },
+    "zone": "discount",
+    "range_position": 0.009,
+    "summary": "Daily structure bearish since Thu 1 Oct (BOS below ₹180.28). ₹178.00 is in the equilibrium of the ₹163.41 - ₹191.80 range. Nearest bullish order block ₹167.21 - ₹168.69 (1.9 ATR below). Liquidity below: ₹167.21. Above: ₹194.00. 15-minute structure bearish since Mon 23 Nov 09:15 (BOS below ₹174.00). ₹169.59 is in the discount half of the ₹169.51 - ₹178.70 range. Above: ₹178.35. Combined (daily leads): bearish, daily and 15-minute agree. SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+    "timeframes": [
+     "1d",
+     "15m"
+    ],
+    "parts": {
+     "1d": -1,
+     "15m": -1
+    },
+    "as_of": {
+     "1d": "2026-11-20",
+     "15m": "2026-11-23 09:30"
+    },
+    "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+   },
+   "plan_meta": {
+    "setup_meta": {
+     "date": "2026-11-23",
+     "time": "2026-11-23T09:45:00+05:30",
+     "bar_start": "09:40",
+     "trigger": 169.87,
+     "order_below": null,
+     "order_above": null,
+     "trigger_fired": true,
+     "entry_mode": "market",
+     "atr": 4.8389,
+     "atr_pct": 2.718,
+     "vwap": 170.8209,
+     "previous_high": 179.07,
+     "previous_low": 173.88,
+     "previous_close": 178.0,
+     "orb_high": 172.81,
+     "orb_low": 169.87,
+     "structure": 172.81,
+     "stop_clamp": null,
+     "risk_pct": 1.905,
+     "nearest_support": 165.08,
+     "nearest_resistance": null,
+     "room_r": 1.4,
+     "rs_3m": -0.0972,
+     "rvol": 10.827,
+     "measured_move": 166.93,
+     "instruction": "Sell short at market near ₹169.59, valid until 09:50 IST",
+     "score_parts": {
+      "Trend": [
+       25.0,
+       25
+      ],
+      "ADX": [
+       11.94,
+       15
+      ],
+      "Relative weakness": [
+       14.79,
+       15
+      ],
+      "Volume": [
+       15.0,
+       15
+      ],
+      "Room to support": [
+       8.96,
+       15
+      ],
+      "Cleanliness": [
+       15.0,
+       15
+      ]
+     },
+     "side": "short",
+     "gap_pct": -2.916
+    },
+    "opening_range": {
+     "high": 172.81,
+     "low": 169.87,
+     "minutes": 15
+    },
+    "signal_bar_end": "09:45",
+    "stop_clamp": null,
+    "stop_clamp_source": null,
+    "provisional": false,
+    "tick_size": 0.01,
+    "tick_ref_close": 167.6,
+    "side": "short"
+   },
+   "live_check": {
+    "verdict": "confirmed",
+    "verdict_label": "Confirmed",
+    "reason": "Price ₹169.59 is below the session VWAP ₹170.82 and the 5-minute EMA9 ₹172.27 is below the EMA21 ₹174.60: the session leans with the short",
+    "reasons": [
+     "Price ₹169.59 is below the session VWAP ₹170.82 and the 5-minute EMA9 ₹172.27 is below the EMA21 ₹174.60: the session leans with the short"
+    ],
+    "score": -3,
+    "signals": [
+     {
+      "name": "vwap",
+      "value": -0.72,
+      "bullish": false,
+      "text": "below the session VWAP ₹170.82 (-0.72%)"
+     },
+     {
+      "name": "open",
+      "value": -1.86,
+      "bullish": false,
+      "text": "below the session's open ₹172.81"
+     },
+     {
+      "name": "ema",
+      "value": "9<21",
+      "bullish": false,
+      "text": "5-minute EMA9 ₹172.27 below EMA21 ₹174.60"
+     },
+     {
+      "name": "rsi",
+      "value": 16.5,
+      "bullish": false,
+      "text": "5-minute RSI(14) 16.5 (weak, under 40)"
+     },
+     {
+      "name": "day_change_atr",
+      "value": -1.74,
+      "bullish": false,
+      "text": "day change -4.72% vs the previous close ₹178.00, -1.7 x the daily ATR of 2.72% (a full ATR down)"
+     },
+     {
+      "name": "volume",
+      "value": 7.8,
+      "bullish": false,
+      "text": "relative volume 7.80x to 09:40 IST (6 sessions) on a down move"
+     },
+     {
+      "name": "opening_range",
+      "value": "below",
+      "bullish": false,
+      "text": "below the 09:15-09:30 range ₹169.87-₹172.81"
+     },
+     {
+      "name": "daily_ema20",
+      "value": -5.83,
+      "bullish": false,
+      "text": "below the daily EMA20 ₹180.09 (-5.83%)"
+     },
+     {
+      "name": "gap",
+      "value": -2.92,
+      "bullish": null,
+      "text": "opened ₹172.81 vs the previous close (gap -2.92%)"
+     },
+     {
+      "name": "range_atr",
+      "value": 0.68,
+      "bullish": null,
+      "text": "the session's range ₹169.51-₹172.81 is 0.68 x the daily ATR ₹4.84"
+     }
+    ],
+    "session_state": "live",
+    "session_date": "2026-11-23",
+    "as_of": "2026-11-23T09:45:00+05:30",
+    "provider": "moneycontrol",
+    "delayed": true,
+    "stale_minutes": 1,
+    "badge": {
+     "label": "Live: confirmed",
+     "tone": "good",
+     "title": "Price ₹169.59 is below the session VWAP ₹170.82 and the 5-minute EMA9 ₹172.27 is below the EMA21 ₹174.60: the session leans with the short"
+    },
+    "note": "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.",
+    "side": "short",
+    "score_for_plan": 3,
+    "zone_status": {
+     "status": "in_zone",
+     "label": "In the sell zone",
+     "tone": "good",
+     "text": "₹169.59 is inside the sell zone ₹169.42-₹169.59: a SELL order placed now can fill",
+     "price": 169.59,
+     "low": 169.42,
+     "high": 169.59,
+     "side": "short",
+     "entry_type": "market",
+     "in_play": true
+    },
+    "last_price": 169.59,
+    "latest_price": 169.59,
+    "change_pct": -4.72,
+    "vwap": 170.82,
+    "levels": {
+     "since": "2026-11-23T09:45:00+05:30",
+     "in_play": true,
+     "high_since": 169.59,
+     "low_since": 169.59,
+     "trigger": null,
+     "buy_limit": null,
+     "sell_limit": 169.42,
+     "entry_limit": 169.42
+    }
+   },
+   "news": {
+    "available": true,
+    "source": "The Economic Times",
+    "days": 7,
+    "count": 0,
+    "latest": [],
+    "scored": 0,
+    "sentiment": null,
+    "label": null,
+    "bullish": 0,
+    "bearish": 0,
+    "neutral": 0,
+    "engine": "lexicon",
+    "engine_reason": "no GEMINI_API_KEY set",
+    "model": null,
+    "note": "news sentiment read by the lexicon from headlines (Gemini not used: no GEMINI_API_KEY set), not a forecast; it never changes a probability"
+   }
+  },
+  {
+   "rank": 5,
+   "side": "long",
+   "symbol": "AXISBANK.NS",
+   "name": "Axis Bank Ltd.",
+   "industry": "Financial Services",
+   "last_price": 1414.1,
+   "last_time": "2026-11-23T09:45:00+05:30",
+   "setup": {
+    "id": "smc_fvg_fill_15m",
+    "label": "SMC 15-minute: bullish fair value gap filled in an uptrend, close back above it",
+    "score": 74,
+    "style": "intraday",
+    "side": "long"
+   },
+   "entry": {
+    "type": "stop",
+    "price": 1415.0,
+    "zone": null,
+    "valid_until": "2026-11-23T10:00:00+05:30",
+    "instruction": "Buy above ₹1,415.00 (SL buy, MIS: trigger ₹1,415.00, limit ₹1,416.50) before 10:00 IST; flat by 15:05",
+    "trigger": 1404.7,
+    "qty": 46,
+    "limit": 1416.5,
+    "side": "long"
+   },
+   "stop": {
+    "price": 1399.9,
+    "pct": -1.07,
+    "basis": "one tick below the 15-minute fill's low ₹1,400.00"
+   },
+   "target": {
+    "price": 1423.4,
+    "pct": 0.59,
+    "basis": "your 0.6% target",
+    "ta_target": 1450.0,
+    "ta_basis": "20-day high ₹1,450.00; 52-week high ₹1,450.00; the previous day's high ₹1,450.00"
+   },
+   "reward_risk": 0.56,
+   "probability": {
+    "target_first": 0.4216,
+    "stop_first": 0.3086,
+    "neither": 0.2698,
+    "p_fill": 0.7847,
+    "conditional_on_fill": true,
+    "target_first_overall": 0.3308,
+    "method": "3,000 simulated paths of the 64 five-minute slots from 09:45 to 15:05, each slot taken from the same time of day in AXISBANK.NS's last 60 sessions, blended with 39 past signals on 5-minute bars (history weight 50%); the odds assume the buy-stop has filled: it fills on about 78% of simulated paths",
+    "history": {
+     "n": 39,
+     "target_first": 7,
+     "stop_first": 18,
+     "neither": 14,
+     "hit_rate": 0.1795
+    },
+    "simulated": {
+     "target_first": 0.6637,
+     "stop_first": 0.1557,
+     "neither": 0.1807,
+     "n": 3000,
+     "seed": 210637756821361,
+     "start": "2026-11-23T09:45:00+05:30",
+     "end": "2026-11-23T15:05:00+05:30"
+    },
+    "history_weight": 0.5
+   },
+   "duration": {
+    "median": 40,
+    "p25": 30,
+    "p75": 115,
+    "unit": "minutes",
+    "label": "about 40m (30m to 1h 55m)",
+    "eta": "10:25",
+    "eta_label": "by about 10:25 IST",
+    "likely_within_period": true,
+    "basis": "simulation, blended with 39 past setups",
+    "p_within_period": 0.4216,
+    "note": null
+   },
+   "position": {
+    "qty": 46,
+    "value": 65159.0,
+    "capital_used_pct": 65.2,
+    "limited_by": "risk",
+    "risk_budget": 1000.0,
+    "risk_budget_source": "amount",
+    "max_loss": 924.6,
+    "max_loss_net": 993.25,
+    "budget_used_pct": 99.3,
+    "profit_at_target": 317.4,
+    "profit_at_target_net": 248.27,
+    "return_on_capital_pct": 0.25,
+    "charges": {
+     "at_target": {
+      "brokerage": 39.19,
+      "stt": 16.0,
+      "exchange": 4.01,
+      "sebi": 0.13,
+      "stamp": 2.0,
+      "gst": 7.8,
+      "dp": 0.0,
+      "total": 69.13
+     },
+     "at_stop": {
+      "brokerage": 38.82,
+      "stt": 16.0,
+      "exchange": 3.97,
+      "sebi": 0.13,
+      "stamp": 2.0,
+      "gst": 7.73,
+      "dp": 0.0,
+      "total": 68.65
+     }
+    },
+    "product": "MIS",
+    "skip_reason": null,
+    "broker": "zerodha",
+    "risk_per_share": 20.1,
+    "risk_pct_of_capital": 1.0,
+    "qty_by_risk": 46,
+    "qty_by_capital": 70,
+    "cash_needed": 65186.51,
+    "reward_risk_net": 0.25,
+    "limit_note": "Your risk budget decided the size: 46 shares lose about ₹993 at the stop including charges, 99.3% of your ₹1,000 budget. They cost ₹65,159.00, so ₹34,841 of your ₹1,00,000 capital stays free (capital alone would allow 70 shares).",
+    "warnings": [],
+    "side": "long",
+    "assumptions": [
+     "The loss at the stop assumes the stop-loss order fills at its price; a gap through the stop can lose more.",
+     "Charges are Zerodha intraday (MIS) rates for NSE as of 2026-11-24."
+    ],
+    "buy_limit": 1416.5,
+    "stop_limit": 1396.4,
+    "sized_on": "the buy limit ₹1,416.50 and the stop's limit ₹1,396.40 (the worst prices the orders allow)"
+   },
+   "exit_plan": {
+    "target": {
+     "price": 1423.4,
+     "action": "Sell all at ₹1,423.40: when price gets there, modify the stop order into a LIMIT sell at ₹1,423.40 (one exit order, never two)"
+    },
+    "stop": {
+     "price": 1399.9,
+     "action": "Stop-loss sell at ₹1,399.90 (SL order, limit ₹1,396.40), placed right after the buy fills; it is the only exit order"
+    },
+    "time_exit": {
+     "at": "2026-11-23 15:05",
+     "action": "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    },
+    "trail": "When price reaches ₹1,419.20 (halfway to the target), modify the stop order up to the entry ₹1,415.00; after that trail it under the low of the last completed 15-minute bar",
+    "breakeven_at": 1419.2,
+    "steps": [
+     "Buy 46 shares of AXISBANK.NS (MIS, intraday) only if price trades above ₹1,415.00 before 10:00 IST today: an SL buy with trigger ₹1,415.00 and limit ₹1,416.50; otherwise cancel it and skip the trade",
+     "Right after the fill, place ONE stop-loss order: an SL sell for all 46 shares, trigger ₹1,399.90, limit ₹1,396.40. It is the only exit order: when price reaches the target ₹1,423.40, modify it into a LIMIT sell at ₹1,423.40. Never place a separate target sell (if one filled, the other could open a short MIS position), and cancel the stop if you exit any other way",
+     "Worst case at the stop: about ₹993 including charges if you buy at the limit ₹1,416.50 and the stop fills at its limit ₹1,396.40 (99.3% of your ₹1,000 risk budget); a gap through the stop can lose more",
+     "Best case at the target: about ₹248 profit after charges (0.25% on your ₹1,00,000 capital)",
+     "When price reaches ₹1,419.20 (halfway to the target), modify the stop order up to the entry ₹1,415.00; after that trail it under the low of the last completed 15-minute bar",
+     "Exit everything by 15:05 IST: modify the stop order into a marketable LIMIT sell (or sell at market) for whatever is still open, target or not; an MIS trade is never carried overnight"
+    ]
+   },
+   "signals": [
+    {
+     "name": "SMC structure",
+     "value": "bullish 15-minute swing structure",
+     "ok": true
+    },
+    {
+     "name": "Fair value gap",
+     "value": "₹1,402.00 - ₹1,404.70 (15-minute, from Fri 20 Nov 11:30)",
+     "ok": true
+    },
+    {
+     "name": "Fill",
+     "value": "traded into the gap from 09:30, 100% filled; the 09:30 bar closed ₹1,414.10 back above its top",
+     "ok": true
+    },
+    {
+     "name": "Trend",
+     "value": "daily close > EMA20 > EMA50 > EMA200, 5-min EMA9 < EMA21, price < VWAP ₹1,418.91",
+     "ok": false
+    },
+    {
+     "name": "ADX",
+     "value": "ADX 36.2 (+DI 44.1 > -DI 7.7)",
+     "ok": true
+    },
+    {
+     "name": "Relative strength",
+     "value": "+9.3% vs NIFTY 50 over 3 months (stock +17.1%, index +7.2%)",
+     "ok": true
+    },
+    {
+     "name": "Volume",
+     "value": "3.6x the usual volume for this time of day",
+     "ok": true
+    },
+    {
+     "name": "Room to resistance",
+     "value": "next resistance ₹1,418.30 (swing high of ₹1,418.30 on Tue 3 Feb), 0.2R above entry",
+     "ok": false
+    },
+    {
+     "name": "Cleanliness",
+     "value": "entry -0.12 daily ATR above VWAP, closed at 88% of the bar, stop at the structure",
+     "ok": true
+    },
+    {
+     "name": "Range vs target",
+     "value": "ATR 2.16% a day; about 2% in the time left today vs your 0.6%",
+     "ok": true
+    },
+    {
+     "name": "Chart target vs yours",
+     "value": "₹1,450.00 (20-day high ₹1,450.00; 52-week high ₹1,450.00; the previous day's high ₹1,450.00) is above your target ₹1,423.40",
+     "ok": true
+    },
+    {
+     "name": "Market regime",
+     "value": "NIFTY 50 up",
+     "ok": true
+    }
+   ],
+   "reasons": [
+    "Bullish 15-minute structure; the bullish 15-minute fair value gap ₹1,402.00 - ₹1,404.70 from Fri 20 Nov 11:30 was traded into from 09:30 (100% filled)",
+    "The 09:30 15-minute bar closed at ₹1,414.10, back above the gap's top",
+    "The close is more than 0.5% past ₹1,404.70, so buy-stop at ₹1,415.00 (one tick above the signal bar's high ₹1,414.90), valid until 10:00 IST",
+    "Stop ₹1,399.90 (1.07% below entry): one tick below the 15-minute fill's low ₹1,400.00",
+    "Chart target ₹1,450.00 (+2.47%): 20-day high ₹1,450.00; 52-week high ₹1,450.00; the previous day's high ₹1,450.00",
+    "Caution: resistance at ₹1,418.30 is only 0.2R above the entry",
+    "Day trade: no new entry after 14:30, flat by 15:05 IST",
+    "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+    "This setup appeared 39 times on this stock in the last ~3 months of 5-minute bars; 7 reached the same 0.6% target first, 18 hit the stop first, 14 neither.",
+    "Simulation: 66% of 3,000 paths reach ₹1,423.40 before ₹1,399.90 before the 15:05 flat-by; 16% hit the stop first."
+   ],
+   "warnings": [
+    "Not eligible for the best pick: reward:risk 0.56 is below the 1.0 minimum; the average simulated outcome after charges is -0.09 R (-0.01 R before charges), not positive.",
+    "Reward:risk is 0.56, below 1.0: the stop is further away than the target.",
+    "Entry ₹1,415.00 is above the last price ₹1,414.10: it only fills if price trades through it by 10:00 IST (about 78% of simulated paths do).",
+    "The average simulated outcome is negative (-0.01 R before charges): more paths lose than the target makes up for.",
+    "Live check (as of 09:45 IST, delayed): caution: 6 of the bearish signs a pick should not have: below the session VWAP ₹1,418.91 (-0.34%); below the session's open ₹1,452.50; 5-minute EMA9 ₹1,420.32 below EMA21 ₹1,427.56; 5-minute RSI(14) 39.1 (weak, under 40); day change -2.21% vs the previous close ₹1,446.00, -1.0 x the daily ATR of 2.16% (a full ATR down); relative volume 2.59x to 09:40 IST (5 sessions) on a down move."
+   ],
+   "realistic_target_pct": 0.8,
+   "eligible": false,
+   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.56 is below the 1.0 minimum; the average simulated outcome after charges is -0.09 R (-0.01 R before charges), not positive.",
+   "orders": {
+    "entry_type": "stop",
+    "trigger": 1415.0,
+    "buy_limit": 1416.5,
+    "stop_trigger": 1399.9,
+    "stop_limit": 1396.4,
+    "target": 1423.4,
+    "entry_buffer_pct": 0.1,
+    "stop_limit_gap_pct": 0.25,
+    "exit_order": "one SL sell, modified to the target",
+    "side": "long",
+    "entry_limit": 1416.5,
+    "entry_transaction": "BUY",
+    "exit_transaction": "SELL"
+   },
+   "zones": {
+    "side": "long",
+    "entry_zone": {
+     "low": 1415.0,
+     "high": 1416.5,
+     "label": "Buy zone",
+     "text": "Buy between ₹1,415.00 (the trigger: the SL buy fires when price trades there) and ₹1,416.50 (its limit). Above ₹1,416.50 do not chase: the order will not fill and the trade is skipped",
+     "entry_type": "stop"
+    },
+    "target_zone": {
+     "low": 1423.4,
+     "high": 1450.0,
+     "label": "Target zone",
+     "text": "From your +0.6% target ₹1,423.40 to the chart's own target ₹1,450.00 (20-day high ₹1,450.00; 52-week high ₹1,450.00; the previous day's high ₹1,450.00)",
+     "kind": "zone",
+     "your_target": 1423.4,
+     "chart_target": 1450.0,
+     "partial": {
+      "qty": 23,
+      "price": 1423.4,
+      "rest_qty": 23,
+      "rest_toward": 1450.0,
+      "text": "Optional partial exit: when price reaches ₹1,423.40, first modify the stop order down to the other 23 shares and up to the entry ₹1,415.00, then sell 23 shares with a LIMIT at ₹1,423.40; trail the stop for the rest toward the chart's ₹1,450.00 under the low of the last completed 15-minute bar; everything is out by 15:05 IST"
+     },
+     "partial_note": null
+    },
+    "stop": {
+     "price": 1399.9,
+     "text": "Stop: sell if price trades ₹1,399.90"
+    },
+    "note": "Zones are guidance for placing the orders: they never change the odds, the size or the ranking. The stop stays one price, so the size and the worst case stay exact."
+   },
+   "texts": {
+    "side_label": "Long (buy first, sell later)",
+    "action": "BUY",
+    "entry": "Buy above ₹1,415.00",
+    "target": "Sell at the target ₹1,423.40",
+    "stop": "Stop: sell if price trades ₹1,399.90",
+    "direction": "profits if the price RISES"
+   },
+   "scores": {
+    "rank_score": 0.3989,
+    "setup": 74,
+    "p_hit": 0.4216,
+    "ev_r": -0.015,
+    "ev_r_net": -0.089,
+    "liquidity_cr": 925.7,
+    "pre_score": 74.5
+   },
+   "chart": {
+    "interval": "5m",
+    "levels": {
+     "entry": 1415.0,
+     "stop": 1399.9,
+     "target": 1423.4,
+     "ta_target": 1450.0
+    }
+   },
+   "smc": {
+    "available": true,
+    "bias": "bullish",
+    "aligned": true,
+    "last_event": {
+     "type": "BOS",
+     "dir": "up",
+     "scope": "internal",
+     "time": "2026-11-20 15:00",
+     "level": 1442.5,
+     "bars_ago": 2,
+     "timeframe": "15m"
+    },
+    "nearest": {
+     "bullish_ob": {
+      "top": 1364.3,
+      "bottom": 1359.2,
+      "dist_atr": -4.54,
+      "status": "fresh",
+      "from_time": "2026-11-19 10:30",
+      "inside": false,
+      "scope": "internal"
+     },
+     "bullish_fvg": {
+      "top": 1387.0,
+      "bottom": 1382.5,
+      "dist_atr": -2.47,
+      "status": "open",
+      "from_time": "2026-11-20 09:30",
+      "inside": false
+     },
+     "buy_side_liquidity": null,
+     "sell_side_liquidity": {
+      "level": 1371.6,
+      "kind": "internal",
+      "count": 1,
+      "dist_atr": -3.88,
+      "from_time": "2026-11-19 14:45"
+     }
+    },
+    "zone": "premium",
+    "range_position": 0.57,
+    "summary": "Daily structure bullish since Fri 6 Nov (CHoCH above ₹1,293.80). ₹1,446.00 is in the premium half of the ₹1,196.90 - ₹1,450.00 range. Liquidity below: swing low ₹1,196.90. 15-minute structure bullish since Thu 19 Nov 13:30 (BOS above ₹1,374.70). ₹1,414.10 is in the premium half of the ₹1,356.50 - ₹1,457.50 range. Nearest bullish order block ₹1,359.20 - ₹1,364.30 (4.5 ATR below). Liquidity below: ₹1,371.60. Combined (daily leads): bullish, daily and 15-minute agree. SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+    "timeframes": [
+     "1d",
+     "15m"
+    ],
+    "parts": {
+     "1d": 1,
+     "15m": 1
+    },
+    "as_of": {
+     "1d": "2026-11-20",
+     "15m": "2026-11-23 09:30"
+    },
+    "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+   },
+   "plan_meta": {
+    "setup_meta": {
+     "date": "2026-11-23",
+     "time": "2026-11-23T09:45:00+05:30",
+     "bar_start": "09:40",
+     "trigger": 1404.7,
+     "order_above": 1414.9,
+     "trigger_fired": true,
+     "entry_mode": "extended",
+     "atr": 31.2822,
+     "atr_pct": 2.163,
+     "vwap": 1418.909,
+     "previous_high": 1450.0,
+     "previous_close": 1446.0,
+     "orb_high": 1457.5,
+     "orb_low": 1406.4,
+     "structure": 1400.0,
+     "stop_clamp": null,
+     "risk_pct": 1.067,
+     "nearest_resistance": 1418.3,
+     "room_r": 0.22,
+     "rs_3m": 0.0927,
+     "rvol": 3.594,
+     "measured_move": null,
+     "instruction": "Buy above ₹1,415.00 (stop-limit), valid until 10:00 IST",
+     "score_parts": {
+      "Trend": [
+       15.0,
+       25
+      ],
+      "ADX": [
+       15.0,
+       15
+      ],
+      "Relative strength": [
+       14.45,
+       15
+      ],
+      "Volume": [
+       15.0,
+       15
+      ],
+      "Room to resistance": [
+       0.0,
+       15
+      ],
+      "Cleanliness": [
+       15.0,
+       15
+      ]
+     },
+     "smc": {
+      "pattern": "fvg_fill",
+      "fvg_top": 1404.7,
+      "fvg_bottom": 1402.0,
+      "fvg_from": "2026-11-20 11:30",
+      "touch_time": "2026-11-23 09:30",
+      "fill": 1.0,
+      "timeframe": "15m",
+      "bar_15m": "2026-11-23 09:30",
+      "atr_15m": 10.9619,
+      "bsl_target": null
+     }
+    },
+    "opening_range": {
+     "high": 1457.5,
+     "low": 1406.4,
+     "minutes": 15
+    },
+    "signal_bar_end": "09:45",
+    "stop_clamp": null,
+    "stop_clamp_source": null,
+    "provisional": false,
+    "tick_size": 0.1,
+    "tick_ref_close": 1217.0,
+    "side": "long"
+   },
+   "live_check": {
+    "verdict": "caution",
+    "verdict_label": "Caution",
+    "reason": "6 of the bearish signs a pick should not have: below the session VWAP ₹1,418.91 (-0.34%); below the session's open ₹1,452.50; 5-minute EMA9 ₹1,420.32 below EMA21 ₹1,427.56; 5-minute RSI(14) 39.1 (weak, under 40); day change -2.21% vs the previous close ₹1,446.00, -1.0 x the daily ATR of 2.16% (a full ATR down); relative volume 2.59x to 09:40 IST (5 sessions) on a down move",
+    "reasons": [
+     "6 of the bearish signs a pick should not have: below the session VWAP ₹1,418.91 (-0.34%); below the session's open ₹1,452.50; 5-minute EMA9 ₹1,420.32 below EMA21 ₹1,427.56; 5-minute RSI(14) 39.1 (weak, under 40); day change -2.21% vs the previous close ₹1,446.00, -1.0 x the daily ATR of 2.16% (a full ATR down); relative volume 2.59x to 09:40 IST (5 sessions) on a down move"
+    ],
+    "score": -3,
+    "signals": [
+     {
+      "name": "vwap",
+      "value": -0.34,
+      "bullish": false,
+      "text": "below the session VWAP ₹1,418.91 (-0.34%)"
+     },
+     {
+      "name": "open",
+      "value": -2.64,
+      "bullish": false,
+      "text": "below the session's open ₹1,452.50"
+     },
+     {
+      "name": "ema",
+      "value": "9<21",
+      "bullish": false,
+      "text": "5-minute EMA9 ₹1,420.32 below EMA21 ₹1,427.56"
+     },
+     {
+      "name": "rsi",
+      "value": 39.1,
+      "bullish": false,
+      "text": "5-minute RSI(14) 39.1 (weak, under 40)"
+     },
+     {
+      "name": "day_change_atr",
+      "value": -1.02,
+      "bullish": false,
+      "text": "day change -2.21% vs the previous close ₹1,446.00, -1.0 x the daily ATR of 2.16% (a full ATR down)"
+     },
+     {
+      "name": "volume",
+      "value": 2.59,
+      "bullish": false,
+      "text": "relative volume 2.59x to 09:40 IST (5 sessions) on a down move"
+     },
+     {
+      "name": "opening_range",
+      "value": "inside",
+      "bullish": null,
+      "text": "inside the 09:15-09:30 range ₹1,406.40-₹1,457.50"
+     },
+     {
+      "name": "daily_ema20",
+      "value": 7.43,
+      "bullish": true,
+      "text": "above the daily EMA20 ₹1,316.27 (+7.43%)"
+     },
+     {
+      "name": "gap",
+      "value": 0.45,
+      "bullish": null,
+      "text": "opened ₹1,452.50 vs the previous close (gap +0.45%)"
+     },
+     {
+      "name": "range_atr",
+      "value": 1.84,
+      "bullish": null,
+      "text": "the session's range ₹1,400.00-₹1,457.50 is 1.84 x the daily ATR ₹31.28"
+     }
+    ],
+    "session_state": "live",
+    "session_date": "2026-11-23",
+    "as_of": "2026-11-23T09:45:00+05:30",
+    "provider": "moneycontrol",
+    "delayed": true,
+    "stale_minutes": 1,
+    "badge": {
+     "label": "Live: caution",
+     "tone": "warn",
+     "title": "6 of the bearish signs a pick should not have: below the session VWAP ₹1,418.91 (-0.34%); below the session's open ₹1,452.50; 5-minute EMA9 ₹1,420.32 below EMA21 ₹1,427.56; 5-minute RSI(14) 39.1 (weak, under 40); day change -2.21% vs the previous close ₹1,446.00, -1.0 x the daily ATR of 2.16% (a full ATR down); relative volume 2.59x to 09:40 IST (5 sessions) on a down move"
+    },
+    "note": "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.",
+    "side": "long",
+    "score_for_plan": -3,
+    "zone_status": {
+     "status": "wait",
+     "label": "Not reached yet (wait)",
+     "tone": "neutral",
+     "text": "₹1,414.10 is below the trigger ₹1,415.00: the SL buy waits until price trades up there",
+     "price": 1414.1,
+     "low": 1415.0,
+     "high": 1416.5,
+     "side": "long",
+     "entry_type": "stop",
+     "in_play": true
+    },
+    "last_price": 1414.1,
+    "latest_price": 1414.1,
+    "change_pct": -2.21,
+    "vwap": 1418.91,
+    "levels": {
+     "since": "2026-11-23T09:45:00+05:30",
+     "in_play": true,
+     "high_since": 1414.1,
+     "low_since": 1414.1,
+     "trigger": 1415.0,
+     "buy_limit": 1416.5,
+     "sell_limit": null,
+     "entry_limit": 1416.5
+    }
+   },
+   "news": {
+    "available": true,
+    "source": "The Economic Times",
+    "days": 7,
+    "count": 0,
+    "latest": [],
+    "scored": 0,
+    "sentiment": null,
+    "label": null,
+    "bullish": 0,
+    "bearish": 0,
+    "neutral": 0,
+    "engine": "lexicon",
+    "engine_reason": "no GEMINI_API_KEY set",
+    "model": null,
+    "note": "news sentiment read by the lexicon from headlines (Gemini not used: no GEMINI_API_KEY set), not a forecast; it never changes a probability"
+   }
+  }
+ ],
+ "no_pick_reason": null,
+ "warnings": [
+  "Intraday (MIS): exit everything by 15:05 IST, target or not (15:05 while the closing-auction rules run, until 4 Dec 2026).",
+  "Short sales are intraday (MIS) only: sold first and bought back (covered) by 15:05 IST the same day. A short profits when the price FALLS: its target is below the entry and its stop above. No swing shorts, no F&O, no leverage.",
+  "NIFTY 50 is above its 20, 50 and 200-day EMAs: short setups fail more often in a rising market, so short setup scores were lowered by 15%."
+ ],
+ "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises.",
+ "timing": {
+  "seconds": 3.39
+ },
+ "live_check": {
+  "enabled": true,
+  "checked": 5,
+  "invalidated": 0,
+  "caution": 4,
+  "no_live_data": 0,
+  "confirmed": 1,
+  "neutral": 0,
+  "seconds": 0.12,
+  "budget_s": 25.0,
+  "rounds": 1,
+  "session_state": "live",
+  "session_date": "2026-11-23",
+  "as_of": "2026-11-23T09:45:00+05:30",
+  "providers": [
+   "moneycontrol"
+  ],
+  "note": "Live check: 5 picks re-read against today's 5-minute bars (moneycontrol, delayed) as of 09:45 IST; 4 caution"
+ },
+ "news": {
+  "enabled": true,
+  "checked": 5,
+  "bearish": 0,
+  "engine": "lexicon",
+  "engine_reason": "no GEMINI_API_KEY set",
+  "seconds": 0.4,
+  "budget_s": 20.0,
+  "source": "The Economic Times",
+  "days": 7
+ }
+}
