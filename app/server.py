@@ -70,6 +70,19 @@ ANALYZE_STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals"
 ANALYZE_HORIZONS = ("1d", "1w", "2w", "1m", "3m")
 MAX_QUERY_LEN = 60
 SEARCH_LIMIT_MAX = 20
+# news, news-picks, live check, US (phase 2: docs/design/news.md, livecheck.md, us.md)
+NEWS_TTL_S = 10 * 60                # GET /api/news is cached in the server for 10 minutes
+NEWS_BUDGET_S = 20.0                # newspicks.market_news budget (inline on Vercel)
+NEWS_PICKS_BUDGET_S = 60.0          # newspicks.suggest budget
+NEWS_UNIVERSES = ("nifty50", "nifty100", "nifty200", "nifty500", "custom")
+MAX_NEWS_SYMBOLS = 50
+LIVECHECK_BUDGET_S = 15.0           # POST /api/livecheck: check_many's budget ("re-check now")
+MAX_LIVECHECK_PICKS = 10
+US_TICKER_RE = re.compile(r"^[A-Z][A-Z0-9]{0,5}(\.[A-Z])?$")
+MAX_US_SYMBOLS = 50
+US_SIGNALS = ("fundamentals", "copycat", "news")
+US_HOSTED_DEADLINE_S = 240.0
+US_STAGES = ("Universe", "Prices", "Setups", "Done")
 
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -155,12 +168,21 @@ _HOME = os.path.expanduser("~")
 _ABS_USER_PATH = re.compile(r"(?:/Users|/home)/[^/\s'\"]+")
 
 
+_KEYLIKE = re.compile(r"AIza[0-9A-Za-z_\-]{20,}")
+_KEYPARAM = re.compile(r"(?i)((?:[?&]|\b)key=)[^&\s\"']+")
+_KEYHDR = re.compile(r"(?i)(x-goog-api-key\s*[:=]\s*)[^\s,;\"']+")
+
+
 def scrub_paths(text):
-    """Keep local paths (project folder, home folder, user name) out of messages shown in the page."""
+    """Keep local paths (project folder, home folder, user name) and anything shaped like an API key out of
+    messages shown in the page."""
     s = str(text)
     s = s.replace(PROJECT_ROOT + os.sep, "").replace(PROJECT_ROOT, ".")
     if _HOME and _HOME not in ("/", ""):
         s = s.replace(_HOME, "~")
+    s = _KEYLIKE.sub("[key]", s)
+    s = _KEYPARAM.sub(r"\1[key]", s)
+    s = _KEYHDR.sub(r"\1[key]", s)
     return _ABS_USER_PATH.sub("~", s)
 
 
@@ -290,8 +312,31 @@ def parse_pick_request(body):
         smc_filter = False
     if not isinstance(smc_filter, bool):
         raise InputError("smc_filter", "smc_filter must be true or false.")
+    side = parse_side_field(body.get("side"), period)
     return {"capital": capital, "pct": pct, "period": period, "risk_amount": risk_amount, "risk_pct": risk_pct,
-            "universe": universe, "symbols": symbols, "smc_filter": smc_filter}
+            "universe": universe, "symbols": symbols, "smc_filter": smc_filter, "side": side}
+
+
+SIDES = ("long", "short", "both")
+SWING_SHORT_ERROR = ("Short selling is intraday only: NSE cash-market shares can be sold short only for the day (MIS) "
+                     "and must be bought back before the close; a delivery (CNC) short that is not covered goes to "
+                     "NSE's auction with a penalty, and this tool uses no F&O or leverage. Choose the intraday period "
+                     "for a short, or side long for a swing trade.")
+
+
+def parse_side_field(value, period):
+    """side: long (default) | short | both (docs/design/shorts-zones.md). short with a swing period is a 400 that
+    says why; both with a swing period runs long only (the picker warns)."""
+    if value in (None, ""):
+        return "long"
+    if not isinstance(value, str):
+        raise InputError("side", "Side must be long, short or both.")
+    v = value.strip().lower()
+    if v not in SIDES:
+        raise InputError("side", "Side must be long, short or both.")
+    if v == "short" and period != "intraday":
+        raise InputError("side", SWING_SHORT_ERROR)
+    return v
 
 
 def parse_analyze_request(body):
@@ -329,6 +374,168 @@ def parse_analyze_request(body):
     if horizon not in ANALYZE_HORIZONS:
         raise InputError("horizon", "horizon must be one of: %s." % ", ".join(ANALYZE_HORIZONS))
     return {"query": query or symbol, "symbol": symbol, "target_pct": target_pct, "horizon": horizon}
+
+
+def _int_field(value, field, label, lo, hi, default):
+    if value in (None, ""):
+        return default
+    if isinstance(value, bool):
+        raise InputError(field, "%s must be a whole number." % label)
+    try:
+        n = int(str(value).strip()) if not isinstance(value, (int, float)) else value
+    except ValueError:
+        raise InputError(field, "%s must be a whole number." % label)
+    if isinstance(n, float):
+        if not n.is_integer():
+            raise InputError(field, "%s must be a whole number." % label)
+        n = int(n)
+    if not lo <= n <= hi:
+        raise InputError(field, "%s must be between %d and %d." % (label, lo, hi))
+    return n
+
+
+def parse_news_picks_request(body):
+    """POST /api/news-picks: the /api/pick inputs (capital, pct or target_pct, period, risk_amount / risk_pct,
+    smc_filter) plus universe (nifty50/100/200/500, or custom with symbols), top (1-20 news candidates) and
+    optional symbols (at most 50)."""
+    if not isinstance(body, dict):
+        raise InputError(None, "The request body must be a JSON object.")
+    b = dict(body)
+    universe = str(b.pop("universe", None) or "nifty100").strip().lower().replace(" ", "")
+    b["universe"] = "nifty200"                      # the picker runs on the news symbols, not a universe
+    params = parse_pick_request(b)
+    if params["symbols"]:
+        universe = "custom"
+    if universe not in NEWS_UNIVERSES:
+        raise InputError("universe", "Universe must be one of: %s." % ", ".join(NEWS_UNIVERSES))
+    if universe == "custom" and not params["symbols"]:
+        raise InputError("symbols", "Add at least one .NS symbol for a custom list.")
+    if params["symbols"] and len(params["symbols"]) > MAX_NEWS_SYMBOLS:
+        raise InputError("symbols", "at most %d symbols for news picks (got %d)." % (MAX_NEWS_SYMBOLS,
+                                                                                     len(params["symbols"])))
+    params["universe"] = universe
+    params["top"] = _int_field(body.get("top"), "top", "top", 1, 20, 10)
+    return params
+
+
+def parse_livecheck_request(body):
+    """POST /api/livecheck: {"pick": <Pick>} or {"symbol", "plan"} or {"picks": [<Pick>, ...]} (at most 10);
+    optional "horizon" (the result's horizon) and "mode". -> {"items": [(symbol, pick or plan, kind)], ...}."""
+    if not isinstance(body, dict):
+        raise InputError(None, "The request body must be a JSON object.")
+    hz = body.get("horizon")
+    if hz is not None and not isinstance(hz, dict):
+        raise InputError("horizon", "horizon must be the result's horizon object.")
+    mode = body.get("mode")
+    if mode not in (None, "", "intraday", "swing"):
+        raise InputError("mode", "mode must be intraday or swing.")
+    items = []
+    if body.get("picks") is not None:
+        picks = body["picks"]
+        if not isinstance(picks, list) or not picks:
+            raise InputError("picks", "picks must be a non-empty list of picks.")
+        if len(picks) > MAX_LIVECHECK_PICKS:
+            raise InputError("picks", "at most %d picks at a time." % MAX_LIVECHECK_PICKS)
+        for p in picks:
+            if not isinstance(p, dict):
+                raise InputError("picks", "each pick must be an object as /api/pick returns it.")
+            items.append(("pick", p, None))
+    elif body.get("pick") is not None:
+        if not isinstance(body["pick"], dict):
+            raise InputError("pick", "pick must be an object as /api/pick returns it.")
+        items.append(("pick", body["pick"], None))
+    elif body.get("plan") is not None:
+        if not isinstance(body["plan"], dict):
+            raise InputError("plan", "plan must be an object with symbol, mode, entry, stop and target.")
+        raw = body.get("symbol") or body["plan"].get("symbol")
+        if not raw or not isinstance(raw, str):
+            raise InputError("symbol", "symbol is required (for example TCS.NS).")
+        try:
+            sym = normalize_symbol(raw)
+        except InputError as exc:
+            raise InputError("symbol", exc.message)
+        items.append(("plan", body["plan"], sym))
+    else:
+        raise InputError("pick", "Send {\"pick\": <a pick>} or {\"symbol\": \"TCS.NS\", \"plan\": {...}}.")
+    return {"items": items, "result": {"horizon": hz or {}, "mode": mode or None}}
+
+
+def parse_us_pick_request(body, us_engine, us_pick):
+    """POST /api/us-pick (docs/design/us.md §9): {capital_usd, target_pct, horizon, risk_usd?, risk_pct?, top?,
+    universe?, symbols?, signals?}. 400 {"error", "field"} for each bad value."""
+    if not isinstance(body, dict):
+        raise InputError(None, "The request body must be a JSON object.")
+
+    def money(field, label, required):
+        v = body.get(field)
+        if v in (None, ""):
+            if required:
+                raise InputError(field, "%s is required, in dollars (for example 10000 or 10k)." % label)
+            return None
+        if isinstance(v, bool):
+            raise InputError(field, "%s must be a dollar amount." % label)
+        try:
+            x = us_engine.parse_money(v)
+        except (ValueError, TypeError):
+            raise InputError(field, "%s must be a dollar amount like 10000, 10k or $2,500.50." % label)
+        if x is None or not math.isfinite(x) or x <= 0:
+            raise InputError(field, "%s must be more than $0." % label)
+        return float(x)
+    capital = money("capital_usd", "Capital", True)
+    if capital > 1e10:
+        raise InputError("capital_usd", "Capital above $10 billion is not supported.")
+    pct = _number(body.get("target_pct", body.get("pct")), "target_pct", "Target %")
+    if not 0 < pct <= 100:
+        raise InputError("target_pct", "Target % must be more than 0 and at most 100.")
+    horizon = body.get("horizon") or "2w"
+    if not isinstance(horizon, (str, int)) or isinstance(horizon, bool):
+        raise InputError("horizon", "horizon must be text like 2d, 1w, 2w, 1m or 3m.")
+    try:
+        us_engine.parse_horizon(horizon.strip().lower() if isinstance(horizon, str) else horizon)
+    except ValueError as exc:
+        raise InputError("horizon", str(exc))
+    risk_usd = money("risk_usd", "Max loss", False)
+    if risk_usd is not None and risk_usd > capital:
+        raise InputError("risk_usd", "Max loss must be at most your capital.")
+    risk_pct = None
+    if body.get("risk_pct") not in (None, ""):
+        risk_pct = _number(body.get("risk_pct"), "risk_pct", "Risk %")
+        if not 0 < risk_pct <= 100:
+            raise InputError("risk_pct", "Risk % must be more than 0 and at most 100.")
+    top = _int_field(body.get("top"), "top", "top", 1, 10, 5)
+    universe = str(body.get("universe") or "sp100").strip().lower()
+    if universe not in us_pick.universes():
+        raise InputError("universe", "universe must be one of: %s." % ", ".join(sorted(us_pick.universes())))
+    raw = body.get("symbols")
+    symbols = None
+    if raw not in (None, "", []):
+        if isinstance(raw, str):
+            parts = [x for x in re.split(r"[\s,;]+", raw) if x]
+        elif isinstance(raw, list) and all(isinstance(x, str) for x in raw):
+            parts = raw
+        else:
+            raise InputError("symbols", "symbols must be a list of tickers or text like \"AAPL, MSFT\".")
+        symbols, seen = [], set()
+        for t in parts:
+            norm = t.strip().upper().replace("/", ".")
+            if "-" in norm and len(norm.split("-")[-1]) == 1:
+                norm = norm.replace("-", ".")
+            if not US_TICKER_RE.match(norm):
+                raise InputError("symbols", "%s is not a US ticker (letters, like AAPL or BRK.B)." % t[:16])
+            if norm not in seen:
+                seen.add(norm)
+                symbols.append(norm)
+        if len(symbols) > MAX_US_SYMBOLS:
+            raise InputError("symbols", "at most %d tickers at a time (got %d)." % (MAX_US_SYMBOLS, len(symbols)))
+    sig = body.get("signals")
+    if sig is None:
+        signals = US_SIGNALS
+    else:
+        if not isinstance(sig, list) or any(x not in US_SIGNALS for x in sig):
+            raise InputError("signals", "signals must be a list of: %s." % ", ".join(US_SIGNALS))
+        signals = tuple(dict.fromkeys(sig))
+    return {"capital_usd": capital, "target_pct": pct, "horizon": horizon, "risk_usd": risk_usd,
+            "risk_pct": risk_pct, "top": top, "universe": universe, "symbols": symbols, "signals": signals}
 
 
 # ----------------------------------------------------------------------------- jobs
@@ -421,6 +628,7 @@ def run_real_pick(job, params):
                     extra["smc_filter"] = True
             except (TypeError, ValueError):
                 pass
+        extra.update(_side_extra(picker, params))
         result = picker.pick(capital=params["capital"], target_pct=params["pct"], period=params["period"],
                              risk_amount=params["risk_amount"], risk_pct=params["risk_pct"], universe=universe,
                              symbols=params["symbols"], progress=progress, **extra)
@@ -434,8 +642,15 @@ def run_real_pick(job, params):
 
 
 def mock_pick_file(params, state):
+    # intraday side short -> pick_intraday_short.json, side both -> pick_intraday_both.json (a mixed long/short
+    # list), each when it exists (app/mock/build_shorts.py; docs/design/shorts-zones.md §6); else the long sample
     if params["symbols"] and any("NONE" in s for s in params["symbols"]):
         return "pick_no_result.json"
+    side = params.get("side")
+    if params["period"] == "intraday" and side in ("short", "both") and state not in ("closed", "holiday"):
+        for name in (("pick_intraday_both.json",) if side == "both" else ()) + ("pick_intraday_short.json",):
+            if os.path.isfile(os.path.join(MOCK_DIR, name)):
+                return name
     if params["period"] == "intraday":
         return "pick_next_session.json" if state in ("closed", "holiday") else "pick_intraday.json"
     return "pick_swing.json"
@@ -496,8 +711,9 @@ def mock_smc_filter(result):
 def run_mock_pick(job, params, state, delay):
     """Staged progress over about `delay` seconds, then the canned result."""
     name = mock_pick_file(params, state)
-    result = mock_pick_smc(read_json_file(os.path.join(MOCK_DIR, name)))
+    result = mock_pick_phase2(mock_pick_smc(read_json_file(os.path.join(MOCK_DIR, name))))
     result["inputs"]["smc_filter"] = False
+    result["inputs"].setdefault("side", params.get("side") or "long")
     if params.get("smc_filter"):
         result = mock_smc_filter(result)
     sc = result.get("scanned") or {}
@@ -524,6 +740,186 @@ def run_mock_pick(job, params, state, delay):
             job.set_progress(stage, done, total, text)
             time.sleep(delay * share / steps)
     job.finish(result)
+
+
+# ----------------------------------------------------------------------------- news, live check, US (phase 2)
+
+def _side_extra(picker, params):
+    """side= for a picker that takes it (docs/design/shorts-zones.md); "long" is the default and is not passed."""
+    side = params.get("side") or "long"
+    if side == "long":
+        return {}
+    try:
+        import inspect
+        if "side" in inspect.signature(picker.pick).parameters:
+            return {"side": side}
+    except (TypeError, ValueError):
+        pass
+    raise ValueError("this engine cannot plan short sales yet (picker.pick has no side)")
+
+
+def _pick_extra(picker, params):
+    extra = {}
+    if params.get("smc_filter"):
+        try:
+            import inspect
+            if "smc_filter" in inspect.signature(picker.pick).parameters:
+                extra["smc_filter"] = True
+        except (TypeError, ValueError):
+            pass
+    extra.update(_side_extra(picker, params))
+    return extra
+
+
+def no_news_symbols_reason(sug):
+    c = (sug or {}).get("counts") or {}
+    n = c.get("scanned_headlines")
+    named = c.get("naming_universe")
+    bits = []
+    if n is not None:
+        bits.append("%d Economic Times headline%s read" % (n, "" if n == 1 else "s"))
+    if named is not None:
+        bits.append("%d named a stock of the list" % named)
+    tail = (" (%s)" % ", ".join(bits)) if bits else ""
+    return ("The news does not point at any stock right now%s: no headline was positive and relevant enough, and no "
+            "sector was tilted far enough. No trade plan was built; try again later or a wider list." % tail)
+
+
+def run_real_news_picks(job, params):
+    """suggest() from the news, then picker.pick() on its symbols with the same inputs (live check included)."""
+    newspicks = optional_module("newspicks")
+    picker = optional_module("picker")
+    if newspicks is None or picker is None:
+        missing = "newspicks" if newspicks is None else "picker"
+        job.fail("nsetrader.%s is not available: %s" % (missing, optional_module.errors.get(missing)))
+        return
+
+    def progress(stage, done=0, total=0, message=""):
+        job.set_progress(stage, done, total, message)
+    try:
+        job.set_progress("News", 0, 1, "Reading The Economic Times (world, India and company news)")
+        uni = params["universe"] if params["universe"] != "custom" else "nifty100"
+        sug = newspicks.suggest(uni, symbols=params["symbols"], top=params["top"], budget_s=NEWS_PICKS_BUDGET_S)
+        sug = clean_json(sug)
+        syms = list(sug.get("symbols") or [])
+        job.set_progress("News", 1, 1, "%d stock%s from the news" % (len(syms), "" if len(syms) == 1 else "s"))
+        out = {"kind": "news_picks", "news": sug, "pick": None, "reason": None,
+               "note": sug.get("note"), "disclaimer": sug.get("disclaimer")}
+        if not syms:
+            out["reason"] = no_news_symbols_reason(sug)
+            job.finish(out)
+            return
+        res = picker.pick(capital=params["capital"], target_pct=params["pct"], period=params["period"],
+                          risk_amount=params["risk_amount"], risk_pct=params["risk_pct"], symbols=syms,
+                          progress=progress, **_pick_extra(picker, params))
+        out["pick"] = clean_json(res)
+        out["disclaimer"] = res.get("disclaimer") or out["disclaimer"]
+        job.finish(out)
+    except Exception as exc:
+        traceback.print_exc()
+        job.fail("%s: %s" % (type(exc).__name__, exc))
+
+
+def run_real_us_pick(job, params, hosted=False):
+    try:
+        us = importlib.import_module("nsetrader.us")
+    except Exception as exc:
+        job.fail("nsetrader.us is not available: %s: %s" % (type(exc).__name__, exc))
+        return
+
+    def progress(stage, done=0, total=0, message=""):
+        job.set_progress(stage, done, total, message)
+    try:
+        job.set_progress("Universe", 0, 0, "Starting")
+        res = us.recommend(capital_usd=params["capital_usd"], target_pct=params["target_pct"],
+                           horizon=params["horizon"], risk_usd=params["risk_usd"], risk_pct=params["risk_pct"],
+                           top=params["top"], universe=params["universe"], symbols=params["symbols"],
+                           progress=progress, deadline_s=US_HOSTED_DEADLINE_S if hosted else None,
+                           signals=params["signals"])
+        job.finish(clean_json(res))
+    except Exception as exc:
+        traceback.print_exc()
+        job.fail("%s: %s" % (type(exc).__name__, exc))
+
+
+def mock_doc(name):
+    """An app/mock sample, or 404 when the sample is not there yet (the UI agent writes them)."""
+    path = os.path.join(MOCK_DIR, name)
+    if not os.path.isfile(path):
+        raise ApiError(404, "No mock sample %s yet." % name)
+    return read_json_file(path)
+
+
+def mock_staged(job, plan, delay, result):
+    for stage, total, share, msg in plan:
+        steps = max(1, min(total, 6))
+        for k in range(1, steps + 1):
+            job.set_progress(stage, max(1, round(total * k / steps)), total, msg)
+            time.sleep(delay * share / steps)
+    job.finish(result)
+
+
+def run_mock_news_picks(job, params, state, delay):
+    doc = mock_doc("news_picks.json")
+    if not (isinstance(doc, dict) and "news" in doc and "pick" in doc):
+        # a bare suggest() sample: pair it with the swing pick sample
+        pick = read_json_file(os.path.join(MOCK_DIR, mock_pick_file(dict(params, symbols=None), state)))
+        doc = {"kind": "news_picks", "news": doc, "pick": pick, "reason": None, "note": doc.get("note"),
+               "disclaimer": doc.get("disclaimer")}
+    mock_staged(job, [("News", 1, 0.3, "Reading The Economic Times"), ("Prices", 10, 0.3, "Daily bars"),
+                      ("Setups", 10, 0.15, "Checking setups"), ("Simulation", 5, 0.15, "Simulating 3,000 paths"),
+                      ("Ranking", 1, 0.1, "Live check")], delay, doc)
+
+
+def run_mock_us_pick(job, params, delay):
+    doc = mock_doc("us_pick.json")
+    mock_staged(job, [("Universe", 1, 0.1, "S&P 100"), ("Prices", 101, 0.6, "Daily bars"),
+                      ("Setups", 101, 0.25, "Setups and simulation"), ("Done", 1, 0.05, "Done")], delay, doc)
+
+
+def mock_pick_phase2(result):
+    """Phase-2 keys on an older pick sample: the result's live_check / news blocks and each pick's keys."""
+    result.setdefault("live_check", {"enabled": False, "reason": "mock sample without a live check", "checked": 0})
+    result.setdefault("news", {"enabled": False, "reason": "mock sample without news"})
+    for p in ([result["best"]] if result.get("best") else []) + list(result.get("alternatives") or []):
+        p.setdefault("live_check", None)
+        p.setdefault("news", None)
+    return result
+
+
+def data_providers_status():
+    """The provider order the data layer will use now and the defaults (never a secret)."""
+    data = optional_module("data")
+    default = list(getattr(data, "DEFAULT_PROVIDERS", ("moneycontrol",))) if data is not None else ["moneycontrol"]
+    env = (os.environ.get("NSETRADER_PROVIDERS") or "").strip()
+    if env:
+        order, source = [x.strip() for x in env.split(",") if x.strip()], "NSETRADER_PROVIDERS"
+    elif os.environ.get("NSETRADER_FIXTURES"):
+        order, source = ["fixture"], "NSETRADER_FIXTURES"
+    else:
+        order, source = list(default), "default"
+    return {"order": order, "source": source, "default": default, "daily_fallback": "nse-bhavcopy",
+            "yahoo": "used" if "yahoo" in order else "not used by default (name it in NSETRADER_PROVIDERS to use it)"}
+
+
+def gemini_status():
+    gem = optional_module("gemini")
+    if gem is None:
+        return {"available": False, "reason": "nsetrader.gemini could not be imported"}
+    try:
+        st = dict(gem.status())
+    except Exception as exc:
+        return {"available": False, "reason": "status failed: %s" % type(exc).__name__}
+    st.pop("key", None)
+    return st
+
+
+def live_check_status():
+    picker = optional_module("picker")
+    if picker is None or not hasattr(picker, "live_check_enabled"):
+        return {"enabled": False, "reason": "the engine is not available"}
+    on, why = picker.live_check_enabled()
+    return {"enabled": bool(on), "reason": why}
 
 
 # ----------------------------------------------------------------------------- analysis (DESIGN 10): search + analyze
@@ -767,7 +1163,7 @@ def run_mock_analysis(job, params, delay):
             ("SMC", 3, 0.08, "Structure, order blocks, gaps and liquidity on 1D, 60m and 15m"),
             ("Odds", 1, 0.03, "Pooled history scaled by volatility (method V)"),
             ("Fundamentals", 4, 0.42, "NSE results filings (XBRL) and shareholding"),
-            ("News", 2, 0.14, "Google News headlines and NSE announcements"),
+            ("News", 2, 0.14, "Economic Times headlines and NSE filings"),
             ("Big money", 4, 0.12, "Broker calls, holdings, deals, insider filings"),
             ("Verdict", 1, 0.04, "Weighing the four readings")]
     for stage, total, share, msg in plan:
@@ -1180,7 +1576,18 @@ class Handler(BaseHTTPRequestHandler):
             if method != "POST":
                 raise ApiError(405, "Use POST for /api/analyze.")
             return self.api_analyze(query)
-        if path in ("/api/status", "/api/chart", "/api/holidays", "/api/ticker", "/api/search") or path.startswith("/api/job/"):
+        if path == "/api/news" and method in ("GET", "HEAD"):
+            return self.api_news(query)
+        if path == "/api/us-status" and method in ("GET", "HEAD"):
+            return self.api_us_status(query)
+        for name, fn in (("/api/news-picks", self.api_news_picks), ("/api/livecheck", self.api_livecheck),
+                         ("/api/us-pick", self.api_us_pick)):
+            if path == name:
+                if method != "POST":
+                    raise ApiError(405, "Use POST for %s." % name)
+                return fn(query)
+        if path in ("/api/status", "/api/chart", "/api/holidays", "/api/ticker", "/api/search", "/api/news",
+                    "/api/us-status") or path.startswith("/api/job/"):
             raise ApiError(405, "Method not allowed.")
         raise ApiError(404, "Unknown API path %s." % path[:60])
 
@@ -1202,6 +1609,14 @@ class Handler(BaseHTTPRequestHandler):
                 doc["minutes_to_flat_by"] = max(0, int(doc["minutes_to_flat_by"] - elapsed // 60))
             doc["mock"] = True
             doc["engine_ready"] = True
+            doc.setdefault("gemini", {"available": False, "reason": "mock mode", "model": None,
+                                      "calls_last_hour": 0, "max_calls_per_hour": None, "paused_s": 0,
+                                      "paused_reason": None})
+            doc.setdefault("data_providers", {"order": ["moneycontrol"], "source": "default",
+                                              "default": ["moneycontrol"], "daily_fallback": "nse-bhavcopy",
+                                              "yahoo": "not used by default (name it in NSETRADER_PROVIDERS "
+                                                       "to use it)"})
+            doc.setdefault("live_check", {"enabled": True, "reason": None})
             return self.send_json(200, doc)
         market = require_module("market", "The market calendar")
         try:
@@ -1219,6 +1634,9 @@ class Handler(BaseHTTPRequestHandler):
         else:
             doc.setdefault("warnings", []).append("Data layer (nsetrader.data) is not available yet.")
         doc["providers"] = providers
+        doc["data_providers"] = data_providers_status()
+        doc["gemini"] = gemini_status()
+        doc["live_check"] = live_check_status()
         doc["mock"] = False
         doc["engine_ready"] = optional_module("picker") is not None
         return self.send_json(200, doc)
@@ -1301,6 +1719,129 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, snap)
         threading.Thread(target=target, args=args, name="analyze-" + job.id, daemon=True).start()
         return self.send_json(200, {"job_id": job.id})
+
+    def _start_job(self, target, args, name):
+        """The job pattern of /api/pick: a thread locally; inline on Vercel (the answer carries the result)."""
+        job = args[0]
+        if getattr(self.server, "hosted", False):
+            target(*args)
+            snap = job.snapshot()
+            snap["job_id"] = job.id
+            return self.send_json(200, snap)
+        threading.Thread(target=target, args=args, name=name + "-" + job.id, daemon=True).start()
+        return self.send_json(200, {"job_id": job.id})
+
+    def api_news(self, query):
+        """World and India headlines from The Economic Times with their sentiment (newspicks.market_news),
+        cached in the server for NEWS_TTL_S."""
+        raw = (query.get("hours") or ["24"])[0].strip()
+        if not re.match(r"^\d{1,2}$", raw) or not 1 <= int(raw) <= 72:
+            raise InputError("hours", "hours must be a whole number from 1 to 72.")
+        hours = int(raw)
+        if self.server.mock:
+            doc = mock_doc("news_market.json")
+            doc["mock"] = True
+            return self.send_json(200, doc)
+        newspicks = require_module("newspicks", "The news")
+        srv = self.server
+        with srv.news_lock:
+            hit = srv.news_cache.get(hours)
+            if hit is None or time.time() - hit[0] > NEWS_TTL_S:
+                try:
+                    doc = clean_json(newspicks.market_news(hours=hours, budget_s=NEWS_BUDGET_S))
+                except Exception as exc:
+                    traceback.print_exc()
+                    if hit is None:
+                        raise ApiError(502, "The news could not be read: %s: %s" % (type(exc).__name__, exc))
+                    doc = dict(hit[1], stale=True)
+                else:
+                    srv.news_cache[hours] = (time.time(), doc)
+                cached = False
+            else:
+                doc, cached = hit[1], True
+        doc = dict(doc)
+        doc["mock"] = False
+        doc["cached"] = cached
+        return self.send_json(200, doc)
+
+    def api_news_picks(self, query):
+        if not self.origin_ok():
+            raise ApiError(403, "Cross-site requests are not allowed.")
+        params = parse_news_picks_request(self.read_body())
+        if self.server.mock:
+            state = self.mock_state(query)
+            job = self.server.jobs.create()
+            return self._start_job(run_mock_news_picks, (job, params, state, self.server.mock_delay), "news-picks")
+        require_module("newspicks", "The news picks")
+        require_module("picker", "The engine")
+        job = self.server.jobs.create()
+        return self._start_job(run_real_news_picks, (job, params), "news-picks")
+
+    def api_livecheck(self, query):
+        """Re-check one pick (or up to 10) against today's session now (livecheck.check_many, 15 s budget)."""
+        if not self.origin_ok():
+            raise ApiError(403, "Cross-site requests are not allowed.")
+        req = parse_livecheck_request(self.read_body())
+        if self.server.mock:
+            doc = mock_doc("livecheck.json")
+            doc["mock"] = True
+            return self.send_json(200, doc)
+        lc = require_module("livecheck", "The live check")
+        items = []
+        for kind, obj, sym in req["items"]:
+            field = "plan" if kind == "plan" else ("picks" if len(req["items"]) > 1 else "pick")
+            try:
+                plan = lc.plan_from_pick(obj, req["result"]) if kind == "pick" else lc.normalize_plan(obj, sym)
+            except (lc.PlanError, ValueError, TypeError, KeyError, AttributeError) as exc:
+                raise InputError(field, "The plan cannot be checked: %s" % exc)
+            items.append({"symbol": plan["symbol"], "plan": plan})
+        t0 = time.time()
+        try:
+            out = lc.check_many(items, budget_s=LIVECHECK_BUDGET_S)
+        except Exception as exc:
+            traceback.print_exc()
+            raise ApiError(502, "The live check failed: %s: %s" % (type(exc).__name__, exc))
+        checks = {sym: lc.summary(r) for sym, r in out.items()}
+        first = items[0]["symbol"]
+        return self.send_json(200, {"symbol": first, "live_check": checks.get(first), "check": out.get(first),
+                                    "checks": checks, "seconds": round(time.time() - t0, 2),
+                                    "budget_s": LIVECHECK_BUDGET_S, "note": lc.NOTE,
+                                    "disclaimer": (out.get(first) or {}).get("disclaimer"), "mock": False})
+
+    def _us(self):
+        try:
+            return (importlib.import_module("nsetrader.us"), importlib.import_module("nsetrader.us.engine"),
+                    importlib.import_module("nsetrader.us.pick"), importlib.import_module("nsetrader.us.market"))
+        except Exception as exc:
+            raise ApiError(503, "US stocks are not available: nsetrader.us could not be imported (%s)."
+                           % type(exc).__name__, missing="nsetrader.us")
+
+    def api_us_pick(self, query):
+        if not self.origin_ok():
+            raise ApiError(403, "Cross-site requests are not allowed.")
+        body = self.read_body()
+        _us, engine, pick_mod, _market = self._us()
+        params = parse_us_pick_request(body, engine, pick_mod)       # pure validation, also in mock mode
+        if self.server.mock:
+            job = self.server.jobs.create()
+            return self._start_job(run_mock_us_pick, (job, params, self.server.mock_delay), "us-pick")
+        job = self.server.jobs.create()
+        return self._start_job(run_real_us_pick, (job, params, bool(getattr(self.server, "hosted", False))),
+                               "us-pick")
+
+    def api_us_status(self, query):
+        if self.server.mock:
+            doc = mock_doc("us_status.json")
+            doc["mock"] = True
+            return self.send_json(200, doc)
+        _us, _engine, _pick, us_market = self._us()
+        try:
+            doc = clean_json(us_market.market_status())
+        except Exception as exc:
+            traceback.print_exc()
+            raise ApiError(500, "The NYSE clock failed: %s" % type(exc).__name__)
+        doc["mock"] = False
+        return self.send_json(200, doc)
 
     def api_job(self, job_id):
         if not JOB_ID_RE.match(job_id):
@@ -1451,6 +1992,8 @@ class AppServer(ThreadingHTTPServer):
         self.started = time.time()
         self.ticker_cache = None            # (fetched_at, /api/ticker doc)
         self.ticker_lock = threading.Lock()
+        self.news_cache = {}                # hours -> (fetched_at, /api/news doc)
+        self.news_lock = threading.Lock()
 
     def handle_error(self, request, client_address):
         # a browser or client dropping a keep-alive connection is normal; anything else is logged
