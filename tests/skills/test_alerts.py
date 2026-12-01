@@ -5,6 +5,7 @@ for the capture command), read through nsetrader's fixture provider. The clock i
 NSETRADER_NOW. Live check (network): NSETRADER_LIVE=1 python3 -m unittest tests.skills.test_alerts
 """
 
+import datetime
 import importlib.util
 import io
 import json
@@ -21,6 +22,7 @@ PLAN = os.path.join(FIX, "plan-tcs.json")
 PLAN_MM = os.path.join(FIX, "plan-mm.json")
 PLAN_BAJAJ = os.path.join(FIX, "plan-bajaj-auto.json")
 PLAN_SWING = os.path.join(FIX, "plan-mm-swing.json")
+PLAN_SHORT = os.path.join(FIX, "plan-short-mm.json")
 
 _ENV_KEYS = ("NSETRADER_NOW", "NSETRADER_FIXTURES", "NSETRADER_PROVIDERS", "NSETRADER_CACHE")
 _saved_env = {}
@@ -305,6 +307,87 @@ class Rules(unittest.TestCase):
         q["TCS.NS"]["price"] = 2483.2
         self.assertEqual([r["id"] for r in self.at("2026-11-20 12:00", rules, st, q)[0]], ["tcs-plan-target"])
 
+    def test_a_short_plan_points_the_other_way(self):
+        """M&M.NS intraday short on Wed 18-Nov (docs/design/shorts-zones.md): the stop rings at or ABOVE ₹3,405.60,
+        the target at or BELOW ₹3,351.90, both say cover; the flat-by is the session's market.flat_by."""
+        rules = plan_rules(PLAN_SHORT)
+        self.assertEqual([(r["id"], r["type"], r.get("side"), r["date"], r["product"]) for r in rules],
+                         [("mm-plan-stop", "stop", "short", "2026-11-18", "MIS"),
+                          ("mm-plan-target", "target", "short", "2026-11-18", "MIS"),
+                          ("mm-flat-by", "time", "short", "2026-11-18", "MIS")])
+        self.assertEqual((rules[0]["price"], rules[1]["price"]), (3405.6, 3351.9))
+        self.assertEqual(rules[2]["at"], market.flat_by(datetime.date(2026, 11, 18)).strftime("%H:%M"))
+        self.assertEqual(rules[2]["at"], "15:05")
+        with open(PLAN_SHORT) as fh:
+            plan = json.load(fh)
+        self.assertTrue(alerts.is_short(plan))
+        dec = alerts.rules_from_plan(dict(plan, date="2026-12-08", hold_until="2026-12-08", flat_by=None))
+        self.assertEqual(dec[2]["at"], "15:15")                                  # from 7-Dec-2026
+        q, _ = fixture_quotes(["M&M.NS"], "2026-11-18 10:30")                    # 10:25 bar closed 3,378.30
+        self.assertEqual(q["M&M.NS"]["time_ist"][:10], "2026-11-18")
+        rings, st = self.at("2026-11-18 10:30", rules, quotes=q)
+        self.assertEqual(rings, [])                                              # between target and stop
+        q["M&M.NS"]["price"] = 3300.0       # far below the stop: a long's stop would ring here, a short's must not
+        rings, _ = self.at("2026-11-18 10:30", rules[:1], quotes=q)
+        self.assertEqual(rings, [])
+        q["M&M.NS"]["price"] = 3405.6
+        rings, st = self.at("2026-11-18 11:00", rules, st, q)
+        self.assertEqual([(r["id"], r["side"]) for r in rings], [("mm-plan-stop", "short")])
+        self.assertIn("M&M.NS is ₹3,405.60: at or above your short's stop ₹3,405.60 (plan stop: opening-range "
+                      "midpoint). Cover the short: buy the shares back.", rings[0]["message"])
+        advice = alerts.ring_advice(rings)[0]
+        self.assertIn("M&M.NS stop (short): the SL BUY you placed after the sale filled", advice)
+        self.assertIn("ticket.py flatten --symbol 'M&M.NS' writes the BUY that covers it", advice)
+        self.assertNotIn("SL sell", advice)
+        q["M&M.NS"]["price"] = 3352.0
+        self.assertEqual(self.at("2026-11-18 12:00", rules[1:2], quotes=q)[0], [])
+        q["M&M.NS"]["price"] = 3351.9
+        rings, _ = self.at("2026-11-18 12:00", rules[1:2], quotes=q)
+        self.assertIn("M&M.NS is ₹3,351.90: at or below your short's target ₹3,351.90 (plan target: 2R (two times "
+                      "the risk)). Cover the short: buy the shares back at the target.", rings[0]["message"])
+        advice = alerts.ring_advice(rings)[0]
+        self.assertIn("M&M.NS target (short): cover now", advice)
+        self.assertIn("modifies your SL BUY into a LIMIT buy at ₹3,351.90 that covers the short", advice)
+        rings, _ = self.at("2026-11-18 15:05", rules[2:], quotes={})
+        self.assertIn("Flat by close: it is 15:05 IST (set for 15:05)", rings[0]["message"])
+        self.assertIn("If the M&M.NS short is still open, cover it: trader-broker flatten --symbol 'M&M.NS' builds "
+                      "the buy (cover) ticket", rings[0]["message"])
+        self.assertNotIn("sell ticket", rings[0]["message"])
+        self.assertEqual(self.at("2026-11-18 15:04", rules[2:], quotes={})[0], [])
+
+    def test_a_short_plan_is_read_from_side_or_direction_and_checked(self):
+        with open(PLAN_SHORT) as fh:
+            plan = json.load(fh)
+        base = plan_rules(PLAN_SHORT)
+        no_dir = dict(plan)
+        del no_dir["direction"]
+        self.assertEqual(alerts.rules_from_plan(no_dir), base)                  # side "sell" alone is a short
+        self.assertEqual(alerts.rules_from_plan(dict(plan, side=None)), base)   # direction alone too
+        for change, words in ((dict(product="CNC"), "swing short"), (dict(mode="swing"), "swing short"),
+                              (dict(interval="1d"), "swing short"), (dict(hold_until="2026-11-20"), "swing short"),
+                              (dict(stop=3380.0), "wrong way"), (dict(target=3390.0), "wrong way"),
+                              (dict(entry=3410.0), "wrong way"), (dict(side="buy"), "disagrees"),
+                              (dict(direction="long"), "disagrees"), (dict(direction="sideways"), "direction"),
+                              (dict(side="hold"), "side must be")):
+            with self.assertRaises(alerts.AlertError, msg=change) as cm:
+                alerts.rules_from_plan(dict(plan, **change))
+            self.assertIn(words, str(cm.exception), change)
+        with self.assertRaises(alerts.AlertError):
+            alerts.validate(dict(base[0], side="up"))
+
+    def test_long_plans_are_unchanged(self):
+        for path in (PLAN, PLAN_MM, PLAN_BAJAJ, PLAN_SWING):
+            with open(path) as fh:
+                plan = json.load(fh)
+            self.assertFalse(alerts.is_short(plan), path)
+            rules = alerts.rules_from_plan(plan)
+            self.assertFalse(any("side" in r for r in rules), path)
+            self.assertEqual(alerts.rules_from_plan(dict(plan, direction="long")), rules, path)
+        rules = plan_rules()
+        q = json.loads(json.dumps(self.q))
+        q["TCS.NS"]["price"] = 2500.0                                            # above a long's stop: no stop ring
+        self.assertEqual([r["id"] for r in self.at("2026-11-20 11:00", rules, quotes=q)[0]], ["tcs-plan-target"])
+
     def test_flat_by_rings_once_per_trading_day(self):
         rules = plan_rules()[2:]
         self.assertEqual(self.at("2026-11-20 15:04", rules)[0], [])
@@ -463,6 +546,41 @@ class Cli(unittest.TestCase):
                       "broker: trader-broker ticket.py target --symbol 'M&M.NS' --stop-order-id <your stop's Kite "
                       "order_id> modifies your SL sell into a LIMIT sell at ₹3,458.80", text)
         self.assertNotIn("already sit at the broker", text)
+
+    def test_a_short_target_day_m_and_m(self):
+        """M&M.NS short on 18-Nov: sold at ₹3,387.70 (09:55 bar), the 12:25 bar closed ₹3,345.00 below the
+        ₹3,351.90 target; the stop ₹3,405.60 above was never reached."""
+        code, text, _ = self.add_plan(PLAN_SHORT)
+        self.assertEqual(code, 0, text)
+        self.assertIn("An intraday (MIS) short: the stop alert rings at or above ₹3,405.60, the target alert at or "
+                      "below ₹3,351.90, and the short is covered (bought back) by 15:05 IST.", text)
+        code, text, _ = self.check("2026-11-18 10:00")            # 09:55 bar closed 3,387.70: the entry
+        self.assertEqual(code, 1)
+        self.assertIn("Nothing hit. 3 rule(s) watched today, M&M.NS ₹3,387.70.", text)
+        self.assertEqual(self.check("2026-11-18 12:25")[0], 1)    # 12:20 bar closed 3,352.50
+        code, text, _ = self.check("2026-11-18 12:30")            # 12:25 bar closed 3,345.00
+        self.assertEqual(code, 0)
+        self.assertIn("ALERT M&M.NS is ₹3,345.00: at or below your short's target ₹3,351.90", text)
+        self.assertIn("Cover the short: buy the shares back at the target.", text)
+        self.assertIn("M&M.NS target (short): cover now.", text)
+        self.assertNotIn("short's stop", text)
+        self.assertEqual(self.check("2026-11-18 13:00")[0], 1)    # rings once
+        code, text, _ = self.check("2026-11-18 15:05")
+        self.assertEqual(code, 0)
+        self.assertIn("ALERT Flat by close: it is 15:05 IST (set for 15:05)", text)
+        self.assertIn("If the M&M.NS short is still open, cover it", text)
+
+    def test_a_swing_short_plan_is_refused(self):
+        with open(PLAN_SHORT) as fh:
+            plan = json.load(fh)
+        path = os.path.join(self.d, "plan.json")
+        with open(path, "w") as fh:
+            json.dump(dict(plan, product="CNC", mode="swing", interval="1d", hold_until="2026-11-25"), fh)
+        code, text, err = self.add_plan(path)
+        self.assertEqual(code, 1)
+        self.assertIn("swing short", err)
+        self.assertIn("only intraday (MIS)", err)
+        self.assertFalse(os.path.exists(self.rules))
 
     def test_ids_are_shell_safe_and_reset_takes_the_old_form(self):
         self.add_plan(PLAN_MM)
