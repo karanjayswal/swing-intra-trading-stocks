@@ -45,7 +45,17 @@ What blocks an order (every order):
             EQ-series list: nsetrader/data/equity_list.csv; for an exit only a warning),
             options or futures (NFO/BFO, ...CE/PE/FUT) unless "allow_options": true, NRML
             (F&O) product
-  short     selling more than you hold, unless "allow_short": true
+  short     selling more than you hold, unless it is an INTRADAY SHORT the pack allows
+            (2026-12-01, docs/design/shorts-zones.md): product MIS, an SL BUY stop leg
+            above the entry that waits for the sale to fill, the plan not a swing plan;
+            then every entry rule below applies mirrored (the loss from the sell limit
+            up to the stop's buy limit with both legs' charges within the max loss, the
+            09:30-14:30 window before the flat-by, stopped out = a price at or ABOVE the
+            stop, target = at or BELOW it, the sale value backed by cash: no leverage).
+            A CNC (delivery) or swing short is always blocked, even with
+            "allow_short": true (NSE cash shares can be shorted only intraday; an
+            uncovered short goes to NSE's auction). A BUY that covers a short you hold
+            (negative shares) is an exit.
 
 What blocks an entry (on top):
 
@@ -145,7 +155,7 @@ KITE_FIELDS = ("tool", "legacy_tool", "mode", "variety", "exchange", "tradingsym
 FINGERPRINT_FIELDS = COMPAT_FIELDS + KITE_FIELDS + ("legs", "flat_by", "style")
 # the keys of order["plan"] this check reads (the rest of "plan" and "why" are notes)
 PLAN_FINGERPRINT_KEYS = ("entry", "stop", "target", "flat_by", "product", "date", "valid_until", "hold_until",
-                         "mode", "provisional", "next_session_plan", "budget")
+                         "mode", "provisional", "next_session_plan", "budget", "direction")
 PRICE_FIELDS = ("limit_price", "stop_price", "take_profit_limit_price", "stop_loss_stop_price",
                 "stop_loss_limit_price", "price", "trigger_price", "lower_trigger_value", "lower_limit_price",
                 "upper_trigger_value", "upper_limit_price")
@@ -803,6 +813,41 @@ def asset_problems(v, o, c):
     return reasons, warns
 
 
+# ---------------------------------------------------------------- intraday shorts
+
+def short_problems(o, v, plan, stop_leg, stop_trig, ref):
+    """Why a SELL that opens a short cannot pass, or [] (docs/design/shorts-zones.md): it must be an intraday
+    MIS order with ONE SL BUY stop leg above the entry, placed after the sale fills, and not a swing plan. A CNC
+    (delivery) short is always blocked: NSE cash shares can be sold short only intraday."""
+    out = []
+    product = v["product"]
+    if product == "CNC":
+        return ["short: a delivery (CNC) short sale is never allowed: NSE cash-market shares can be sold short only "
+                "intraday (MIS) and must be bought back the same day; a delivery short that is not covered goes to "
+                "NSE's auction with a penalty. If you hold %s, record the fill first (ticket.py fill)" % v["sym"]]
+    if product != "MIS":
+        return ["short: a short sale must be intraday (product MIS)"]
+    mode = str(plan.get("mode") or "").lower()
+    hold, day = str(plan.get("hold_until") or ""), str(plan.get("date") or "")
+    if mode == "swing" or (hold and day and hold[:10] > day[:10]) or v["variety"] == "amo":
+        out.append("short: this is a swing (or AMO) plan; shorts are intraday only (MIS, covered the same day)")
+    if not stop_leg:
+        out.append("short: an intraday short needs its stop: an SL BUY leg above the entry, placed right after the "
+                   "sale fills (trader-budget writes it from a short plan)")
+        return out
+    a = stop_leg.get("args") or {}
+    if str(a.get("transaction_type") or "").upper() != "BUY":
+        out.append("short: the stop leg of a short must be an SL BUY")
+    if str(a.get("order_type") or "").upper() not in ("SL", "SL-M"):
+        out.append("short: the stop leg of a short must be an SL (stop-loss) BUY order")
+    if str(stop_leg.get("when") or "") != "after_entry_fill":
+        out.append("short: the SL BUY stop must wait for the sale to fill (\"when\": \"after_entry_fill\")")
+    if stop_trig is None or (ref is not None and stop_trig <= ref + CENT):
+        out.append("short: the stop %s must be above the entry %s for a short" % (
+            rupees(stop_trig) if stop_trig is not None else "(none)", rupees(ref) if ref else "?"))
+    return out
+
+
 # ---------------------------------------------------------------- the check
 
 def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=None, price_times=None,
@@ -934,11 +979,15 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
                                % (_num(ll), _num(stop_lim)))
             stop_trig = stop_trig if stop_trig is not None else lt
             stop_lim = stop_lim if stop_lim is not None else ll
-            if str(a.get("transaction_type", "SELL")).upper() != "SELL":
-                reasons.append("format: the stop leg of a buy must be a SELL")
+            want_tt = "BUY" if side == "sell" else "SELL"
+            if str(a.get("transaction_type", want_tt)).upper() != want_tt:
+                reasons.append("format: the stop leg of a %s must be a %s" % (side or "buy", want_tt))
             if str(stop_leg.get("when") or "") == "now" and side == "buy":
                 reasons.append("format: the stop leg must wait for the entry fill (\"when\": \"after_entry_fill\"); a "
                                "sell stop placed first would open a short if it triggered")
+            if str(stop_leg.get("when") or "") == "now" and side == "sell":
+                reasons.append("format: the stop leg must wait for the short sale to fill (\"when\": "
+                               "\"after_entry_fill\"); a buy stop placed first would open a long if it triggered")
             lq = _f(a.get("quantity"))
             if lq is not None and q is not None and int(round(lq)) != q:
                 reasons.append("format: the stop leg is for %s shares, the entry for %d" % (_num(lq), q))
@@ -999,6 +1048,10 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
         if stop_lim is not None and stop_trig is not None and stop_lim > stop_trig + CENT and side == "buy":
             reasons.append("format: the stop's limit %s is above its trigger %s; a sell SL needs trigger >= limit"
                            % (_num(stop_lim), _num(stop_trig)))
+        if stop_lim is not None and stop_trig is not None and stop_lim < stop_trig - CENT and side == "sell" \
+                and stop_leg is not None:
+            reasons.append("format: the stop's limit %s is below its trigger %s; a buy SL needs limit >= trigger"
+                           % (_num(stop_lim), _num(stop_trig)))
         if o.get("stop_loss_limit_price") is not None and o.get("stop_loss_stop_price") is None and not stop_leg:
             reasons.append("format: stop_loss_limit_price needs a stop_loss_stop_price")
 
@@ -1012,11 +1065,12 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
             ref, ref_from = v["limit"], "limit"
         elif v["ktype"] == "SL-M" and v["trigger"]:
             ref, ref_from = v["trigger"], "stop price"
+        worst_of = min if side == "sell" else max          # a sale's worst price is the lower one
         if ref is None:
             cands = [(p, w) for p, w in ((plan_entry, "plan"), (live, "price")) if p]
             if cands:
-                ref, ref_from = max(cands, key=lambda x: x[0])
-                if live and ref_from == "price" and plan_entry and live > plan_entry + CENT:
+                ref, ref_from = worst_of(cands, key=lambda x: x[0])
+                if live and ref_from == "price" and plan_entry and side != "sell" and live > plan_entry + CENT:
                     info.append("%s last %s is above the plan's entry %s: the risk is measured from %s"
                                 % (sym, rupees(live), rupees(plan_entry), rupees(ref)))
             elif sym in prices:
@@ -1026,8 +1080,8 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
         if ref_from in ("limit", "stop price"):
             cands = [(p, w) for p, w in ((plan_entry, "plan"), (live, "price")) if p]
             if cands:
-                expected, exp_from = max(cands, key=lambda x: x[0])
-                if expected > ref:
+                expected, exp_from = worst_of(cands, key=lambda x: x[0])
+                if (expected < ref) if side == "sell" else (expected > ref):
                     expected, exp_from = ref, ref_from
         if plan_entry and live is None and sym in prices and price_times is not None and v["ktype"] == "MARKET":
             warns.append("the %s price in trader/prices.json is older than %d minutes: not used"
@@ -1041,6 +1095,8 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
         exiting = False
         if side == "sell" and held > 1e-9 and q is not None:
             exiting = q <= held + 1e-9
+        if side == "buy" and held < -1e-9 and q is not None:
+            exiting = q <= -held + 1e-9                      # buying back (covering) an intraday short
         kind = "exit" if exiting else "entry"
         if unlisted:
             (reasons if kind == "entry" else warns).append(unlisted if kind == "entry" else
@@ -1083,11 +1139,34 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
                 later.append("position: %s would be %s, %.1f%% of the %s account, over your %s%% cap"
                              % (sym, money(pos_after), 100.0 * pos_after / total, money(total),
                                 _pct(c["max_position_pct"])))
+        short_entry = False
         if side == "sell" and sym and kind == "entry":
             over = (q > held + 1e-9) if q is not None else held <= 0
-            if over and not c.get("allow_short"):
-                reasons.append("short: selling more %s than you hold (%s shares); short selling is off (long only). "
-                               "If you bought it, record the fill first (ticket.py fill)" % (sym, _num(held)))
+            planned = (str(plan.get("direction") or "").lower() == "short"
+                       or str(plan.get("side") or "").lower() in ("short", "sell")
+                       or str(o.get("position_side") or "").lower() == "short"
+                       or (stop_leg is not None and str((stop_leg.get("args") or {}).get("transaction_type") or "")
+                           .upper() == "BUY"))
+            if over and not planned:
+                if v["product"] == "CNC" or not c.get("allow_short"):
+                    reasons.append("short: selling more %s than you hold (%s shares); that is not a planned intraday "
+                                   "short (an MIS sale with its SL BUY stop leg, from a short plan through "
+                                   "trader-budget), and a delivery (CNC) short is never allowed. If you bought it, "
+                                   "record the fill first (ticket.py fill)" % (sym, _num(held)))
+            elif over:
+                short_entry = True
+                why_not = short_problems(o, v, plan, stop_leg, stop_trig, ref)
+                if why_not:
+                    reasons.extend(why_not)
+                elif value is not None:
+                    after_cash = cash - value
+                    if after_cash < -CENT and not c.get("allow_margin"):
+                        later.append("cash: a short sale worth %s needs that much cash behind it (this pack uses no "
+                                     "leverage), and there is only %s" % (money(value), money(cash)))
+                    elif after_cash < buffer_inr - CENT:
+                        later.append("cash: a short sale worth %s leaves %s of cash unpledged, under your %s%% buffer "
+                                     "of %s" % (money(value), money(max(after_cash, 0)), _pct(c["cash_buffer_pct"]),
+                                                money(buffer_inr)))
 
         # day-trade checks: stop, loss, reward:risk, daily loss, trades, window
         max_loss = max_loss_net = chg = risk_ps = rr = rr_worst = None
@@ -1099,6 +1178,15 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
             long = side == "buy"
             later.extend(stale_reasons(now, product, v["variety"], plan, created))
             last_px = latest(sym) if sym else None
+            if last_px is not None and not long and stop and short_entry:
+                if last_px >= stop - CENT:
+                    later.append("stopped out: %s last %s is at or above the stop %s: the short has failed, and the "
+                                 "stop-loss buy cannot sit above the market (Kite rejects an SL buy whose trigger is "
+                                 "below the last price, or it fires at once). Skip it or make a new plan"
+                                 % (sym, rupees(last_px), rupees(stop)))
+                elif target and last_px <= target + CENT:
+                    later.append("target: %s last %s is already at or below the short's target %s: the fall has "
+                                 "happened. Skip it or make a new plan" % (sym, rupees(last_px), rupees(target)))
             if last_px is not None and long and stop:
                 if last_px <= stop + CENT:
                     later.append("stopped out: %s last %s is at or below the stop %s: the setup has failed, and the "
@@ -1134,7 +1222,10 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
                     chg = 0.0
                     if shares and product in PRODUCTS:
                         try:
-                            chg = costs.charges(shares * ref, shares * stop_worst, product)["total"]
+                            if long:
+                                chg = costs.charges(shares * ref, shares * stop_worst, product)["total"]
+                            else:       # a short: the sale is the sell leg, the cover at the stop the buy leg
+                                chg = costs.charges(shares * stop_worst, shares * ref, product)["total"]
                         except (ValueError, KeyError):
                             chg = 0.0
                     max_loss_net = round(max_loss + chg, 2)
@@ -1155,6 +1246,14 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
                             if min_rr and rr < min_rr - 1e-9:
                                 later.append("reward:risk: %.2f (target %s, entry %s, stop %s) is under your minimum %s"
                                              % (rr, rupees(target), rupees(exp), rupees(stop), _num(min_rr)))
+                            if not long and (abs(ref - exp) > CENT or abs(stop_worst - stop) > CENT) \
+                                    and stop_worst - ref > CENT and ref - target > CENT:
+                                rr_worst = round(int(round((ref - target) * 100)) /
+                                                 float(int(round((stop_worst - ref) * 100))), 2)
+                                if min_rr and rr_worst < min_rr - 1e-9 and not (rr < min_rr - 1e-9):
+                                    warns.append("worst case reward:risk %.2f is under your minimum %s: sold at its "
+                                                 "limit %s and stopped at the stop's buy limit %s"
+                                                 % (rr_worst, _num(min_rr), rupees(ref), rupees(stop_worst)))
                             if long and (abs(ref - exp) > CENT or abs(stop_worst - stop) > CENT) \
                                     and ref - stop_worst > CENT:
                                 rr_worst = round(int(round((target - ref) * 100)) /
@@ -1206,8 +1305,9 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
                                money(loss_today + batch_loss), money(day_cap) if day_cap else "no limit on"))
             if product == "MIS" and kind == "entry":
                 eff, _r, fb_notes = flat_by_check(c, o.get("flat_by") or plan.get("flat_by"), now.date())
-                info.append("MIS (intraday): flat by %s IST today, win or lose%s"
-                            % (hm(eff), " (not 15:15: the closing-auction rule until 4-Dec-2026)" if fb_notes else ""))
+                info.append("MIS (intraday): %s by %s IST today, win or lose%s"
+                            % ("a short sale bought back (covered)" if short_entry else "flat",
+                               hm(eff), " (not 15:15: the closing-auction rule until 4-Dec-2026)" if fb_notes else ""))
             elif product == "CNC" and kind == "entry":
                 info.append("CNC (delivery, swing): not bound by the 09:30-14:30 intraday window; the stop and "
                             "target go on a GTT after the fill")
@@ -1240,6 +1340,9 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
                     acct["cash"] -= value
                     acct["values"][sym] = acct["values"].get(sym, 0.0) + value
                     acct["shares"][sym] = held + q
+                elif side == "sell" and short_entry:
+                    acct["cash"] -= value                     # the cash that backs the short (no leverage)
+                    acct["shares"][sym] = held - q
                 elif side == "sell":
                     acct["cash"] += value
                     acct["values"][sym] = max(acct["values"].get(sym, 0.0) - value, 0.0)
@@ -1256,6 +1359,7 @@ def check(orders, cfg, portfolio=None, prices=None, state=None, today=None, now=
             "stop": stop, "stop_limit": stop_worst if stop_worst != stop else None, "target": target,
             "risk_per_share": risk_ps, "max_loss": max_loss, "charges_at_stop": chg, "max_loss_net": max_loss_net,
             "reward_risk": rr, "reward_risk_worst": rr_worst, "fingerprint": fingerprint(o), "verdict": verdict,
+            "short": bool(short_entry),
             "reasons": reasons, "warnings": warns, "info": info,
         })
 
@@ -1375,7 +1479,7 @@ def main(argv=None):
                     help="your account; if missing, a fresh account funded with the budget")
     ap.add_argument("--prices", default="trader/prices.json")
     ap.add_argument("--quote", action="store_true",
-                    help="fetch fresh delayed quotes through nsetrader.data (Yahoo, then Moneycontrol, then NSE)")
+                    help="fetch fresh delayed quotes through nsetrader.data (Moneycontrol, then NSE)")
     ap.add_argument("--state", default="trader/state/broker.json", help="what trader-broker placed today")
     ap.add_argument("--now", help="pretend it is this IST time, e.g. \"2026-11-19 09:36\"")
     ap.add_argument("--today", help="YYYY-MM-DD (default: today in IST)")
