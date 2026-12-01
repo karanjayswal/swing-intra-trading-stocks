@@ -26,6 +26,7 @@ from tests.test_bigmoney import FakeNet as BigNet
 from tests.test_bigmoney import GN
 from tests.test_fundamentals import Router
 from tests.test_newsscore import NAMES, NEWS
+from tests.test_newsscore import FakeNet as NewsNet
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MARKET = os.path.join(ROOT, "tests", "fixtures", "market")
@@ -34,8 +35,9 @@ LIVE = os.environ.get("NSETRADER_LIVE") == "1"
 NOW = "2026-11-24 10:00"
 EMPTY_RSS = b"<?xml version='1.0'?><rss><channel><title>none</title></channel></rss>"
 ALLOWED_HOSTS = {"news.google.com", "www.nseindia.com", "www.nseindia.in", "archives.nseindia.com",
-                 "nsearchives.nseindia.com", "nsearchives.nseindia.in"}
-_ENV = ("NSETRADER_NOW", "NSETRADER_FIXTURES", "NSETRADER_PROVIDERS", "NSETRADER_CACHE")
+                 "nsearchives.nseindia.com", "nsearchives.nseindia.in",
+                 "economictimes.indiatimes.com"}     # the one news source since 2026-12-01 (ET section feeds)
+_ENV = ("NSETRADER_NOW", "NSETRADER_FIXTURES", "NSETRADER_PROVIDERS", "NSETRADER_CACHE", "NSETRADER_GEMINI")
 
 
 def _raw(*parts):
@@ -53,6 +55,7 @@ class StockNet(object):
         self.lock = threading.Lock()
         self.router = Router()
         self.big = BigNet()
+        self.etnews = NewsNet()
         self.fail = tuple(fail)
 
     def __call__(self, url, session=None, **kw):
@@ -62,6 +65,8 @@ class StockNet(object):
             if frag in url:
                 raise net.NetError("HTTP 503 from fake", status=503, url=url, host="fake")
         u = urllib.parse.unquote_plus(url)
+        if "economictimes" in u:              # one news source since 2026-12-01: ET site search + section feeds
+            return self.big(url, session=session) if "target price" in u else self.etnews(url, session=session)
         if "news.google.com" in url:
             if "target price" in u:
                 for name, f in GN.items():
@@ -93,7 +98,8 @@ class Offline(unittest.TestCase):
     def setUp(self):
         self.saved = {k: os.environ.get(k) for k in _ENV}
         self.cache = tempfile.mkdtemp(prefix="analyze-")
-        os.environ.update(NSETRADER_NOW=NOW, NSETRADER_FIXTURES=MARKET, NSETRADER_CACHE=self.cache)
+        os.environ.update(NSETRADER_NOW=NOW, NSETRADER_FIXTURES=MARKET, NSETRADER_CACHE=self.cache,
+                          NSETRADER_GEMINI="0")      # deterministic offline: no Gemini call even with a key
         os.environ.pop("NSETRADER_PROVIDERS", None)
         self.real_fetch = net.fetch
         self.net = StockNet()
@@ -188,7 +194,9 @@ class EndToEnd(Offline):
         self.assertEqual(r["big_money"]["score"], b["score"])
         self.assertEqual(r["big_money"]["components"], b["components"])
         self.assertTrue(r["big_money"]["components"]["holdings"]["used"])      # the shareholding was passed in
-        self.assertGreaterEqual(len(r["big_money"]["broker_calls"]), 1)
+        # since 2026-12-01 broker calls come from ET headlines only; the captures hold none on RIL before 24-Nov
+        # (it was >= 1 with the multi-outlet Google capture), so the wiring is checked by equality
+        self.assertEqual(r["big_money"]["broker_calls"], b["broker_calls"])
 
     def test_technical_and_smc(self):
         t = self.res["technical"]
