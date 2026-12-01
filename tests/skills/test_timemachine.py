@@ -446,8 +446,8 @@ class Plans(unittest.TestCase):
             (dict(entry_time=None, entry_bar=None), "entry_time"),
             (dict(interval="1m"), "5-minute bars only"),
             (dict(stop=3410.0), "stop < entry < target"),
-            (dict(side="sell"), "long only"),
-            (dict(side="short"), "long only"),
+            (dict(side="sell"), "replays long day trades only"),
+            (dict(side="short"), "already in the picker's result"),
             (dict(symbol=""), "NSE ticker"),
             (dict(symbol="RELIANCE.BO"), ".BO"),
             (dict(entry="abc"), "number for entry"),
@@ -770,7 +770,9 @@ class Cli(unittest.TestCase):
                             "--target", "3378.1", "--entry-time", "09:35", "--date", "2026-11-19", "--offline", MM,
                             "--now", NOW])
         self.assertEqual(code, 1)
-        self.assertIn("long only", err)
+        self.assertIn("replays long day trades only", err)
+        self.assertIn("already in the picker's result", err)
+        self.assertNotIn("never shorts", err)
 
     def test_now_from_the_environment(self):
         os.environ["NSETRADER_NOW"] = NOW
