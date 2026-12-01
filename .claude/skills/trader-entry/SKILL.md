@@ -3,7 +3,7 @@ name: trader-entry
 description: >-
   Entry Timer for NSE India. Watches a setup bar by bar and tells you the
   moment to get in. Reads delayed 1-minute or 5-minute bars of a .NS stock
-  through nsetrader (Yahoo, then Moneycontrol), builds the opening range from
+  through nsetrader (Moneycontrol), builds the opening range from
   the 09:15 open (the 09:15, 09:20 and 09:25 five-minute bars, 09:15 to 09:30
   IST) and calls the entry on the first completed bar that CLOSES above the
   range high, or above a rupee level you give it (like the previous session's
@@ -61,7 +61,7 @@ day bar by bar without waiting.
 | --- | --- |
 | `trader/watchlist.json` | the scanner's hits (`hits[].symbol`, and `hits[].level` for `--setup level`), for `watchlist` |
 | `trader/config.json` | `no_entries_before` (09:30), `no_entries_after` (14:30) and `flat_by` (15:15), IST. Optional. The flat-by is never later than the session's (15:05 until 4-Dec-2026) and no entry is allowed at or after it |
-| bars | `nsetrader.data.get_series`: delayed, unofficial, can lag. Yahoo answers HTTP 429 from some networks; Moneycontrol then serves the bars |
+| bars | `nsetrader.data.get_series`: delayed, unofficial, can lag. Moneycontrol serves the bars (Yahoo is not used by default; `--providers` names another order) |
 | `trader/entry.json` | with `check --write`, or when `watch` triggers: symbol, setup, status, time, bar, price, level, opening range, plus `currency` INR, `exchange` NSE, `product` MIS, `flat_by`, `entry_window` |
 
 The full list of keys added for India is in `docs/skills/trader-entry.md`.
@@ -154,7 +154,9 @@ midpoint, rounded down to the tick, ₹2,419.30, target 2R at ₹2,491.90.
   are unofficial and can lag. Say so when a minute matters.
 - A signal is information, not an order, and not a promise. Nothing here
   promises winning trades or money.
-- Long side only: this pack plans longs only, no short selling. If the user
+- Long side only: this pack's entry timer watches longs only (an intraday short from
+  /trader-pick `--side short` is timed by its own plan: sell below its trigger
+  between 09:30 and 14:30; this script does not watch it). If the user
   wants a short, say that.
 - One trigger per setup per day: the first close above. Later closes do not
   reset it.
