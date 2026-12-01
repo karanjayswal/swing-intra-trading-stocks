@@ -5,13 +5,18 @@ BaseHTTPRequestHandler. vercel.json rewrites every path (/, /static/*, /api/*) t
 the same Handler serves the page and the JSON API exactly as `python3 app/server.py` does locally.
 
 Differences from the local server (all in this file or behind `server.hosted`):
-- no background jobs: POST /api/pick runs the search inside the request and returns the result
-  (the next request may reach another instance, and nothing runs between requests);
+- no background jobs: POST /api/pick, /api/analyze, /api/news-picks and /api/us-pick run inside the request
+  and return the finished job (the next request may reach another instance, and nothing runs between
+  requests); every stage keeps to the 300 s ceiling (the picker's live check and news read the time left,
+  news-picks gives the news 60 s, the US pick 240 s);
 - the Host check is skipped (the platform routes by Host) and the CSRF check compares Origin with
   the deployment's own host;
 - the cache lives in /tmp (the only writable folder on Vercel) and lasts as long as the instance;
 - optional access key: set NSETRADER_ACCESS_KEY in the Vercel project's environment variables to
   require it (HTTP Basic auth, any user name, the key as the password). Without it the site is public.
+- Gemini (news sentiment): GEMINI_API_KEY (and optionally GEMINI_MODEL, GEMINI_MAX_CALLS_PER_HOUR) from the
+  project's environment variables; without a key the lexicon reads the headlines. The key never appears in
+  an answer (GET /api/status shows only gemini.status()).
 """
 import os
 import sys
@@ -46,6 +51,8 @@ class HostedServer:
         self.started = time.time()
         self.ticker_cache = None
         self.ticker_lock = threading.Lock()
+        self.news_cache = {}
+        self.news_lock = threading.Lock()
         self.server_address = ("0.0.0.0", 443)
 
 
