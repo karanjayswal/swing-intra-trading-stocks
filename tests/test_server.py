@@ -699,6 +699,282 @@ class RealModeCase(unittest.TestCase):
         self.assertIn("2026-11-24", [h["date"] for h in doc["holidays"]])
 
 
+class Phase2RealCase(unittest.TestCase):
+    """Real mode, offline: /api/news, /api/news-picks, /api/livecheck, /api/us-pick, /api/us-status and the new
+    /api/status fields (docs/design/news.md, livecheck.md, us.md). Network calls are replaced by fixtures."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd = server.make_server(port=0, mock=False)
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        cls.thread.start()
+        cls.c = Client(cls.httpd.server_address[1])
+        cls.cache = tempfile.mkdtemp(prefix="nsetrader-server-p2-")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+        import shutil
+        shutil.rmtree(cls.cache, ignore_errors=True)
+
+    def fx(self, now="2026-11-24 10:00", **extra):
+        e = dict(NSETRADER_FIXTURES=FIXTURES, NSETRADER_NOW=now, NSETRADER_PROVIDERS=None,
+                 NSETRADER_CACHE=self.cache, NSETRADER_GEMINI="0")
+        e.update(extra)
+        return env(**e)
+
+    def wait(self, job_id, timeout=240):
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            res, job = self.c.json("GET", "/api/job/" + job_id)
+            if job["state"] in ("done", "error"):
+                return job
+            time.sleep(0.1)
+        self.fail("job did not finish")
+
+    def test_status_has_gemini_providers_and_live_check_never_the_key(self):
+        with self.fx(GEMINI_API_KEY="AIzaTESTKEYTESTKEYTESTKEYTESTKEY00", NSETRADER_GEMINI="1"):
+            res, payload = self.c.request("GET", "/api/status")
+        self.assertEqual(res.status, 200)
+        self.assertNotIn(b"AIzaTESTKEY", payload)
+        doc = json.loads(payload)
+        self.assertTrue({"available", "reason", "model", "calls_last_hour", "max_calls_per_hour"} <= set(doc["gemini"]))
+        self.assertTrue(doc["gemini"]["available"])
+        self.assertEqual(doc["data_providers"]["order"], ["fixture"])
+        self.assertIn("not used by default", doc["data_providers"]["yahoo"])
+        self.assertEqual(doc["live_check"]["enabled"], False)             # fixtures alone: nothing live to check
+        with env(NSETRADER_FIXTURES=None, NSETRADER_PROVIDERS=None, NSETRADER_LIVECHECK=None):
+            _res, doc = self.c.json("GET", "/api/status")
+        self.assertEqual(doc["live_check"], {"enabled": True, "reason": None})
+        self.assertEqual(doc["data_providers"]["order"], ["moneycontrol"])
+
+    def test_news_is_cached_and_validated(self):
+        from unittest import mock
+        from nsetrader import newspicks
+        calls = []
+
+        def fake(**kw):
+            calls.append(kw)
+            return {"ok": True, "kind": "market_news", "world": {"items": []}, "india": {"items": []},
+                    "note": newspicks.NOTE, "disclaimer": "d"}
+        self.httpd.news_cache.clear()
+        with mock.patch.object(newspicks, "market_news", fake):
+            res, a = self.c.json("GET", "/api/news")
+            res2, b = self.c.json("GET", "/api/news")
+            res3, c = self.c.json("GET", "/api/news?hours=48")
+        self.httpd.news_cache.clear()
+        self.assertEqual((res.status, res2.status, res3.status), (200, 200, 200))
+        self.assertEqual(len(calls), 2)
+        self.assertEqual(calls[0], {"hours": 24, "budget_s": server.NEWS_BUDGET_S})
+        self.assertEqual((a["cached"], b["cached"], c["cached"]), (False, True, False))
+        self.assertEqual(a["kind"], "market_news")
+        for q in ("hours=0", "hours=73", "hours=abc", "hours=-1"):
+            res, doc = self.c.json("GET", "/api/news?" + q)
+            self.assertEqual(res.status, 400, q)
+            self.assertEqual(doc["field"], "hours")
+        res, _ = self.c.json("POST", "/api/news", {"x": 1})
+        self.assertEqual(res.status, 405)
+
+    def test_news_picks_runs_suggest_then_the_picker(self):
+        from unittest import mock
+        from nsetrader import newspicks
+        seen = {}
+
+        def fake_suggest(universe, **kw):
+            seen.update(kw, universe=universe)
+            return {"ok": True, "kind": "news_picks", "symbols": ["TITAN.NS", "INDIGO.NS", "BEL.NS"],
+                    "candidates": [], "counts": {"scanned_headlines": 9}, "note": newspicks.NOTE, "disclaimer": "d"}
+        body = {"capital": 500000, "pct": 8, "period": "2w", "risk_amount": 30000, "universe": "nifty50", "top": 5}
+        with self.fx(), mock.patch.object(newspicks, "suggest", fake_suggest):
+            res, doc = self.c.json("POST", "/api/news-picks", body)
+            self.assertEqual(res.status, 200, doc)
+            job = self.wait(doc["job_id"])
+        self.assertEqual(job["state"], "done", job.get("error"))
+        r = job["result"]
+        self.assertEqual(seen["universe"], "nifty50")
+        self.assertEqual(seen["top"], 5)
+        self.assertEqual(seen["budget_s"], server.NEWS_PICKS_BUDGET_S)
+        self.assertEqual(r["news"]["symbols"], ["TITAN.NS", "INDIGO.NS", "BEL.NS"])
+        self.assertIsNone(r["reason"])
+        self.assertEqual(r["pick"]["inputs"]["universe"], "custom")
+        self.assertEqual(r["pick"]["inputs"]["symbols"], ["TITAN.NS", "INDIGO.NS", "BEL.NS"])
+        self.assertIn("live_check", r["pick"])
+        self.assertTrue(RESULT_KEYS <= set(r["pick"]))
+
+    def test_news_picks_without_symbols_says_why(self):
+        from unittest import mock
+        from nsetrader import newspicks
+        empty = {"ok": True, "kind": "news_picks", "symbols": [], "candidates": [],
+                 "counts": {"scanned_headlines": 40, "naming_universe": 3}, "note": newspicks.NOTE, "disclaimer": "d"}
+        with self.fx(), mock.patch.object(newspicks, "suggest", lambda *a, **k: empty):
+            res, doc = self.c.json("POST", "/api/news-picks", {"capital": 100000, "pct": 3, "period": "1w"})
+            job = self.wait(doc["job_id"])
+        r = job["result"]
+        self.assertIsNone(r["pick"])
+        self.assertIn("does not point at any stock", r["reason"])
+        self.assertIn("40 Economic Times headlines", r["reason"])
+
+    def test_news_picks_validation(self):
+        bad = [({"pct": 3, "period": "1w"}, "capital"),
+               ({"capital": 1e5, "pct": 3, "period": "1w", "universe": "all"}, "universe"),
+               ({"capital": 1e5, "pct": 3, "period": "1w", "universe": "custom"}, "symbols"),
+               ({"capital": 1e5, "pct": 3, "period": "1w", "top": 0}, "top"),
+               ({"capital": 1e5, "pct": 3, "period": "1w", "top": 21}, "top"),
+               ({"capital": 1e5, "pct": 3, "period": "1w", "symbols": ["A%d" % k for k in range(51)]}, "symbols"),
+               ({"capital": 1e5, "pct": 3, "period": "soon"}, "period")]
+        for body, field in bad:
+            res, doc = self.c.json("POST", "/api/news-picks", body)
+            self.assertEqual(res.status, 400, body)
+            self.assertEqual(doc["field"], field, body)
+        p = server.parse_news_picks_request({"capital": "5L", "pct": 3, "period": "1w", "symbols": "tcs, m&m"})
+        self.assertEqual((p["universe"], p["symbols"], p["top"]), ("custom", ["TCS.NS", "M&M.NS"], 10))
+
+    def test_livecheck_now(self):
+        plan = {"mode": "intraday", "entry": 818.95, "stop": 812.6, "target": 827.1, "session_date": "2026-11-17",
+                "since": "2026-11-17T10:15:00+05:30", "valid_until": "2026-11-17T10:30:00+05:30"}
+        with self.fx("2026-11-17 10:16"):
+            res, doc = self.c.json("POST", "/api/livecheck", {"symbol": "HDFCBANK.NS", "plan": plan})
+        self.assertEqual(res.status, 200, doc)
+        self.assertEqual(doc["symbol"], "HDFCBANK.NS")
+        self.assertIn(doc["live_check"]["verdict"], ("invalidated", "no_live_data", "caution", "confirmed", "neutral"))
+        self.assertEqual(doc["check"]["provider"], "fixture")
+        self.assertEqual(set(doc["checks"]), {"HDFCBANK.NS"})
+        self.assertEqual(doc["budget_s"], server.LIVECHECK_BUDGET_S)
+        self.assertIn("not a forecast", doc["note"])
+        self.assertTrue(doc["disclaimer"])
+        bad = [({"symbol": "HDFCBANK.NS", "plan": dict(plan, stop=900)}, "plan"),
+               ({"symbol": "HDFCBANK.BO", "plan": plan}, "symbol"),
+               ({"plan": "x"}, "plan"),
+               ({}, "pick"),
+               ({"pick": [1]}, "pick"),
+               ({"picks": []}, "picks"),
+               ({"picks": [{}] * 11}, "picks"),
+               ({"pick": {"symbol": "TCS.NS"}}, "pick"),
+               ({"pick": {}, "mode": "weekly"}, "mode")]
+        for body, field in bad:
+            res, doc = self.c.json("POST", "/api/livecheck", body)
+            self.assertEqual(res.status, 400, (body, doc))
+            self.assertEqual(doc["field"], field, body)
+
+    def test_us_pick_and_status(self):
+        from unittest import mock
+        import functools
+        import nsetrader.us as us
+        fix = os.path.join(ROOT, "tests", "fixtures", "us")
+        body = {"capital_usd": "10k", "target_pct": 5, "horizon": "2w", "symbols": "AAPL, ABBV, TMO, DUK, MSFT"}
+        with env(NSETRADER_CACHE=self.cache, NSETRADER_US_NOW="2026-12-01 10:00"), \
+                mock.patch.object(us, "recommend", functools.partial(us.recommend, offline=fix)):
+            res, doc = self.c.json("POST", "/api/us-pick", body)
+            self.assertEqual(res.status, 200, doc)
+            job = self.wait(doc["job_id"])
+            res, st = self.c.json("GET", "/api/us-status")
+        self.assertEqual(job["state"], "done", job.get("error"))
+        r = job["result"]
+        self.assertEqual(r["kind"], "us-pick")
+        self.assertEqual(r["best"]["ticker"], "TMO")
+        self.assertEqual(r["query"]["capital_usd"], 10000)
+        self.assertEqual(res.status, 200)
+        self.assertIn(st["state"], ("open", "closed", "holiday"))
+        self.assertIn("now_et", st)
+        bad = [({"target_pct": 5}, "capital_usd"),
+               ({"capital_usd": 0, "target_pct": 5}, "capital_usd"),
+               ({"capital_usd": "lots", "target_pct": 5}, "capital_usd"),
+               ({"capital_usd": 1e4, "target_pct": 0}, "target_pct"),
+               ({"capital_usd": 1e4, "target_pct": 5, "horizon": "intraday"}, "horizon"),
+               ({"capital_usd": 1e4, "target_pct": 5, "horizon": "9m"}, "horizon"),
+               ({"capital_usd": 1e4, "target_pct": 5, "risk_usd": 2e4}, "risk_usd"),
+               ({"capital_usd": 1e4, "target_pct": 5, "risk_pct": 101}, "risk_pct"),
+               ({"capital_usd": 1e4, "target_pct": 5, "universe": "nifty50"}, "universe"),
+               ({"capital_usd": 1e4, "target_pct": 5, "symbols": ["RELIANCE.NS"]}, "symbols"),
+               ({"capital_usd": 1e4, "target_pct": 5, "signals": ["astrology"]}, "signals"),
+               ({"capital_usd": 1e4, "target_pct": 5, "top": 11}, "top")]
+        for b, field in bad:
+            res, doc = self.c.json("POST", "/api/us-pick", b)
+            self.assertEqual(res.status, 400, (b, doc))
+            self.assertEqual(doc["field"], field, b)
+        res, _ = self.c.json("GET", "/api/us-pick")
+        self.assertEqual(res.status, 405)
+
+    def test_new_posts_refuse_cross_site(self):
+        for path in ("/api/news-picks", "/api/livecheck", "/api/us-pick"):
+            res, _ = self.c.json("POST", path, {"capital": 1}, {"Origin": "https://evil.example"})
+            self.assertEqual(res.status, 403, path)
+            res, _ = self.c.json("POST", path, {"capital": 1}, {"Sec-Fetch-Site": "cross-site"})
+            self.assertEqual(res.status, 403, path)
+
+    def test_errors_scrub_keys(self):
+        self.assertEqual(server.scrub_paths("bad AIzaSyA1234567890abcdefghijk and ?key=abc123&x=1 x-goog-api-key: zz"),
+                         "bad [key] and ?key=[key]&x=1 x-goog-api-key: [key]")
+
+
+class Phase2MockCase(unittest.TestCase):
+    """--mock mode serves the app/mock samples for the new endpoints, and the pick samples carry the phase-2 keys."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.httpd = server.make_server(port=0, mock=True, mock_delay=0.1)
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever, kwargs={"poll_interval": 0.05}, daemon=True)
+        cls.thread.start()
+        cls.c = Client(cls.httpd.server_address[1])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+
+    def wait(self, job_id):
+        deadline = time.time() + 15
+        while time.time() < deadline:
+            _res, job = self.c.json("GET", "/api/job/" + job_id)
+            if job["state"] in ("done", "error"):
+                return job
+            time.sleep(0.05)
+        self.fail("mock job did not finish")
+
+    def test_samples_exist(self):
+        for name in ("news_market.json", "news_picks.json", "us_pick.json", "us_status.json", "livecheck.json"):
+            self.assertTrue(os.path.isfile(os.path.join(MOCK, name)), name)
+
+    def test_get_endpoints(self):
+        for path in ("/api/news", "/api/us-status"):
+            res, doc = self.c.json("GET", path)
+            self.assertEqual(res.status, 200, path)
+            self.assertTrue(doc["mock"])
+        res, doc = self.c.json("GET", "/api/status")
+        self.assertIn("gemini", doc)
+        self.assertIn("live_check", doc)
+        self.assertIn("not used by default", doc["data_providers"]["yahoo"])
+
+    def test_jobs_and_livecheck(self):
+        res, doc = self.c.json("POST", "/api/news-picks", {"capital": 100000, "pct": 3, "period": "1w"})
+        self.assertEqual(res.status, 200, doc)
+        job = self.wait(doc["job_id"])
+        self.assertEqual(job["state"], "done", job.get("error"))
+        self.assertTrue({"news", "pick"} <= set(job["result"]))
+        res, doc = self.c.json("POST", "/api/us-pick", {"capital_usd": 10000, "target_pct": 5, "horizon": "2w"})
+        self.assertEqual(res.status, 200, doc)
+        job = self.wait(doc["job_id"])
+        self.assertEqual(job["state"], "done", job.get("error"))
+        self.assertEqual(job["result"]["kind"], "us-pick")
+        res, doc = self.c.json("POST", "/api/us-pick", {"capital_usd": 10000, "target_pct": 5, "horizon": "intraday"})
+        self.assertEqual(res.status, 400)
+        res, doc = self.c.json("POST", "/api/livecheck", {"symbol": "TCS.NS", "plan": {"mode": "swing", "entry": 2,
+                                                                                       "stop": 1, "target": 3}})
+        self.assertEqual(res.status, 200, doc)
+        self.assertTrue(doc["mock"])
+
+    def test_pick_samples_carry_live_check_and_news(self):
+        res, doc = self.c.json("POST", "/api/pick", {"capital": 100000, "pct": 3, "period": "1w", "risk_amount": 1000})
+        job = self.wait(doc["job_id"])
+        r = job["result"]
+        self.assertIn("live_check", r)
+        self.assertIn("news", r)
+        for p in ([r["best"]] if r["best"] else []) + r["alternatives"]:
+            self.assertIn("live_check", p)
+            self.assertIn("news", p)
+
+
 class HelperCase(unittest.TestCase):
     def test_job_registry_limits_and_expiry(self):
         reg = server.JobRegistry(ttl=60, max_active=2)
@@ -912,7 +1188,7 @@ class FrontEndCase(unittest.TestCase):
     def test_js_syntax(self):
         if not os.path.exists(JSC):
             self.skipTest("JavaScriptCore jsc not available")
-        for name in ("app.js", "theme.js", "money.js"):
+        for name in ("app.js", "theme.js", "money.js", "news.js", "us.js"):
             out = subprocess.run([JSC, "-e", 'checkSyntax("%s")' % os.path.join(STATIC, name)],
                                  capture_output=True, text=True, timeout=60)
             self.assertEqual(out.returncode, 0, (name, out.stdout, out.stderr))
@@ -1392,7 +1668,15 @@ class AnalysisMockDataCase(unittest.TestCase):
             for banned in ("priceapi.moneycontrol", "api.moneycontrol", "price-forecast", "mccode", "displayLock"):
                 self.assertNotIn(banned, blob, (name, banned))
             for it in r["news"]["items"] + r["big_money"]["broker_calls"]:
-                self.assertTrue(it["url"].startswith("https://news.google.com/"), it["url"])
+                # NSE filings link to NSE's own files; Economic Times items are site-search links or ET pages
+                if it.get("official") or it.get("source") == "NSE filing":
+                    ok = it["url"].startswith(("https://nsearchives.nseindia.in/", "https://nsearchives.nseindia.com/",
+                                               "https://www.nseindia.com/", "https://www.nseindia.in/",
+                                               "https://nseindia.in/", "https://archives.nseindia.com/"))
+                else:
+                    ok = it["url"].startswith(("https://news.google.com/", "https://economictimes.indiatimes.com/",
+                                               "https://m.economictimes.com/"))
+                self.assertTrue(ok, it["url"])
             for l in r["fundamentals"]["links"]:
                 self.assertTrue(l["url"].startswith("https://nsearchives.nseindia.in/"), l["url"])
             self.assertIn("not investment advice", r["disclaimer"])
@@ -1452,7 +1736,8 @@ class AnalyzeFrontEndCase(unittest.TestCase):
 
     def test_tabs_search_and_states(self):
         h = self.html
-        for needle in ('href="#find"', 'href="#analyze"', 'aria-current="page"', 'role="combobox"', 'aria-controls="az-list"',
+        for needle in ('href="#find"', 'href="#analyze"', 'href="#news"', 'href="#us"', 'aria-current="page"',
+                       'role="combobox"', 'aria-controls="az-list"',
                        'aria-autocomplete="list"', 'role="listbox"', 'id="az-recent"', 'id="az-view"'):
             self.assertIn(needle, h)
         self.assertNotIn('id="analyze"', h)            # a hash route must not jump to an element
