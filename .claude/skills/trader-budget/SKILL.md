@@ -114,6 +114,16 @@ market protection):
 - **CNC (swing)**: after the fill, one GTT OCO (stop leg + target leg, both LIMIT, triggers at least
   0.25% from the last price). `--amo` queues the entry as an after-market order (16:00 to 08:58 IST).
 - **Sized on the worst case**: from the entry's limit price to the stop's limit price, charges included.
+- **Intraday short** (a plan with `"direction": "short"` from `/trader-pick --side short|both`; 2026-12-01,
+  docs/design/shorts-zones.md): MIS only. The entry is a SELL first: a marketable LIMIT sell at the reference
+  price - `entry_buffer_pct` rounded DOWN (`--limit`: a LIMIT sell at your price; a plan with `"entry_type":
+  "stop"`: an SL sell, trigger at the level, limit just below). Then ONE SL BUY stop right after the sale fills
+  (trigger = the plan's stop rounded UP, limit `stop_limit_gap_pct` higher, rounded UP); the target (`ltp <=
+  target`) and the flat-by MODIFY that stop into a LIMIT buy / a marketable LIMIT buy. The loss from the sell
+  limit up to the stop's buy limit, with both legs' charges (STT on the sale, stamp duty on the buy-back), fits
+  the risk budget, and the sale value fits the cash (no leverage). A fresh price at or above the stop, or at or
+  below the target, is a refusal. A CNC, AMO or swing short is refused: NSE cash shares can be sold short only
+  for the day, and a short not covered goes to NSE's auction with a penalty.
 
 The reference price: the limit with `--limit`. Otherwise the plan's entry, or
 the price in `trader/prices.json` / `--quote` if it is fresh (under 15 minutes
@@ -232,7 +242,7 @@ counts each one against `max_trades_per_day`. Use a separate config
 - Never size money the user has not said is for this. Ask for the budget and the risk in rupees.
 - Every number comes from the config, the plan, the prices or `nsetrader` (ticks, charges). Nothing is guessed.
 - No projections: never say what a trade will make. A target is a plan, not a forecast.
-- Free delayed prices (Yahoo, Moneycontrol, NSE bhavcopy) are unofficial and can lag. The broker's price is the one that fills.
+- Free delayed prices (Moneycontrol, NSE bhavcopy) are unofficial and can lag. The broker's price is the one that fills.
 - Symbols stay exactly as given with `.NS`; only `tradingsymbol` (the Kite field) is the bare NSE code.
 
 ## What it never does
@@ -251,6 +261,7 @@ MIS leverage) or short positions.
   user clicked Allow once on Claude's own card because the order tool is set to "Needs approval"
   (Customize > Connectors > tool permissions; in Claude Code an `ask` rule). Never set an order tool to
   "Always allow".
-- No F&O, margin (MTF, MIS leverage), short selling or crypto unless the config allows it and the user confirms.
+- No F&O, margin (MTF, MIS leverage) or crypto unless the config allows it and the user confirms. Short selling only as an
+  intraday (MIS) short from a short plan (SELL first, then ONE SL BUY stop); never a delivery or swing short.
 - Broker logins happen in the broker's own page (Kite uses OAuth in the browser); passwords, TOTPs and
   API keys never go in the chat.
