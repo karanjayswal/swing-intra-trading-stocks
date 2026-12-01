@@ -536,9 +536,21 @@ def size_trade_at_tick(plan, cfg, budget=None, limit=None, price=None, cash=None
         raise SizeError("the plan has no symbol (run trader-exit)")
     sym = norm(plan["symbol"])
     side = str(plan.get("side") or "buy").strip().lower()
-    if side != "buy":
-        raise SizeError("this pack sizes long (buy) trades only; the plan says %r (no short selling here)" % side)
+    short = side in ("sell", "short") or str(plan.get("direction") or "").lower() == "short"
+    if side not in ("buy", "sell", "short"):
+        raise SizeError("the plan's side must be buy (a long) or sell (an intraday short), not %r" % side)
+    if short and str(plan.get("direction") or "").lower() != "short":
+        st_, en_ = _f(plan.get("stop")), _f(plan.get("entry"))
+        if st_ is None or en_ is None or st_ <= en_:
+            raise SizeError("this pack sizes long (buy) trades only, plus intraday shorts from a short plan "
+                            "(\"direction\": \"short\", the stop above the entry); the plan says %r with its stop "
+                            "below the entry" % side)
     prod = str(product or plan.get("product") or c.get("product") or "MIS").strip().upper()
+    if short:
+        if prod != "MIS" or amo or str(plan.get("mode") or "intraday").lower() != "intraday":
+            raise SizeError("a short sale is intraday (MIS) only: NSE cash-market shares can be sold short only for "
+                            "the day and must be bought back before the close; a delivery (CNC) or swing short is never "
+                            "sized here (an uncovered short goes to NSE's auction)")
     if prod in ("NRML", "MTF"):
         raise SizeError("product %s is %s; this pack uses MIS (intraday) or CNC (delivery) with no leverage"
                         % (prod, "F&O" if prod == "NRML" else "margin trading funding"))
@@ -637,6 +649,10 @@ def size_trade_at_tick(plan, cfg, budget=None, limit=None, price=None, cash=None
     if not 0 <= buffer <= 2 or not 0 <= gap <= 5:
         raise SizeError("entry_buffer_pct must be 0 to 2 and stop_limit_gap_pct 0 to 5")
     slm = str(c.get("stop_order_type") or "SL").upper() == "SL-M"
+    if short:
+        return _size_short_tail(plan, c, cfg, notes, sym, prod, entry_plan, stop_plan, target_plan, budget, risk_inr,
+                                risk_src, risk_words, risk_amount, risk_pct, buf_pct, buffer, gap, slm, limit, buy_above,
+                                price, cash, today, now, pdate)
 
     # the entry: what one share can cost (worst) and what we expect to pay
     entry_type = str(plan.get("entry_type") or "").lower()
@@ -833,6 +849,185 @@ def size_trade_at_tick(plan, cfg, budget=None, limit=None, price=None, cash=None
     }
 
 
+def _size_short_tail(plan, c, cfg, notes, sym, prod, entry_plan, stop_plan, target_plan, budget, risk_inr, risk_src,
+                     risk_words, risk_amount, risk_pct, buf_pct, buffer, gap, slm, limit, buy_above, price, cash, today,
+                     now, pdate):
+    """size_trade_at_tick for an intraday SHORT plan (docs/design/shorts-zones.md): a SELL entry first (a marketable
+    LIMIT sell at the reference - the buffer, a LIMIT sell at your price, or an SL sell below the plan's level),
+    then ONE SL BUY stop above (trigger = the stop rounded UP, limit = stop_limit_gap_pct higher, rounded UP). The
+    loss from the sell limit up to the stop's buy limit, with both legs' charges (STT on the sale, stamp on the
+    buy-back), stays within the risk budget; the sale value is backed by cash (no leverage)."""
+    entry_type = str(plan.get("entry_type") or "").lower()
+    if buy_above is None and entry_type == "stop" and limit is None:
+        buy_above = True                      # the plan's sell-stop: an SL sell below its level
+    if buy_above is None and entry_type == "limit" and limit is None:
+        limit = entry_plan
+    trigger = None
+    stop0, tgt0 = tick_up(stop_plan), tick_up(target_plan)
+    if price is not None and price >= stop0 - EPS:
+        raise SizeError("%s last %s is at or above the stop %s: the short is already stopped out (the setup failed), "
+                        "and a stop-loss buy cannot sit above the market. No order. Skip it or make a new plan"
+                        % (sym, rupees(price), rupees(stop0)))
+    if price is not None and price <= tgt0 + EPS:
+        raise SizeError("%s last %s is at or below the short's target %s: the fall has already happened. No order. "
+                        "Skip it or make a new plan" % (sym, rupees(price), rupees(tgt0)))
+    if limit is not None:
+        worst = tick_down(limit)
+        expected, ref_from, kind = worst, "limit", "limit"
+    elif buy_above is not None:
+        lvl = entry_plan if buy_above is True else float(buy_above)
+        trigger = tick_down(lvl)
+        worst = tick_down(trigger * (1 - buffer / 100.0))
+        if worst >= trigger:
+            worst = tick_down(trigger - market.tick_size(max(trigger - 1e-6, 0.0)))
+        expected, ref_from, kind = trigger, "trigger", "sell_below"
+        if price is not None and price < worst:
+            raise SizeError("%s last %s is already below the sell-below limit %s: the fall has happened. Skip it or "
+                            "make a new plan" % (sym, rupees(price), rupees(worst)))
+    else:
+        if price is not None and tick_down(price) < tick_down(entry_plan):
+            expected, ref_from = tick_down(price), "price"
+        else:
+            expected, ref_from = tick_down(entry_plan), "plan"
+        worst = tick_down(expected * (1 - buffer / 100.0))
+        if worst >= expected:
+            worst = tick_down(expected - market.tick_size(max(expected - 1e-6, 0.0)))
+        kind = "marketable"
+    stop = stop0
+    if slm:
+        stop_limit = None
+        stop_worst = stop
+    else:
+        stop_limit = tick_up(stop * (1 + gap / 100.0))
+        if stop_limit <= stop:
+            stop_limit = tick_up(stop + market.tick_size(stop))
+        stop_worst = stop_limit
+    target = tgt0
+    if stop <= expected:
+        raise SizeError("the stop %s is not above the entry %s; a short needs its stop above" % (rupees(stop),
+                                                                                              rupees(expected)))
+    if target >= expected:
+        raise SizeError("the target %s is not below the entry %s: the fall has already happened. Skip it or make a "
+                        "new plan" % (rupees(target), rupees(expected)))
+    risk_c = int(round((stop - expected) * 100))
+    reward_c = int(round((expected - target) * 100))
+    worst_risk = round(stop_worst - worst, 2)
+    cash_buffer = round(budget * buf_pct / 100.0, 2)
+    available = budget - cash_buffer
+    cash_note = "budget %s minus the %s cash buffer" % (money(budget), money(cash_buffer))
+    if cash is not None and cash - cash_buffer < available - 0.005:
+        available = cash - cash_buffer
+        cash_note = "cash %s in trader/portfolio.json minus the %s buffer" % (money(cash), money(cash_buffer))
+    available = max(round(available, 2), 0.0)
+    money_limits = []
+    cap_pct = _f(c.get("max_position_pct"))
+    if cap_pct:
+        cap = round(budget * cap_pct / 100.0, 2)
+        money_limits.append({"name": "position cap", "inr": cap,
+                             "how": "%s%% of %s = %s / %s" % (_num(cap_pct), money(budget), money(cap), rupees(worst))})
+    max_order = _f(c.get("max_order"))
+    if max_order:
+        money_limits.append({"name": "max order", "inr": max_order, "how": "%s / %s" % (money(max_order), rupees(worst))})
+    money_limits.append({"name": "cash", "inr": available,
+                         "how": "%s = %s / %s (the sale is backed by cash: no leverage)" % (cash_note, money(available),
+                                                                                         rupees(worst))})
+    for l in money_limits:
+        l["usd"] = l["inr"]
+        l["per"] = worst
+        l["shares"] = shares_for(l["inr"], worst)
+    capital = min(l["inr"] for l in money_limits)
+    if capital > 0:
+        sized = costs.size_position(capital, worst, stop_worst, target if target < worst else None, "MIS",
+                                    risk_amount=risk_inr, side="short")
+        q_risk = int(sized["qty_by_risk"])
+    else:
+        q_risk = int(math.floor(risk_inr / worst_risk))
+    limits = [{"name": "max loss", "inr": risk_inr, "usd": risk_inr, "per": worst_risk, "shares": q_risk,
+               "how": "%s incl. charges / %s worst-case risk a share" % (money(risk_inr), rupees(worst_risk))}]
+    limits += money_limits
+    qty = max(0, min(l["shares"] for l in limits))
+    bound = [l["name"] for l in limits if l["shares"] == qty]
+    for l in limits:
+        l["binds"] = l["name"] == bound[0]
+    cost = round(qty * worst, 2)
+    gross = round(qty * worst_risk, 2)
+    chg_stop = chg_target = chg_sell = None
+    if qty:
+        chg_stop = costs.charges(qty * stop_worst, qty * worst, prod)          # buy = the cover, sell = the sale
+        chg_target = costs.charges(qty * target, qty * worst, prod)
+        chg_sell = costs.charges(0, qty * worst, prod)
+    loss_net = round(gross + (chg_stop["total"] if chg_stop else 0), 2)
+    profit = round(qty * (worst - target), 2) if qty else 0.0
+    profit_net = round(profit - (chg_target["total"] if chg_target else 0), 2)
+    refusal = None
+    if qty == 0:
+        if bound[0] == "max loss":
+            one = round(worst_risk + costs.charges(stop_worst, worst, prod)["total"], 2)
+            refusal = ("one share risks %s (the stop's buy limit %s minus the sell limit %s, plus charges), more than %s. "
+                       "No order. Skip this trade, or plan a closer stop." % (rupees(one), rupees(stop_worst),
+                                                                             rupees(worst), risk_words))
+        else:
+            how = [l["how"] for l in limits if l["name"] == bound[0]][0]
+            refusal = ("one share of %s sold short is worth %s, more than your %s limit (%s). No order."
+                       % (sym, rupees(worst), bound[0], how))
+    elif _f(c.get("min_reward_risk")) and reward_c < _f(c["min_reward_risk"]) * risk_c - EPS:
+        refusal = ("reward:risk %.2f (target %s, entry %s, stop %s) is under your minimum %s, so trader-risk "
+                   "would block it. No order. Skip it, or make a new plan." % (
+                       reward_c / float(risk_c), rupees(target), rupees(expected), rupees(stop),
+                       _num(c["min_reward_risk"])))
+    elif cost < float(_f(c.get("min_order")) or 0) - 0.005:
+        refusal = ("%d share%s of %s is %s, under your %s minimum order. No order."
+                   % (qty, "" if qty == 1 else "s", sym, money(cost), money(c["min_order"])))
+    warnings = []
+    if risk_inr > budget * costs.BUDGET_WARN_PCT / 100.0 + 0.005:
+        warnings.append("your risk budget of %s is %s%% of your %s budget. That is allowed, but it is a lot to lose "
+                        "on one trade; many traders risk 1-2%% per trade."
+                        % (money(risk_inr), pct1(risk_inr / budget * 100.0), money(budget)))
+    warnings.append("an intraday short: buy it back by the flat-by yourself; a short not covered before the close goes "
+                    "to NSE's auction with a penalty, and an upper circuit can stop you from buying back at the stop")
+    cap_risk = config_cap(c, budget)
+    if (risk_amount is not None or risk_pct is not None) and risk_inr > cap_risk + 0.005 \
+            and loss_net > cap_risk + 0.005 and not refusal:
+        warnings.append("you asked to risk %s, but trader-risk holds every trade to %s: it will block a loss of %s"
+                        % (money(risk_inr), money(cap_risk), money(loss_net)))
+    day = datetime.date.fromisoformat(pdate) if re.match(r"^\d{4}-\d{2}-\d{2}$", pdate) else (
+        datetime.date.fromisoformat(today) if today else market.now_ist().date())
+    fb, fb_notes = session_flat_by(c, plan, day, "your config's flat_by" if user_set(cfg, "flat_by")
+                                   else "the default flat_by (none in trader/config.json)")
+    flat_by = fb.strftime("%H:%M")
+    notes.extend(fb_notes)
+    if now is not None:
+        after = hhmm(c.get("no_entries_after")) or market.ENTRY_END
+        if now.date() == day and now.time() >= after:
+            warnings.append("it is %s IST: trader-risk blocks a new intraday (MIS) entry from %s"
+                            % (now.strftime("%H:%M"), after.strftime("%H:%M")))
+    return {
+        "symbol": sym, "side": "sell", "direction": "short", "setup": plan.get("setup", ""), "date": plan.get("date"),
+        "entry_time": plan.get("entry_time", ""), "entry_plan": round(entry_plan, 2),
+        "entry": worst, "entry_from": ref_from, "entry_expected": expected, "entry_kind": kind,
+        "trigger": trigger, "stop": stop, "stop_limit": stop_limit, "stop_worst": stop_worst, "target": target,
+        "risk_per_share": worst_risk, "risk_per_share_plan": round(risk_c / 100.0, 2),
+        "reward_risk": round(reward_c / float(risk_c), 2),
+        "stop_label": plan.get("stop_label", ""), "target_label": plan.get("target_label", ""),
+        "budget": budget, "cash_buffer_pct": buf_pct, "cash_buffer": cash_buffer, "cash_available": available,
+        "risk_budget": round(risk_inr, 2), "risk_budget_source": risk_src, "risk_words": risk_words,
+        "max_loss_per_trade_usd": round(risk_inr, 2), "max_loss_per_trade": round(risk_inr, 2),
+        "limits": limits, "qty": qty, "bound_by": bound[0],
+        "cost": cost, "max_loss": gross, "max_loss_net": loss_net,
+        "charges_at_stop": chg_stop["total"] if chg_stop else 0.0,
+        "charges_at_target": chg_target["total"] if chg_target else 0.0,
+        "buy_charges": 0.0, "sell_charges": chg_sell["total"] if chg_sell else 0.0,
+        "profit_at_target": profit, "profit_at_target_net": profit_net,
+        "limit_note": limit_note(qty, bound[0], limits, cost, loss_net, risk_inr, budget) if qty else None,
+        "flat_by": flat_by, "product": "MIS", "variety": "regular",
+        "valid_until": plan.get("valid_until"), "hold_until": plan.get("hold_until"), "mode": "intraday",
+        "provisional": bool(plan.get("provisional")), "next_session_plan": bool(plan.get("next_session_plan")),
+        "stop_order_type": "SL-M" if slm else "SL",
+        "order_type": "limit" if kind in ("limit", "marketable") else "stop_limit",
+        "currency": "INR", "exchange": "NSE", "refusal": refusal, "warnings": warnings, "notes": notes,
+    }
+
+
 def limit_note(qty, bound, limits, cost, loss_net, risk_inr, budget):
     """Which limit decided the size, and by how much, in plain words."""
     word = "share" if qty == 1 else "shares"
@@ -883,6 +1078,8 @@ def bracket_order_at_tick(s, ticket_no=1, today=None):
     `why` and `plan` are notes for trader-risk and trader-broker; they are never sent to Kite."""
     if s["refusal"] or s["qty"] <= 0:
         return None
+    if s.get("direction") == "short":
+        return _short_order(s, ticket_no, today)
     qty = int(s["qty"])
     code = symbols.nse_code(s["symbol"])
     day = datetime.date.fromisoformat(today) if today else (
@@ -971,31 +1168,119 @@ def bracket_order_at_tick(s, ticket_no=1, today=None):
     return o
 
 
+def _short_order(s, ticket_no=1, today=None):
+    """The one proposed order for an intraday short, Kite shape: the SELL entry now (a LIMIT sell, or an SL sell
+    below the level), then ONE SL BUY stop right after the sale fills, the target and the flat-by as modifies of
+    that stop (a LIMIT buy; a marketable LIMIT buy). Never two exit orders."""
+    qty = int(s["qty"])
+    code = symbols.nse_code(s["symbol"])
+    day = datetime.date.fromisoformat(today) if today else (
+        datetime.date.fromisoformat(s["date"]) if s.get("date") else market.now_ist().date())
+    sl_sell = s["entry_kind"] == "sell_below"
+    o = {"symbol": s["symbol"], "side": "sell", "position_side": "short", "qty": str(qty),
+         "type": "stop_limit" if sl_sell else "limit", "time_in_force": "day", "limit_price": _price(s["entry"])}
+    if sl_sell:
+        o["stop_price"] = _price(s["trigger"])
+    o.update({"order_class": "bracket", "take_profit_limit_price": _price(s["target"]),
+              "stop_loss_stop_price": _price(s["stop"])})
+    if s["stop_limit"] is not None:
+        o["stop_loss_limit_price"] = _price(s["stop_limit"])
+    entry_args = {"mode": "place", "variety": "regular", "exchange": "NSE", "tradingsymbol": code,
+                  "transaction_type": "SELL", "quantity": qty, "product": "MIS",
+                  "order_type": "SL" if sl_sell else "LIMIT", "price": round(s["entry"], 2)}
+    if sl_sell:
+        entry_args["trigger_price"] = round(s["trigger"], 2)
+    entry_args.update({"validity": "DAY", "tag": tag_for(day, ticket_no, "e")})
+    o.update({k: v for k, v in entry_args.items() if k != "mode"})
+    o["mode"] = "place"
+    o["tool"] = "orders"
+    o["legacy_tool"] = "place_order"
+    stop_args = {"mode": "place", "variety": "regular", "exchange": "NSE", "tradingsymbol": code,
+                 "transaction_type": "BUY", "quantity": qty, "product": "MIS"}
+    if s["stop_order_type"] == "SL-M":
+        stop_args.update({"order_type": "SL-M", "trigger_price": round(s["stop"], 2), "market_protection": -1})
+    else:
+        stop_args.update({"order_type": "SL", "trigger_price": round(s["stop"], 2), "price": round(s["stop_limit"], 2)})
+    stop_args.update({"validity": "DAY", "tag": tag_for(day, ticket_no, "s")})
+    fb = datetime.datetime.combine(day, hhmm(s["flat_by"]))
+    start = (fb - datetime.timedelta(minutes=FLATTEN_LEAD_MIN)).strftime("%H:%M")
+    o["legs"] = [
+        {"role": "entry", "when": "now", "tool": "orders", "legacy_tool": "place_order", "args": entry_args},
+        {"role": "stop", "when": "after_entry_fill", "qty_from": "entry.filled_quantity", "tool": "orders",
+         "legacy_tool": "place_order", "args": stop_args},
+        {"role": "target", "when": "ltp <= %s" % _price(s["target"]), "tool": "orders", "legacy_tool": "modify_order",
+         "args": {"mode": "modify", "variety": "regular", "order_id": "{stop.order_id}", "order_type": "LIMIT",
+                  "price": round(s["target"], 2)}},
+        {"role": "flatten", "when": "at %s IST (flat by %s IST)" % (start, s["flat_by"]), "tool": "orders",
+         "legacy_tool": "modify_order",
+         "args": {"mode": "modify", "variety": "regular", "order_id": "{stop.order_id}", "order_type": "LIMIT",
+                  "price": "{ltp_x_1.005_rounded_up}"}},
+    ]
+    o["broker"] = "kite"
+    o["currency"] = "INR"
+    o["style"] = "intraday"
+    o["flat_by"] = s["flat_by"]
+    setup = SETUP_WORDS.get(s["setup"], s["setup"] or "intraday short")
+    bound_words = {"max loss": s["risk_words"], "position cap": "position cap", "max order": "max order",
+                   "cash": "cash after the buffer"}[s["bound_by"]]
+    o["why"] = ("%s on %s: %d shares sold short (MIS), bound by %s (%d x %s = %s at the stop's buy limit + %s charges = "
+                "%s)" % (setup, s["symbol"], qty, bound_words, qty, rupees(s["risk_per_share"]), money(s["max_loss"]),
+                         money(s["charges_at_stop"]), money(s["max_loss_net"])))
+    o["plan"] = {"entry": s["entry_expected"], "entry_limit": s["entry"], "stop": s["stop"],
+                 "stop_limit": s["stop_limit"], "target": s["target"], "risk_per_share": s["risk_per_share"],
+                 "risk_per_share_plan": s["risk_per_share_plan"], "max_loss": s["max_loss"],
+                 "max_loss_net": s["max_loss_net"], "charges_at_stop": s["charges_at_stop"],
+                 "profit_at_target_net": s["profit_at_target_net"], "risk_budget": s["risk_budget"],
+                 "risk_budget_source": s["risk_budget_source"], "setup": s["setup"], "entry_time": s["entry_time"],
+                 "flat_by": s["flat_by"], "product": "MIS", "date": s["date"], "reward_risk": s["reward_risk"],
+                 "valid_until": s.get("valid_until"), "hold_until": s.get("hold_until"), "mode": "intraday",
+                 "provisional": s.get("provisional", False), "next_session_plan": s.get("next_session_plan", False),
+                 "budget": s["budget"], "direction": "short", "side": "short"}
+    if s.get("tick_ref_close"):
+        o["plan"]["tick_ref_close"] = s["tick_ref_close"]
+    return o
+
+
 def plan_report(s, order, notes=()):
     lines = []
     setup = SETUP_WORDS.get(s["setup"], s["setup"] or "setup")
     style = "MIS intraday" if s["product"] == "MIS" else "CNC delivery (swing)"
-    lines.append("%s buy, %s, %s, entry %s%s" % (s["symbol"], setup, style, rupees(s["entry_plan"]),
-                                                (" at " + s["entry_time"] + " IST") if s["entry_time"] else ""))
+    short = s.get("direction") == "short"
+    lines.append("%s %s, %s, %s, entry %s%s" % (s["symbol"], "SHORT SALE (sell first, buy back by the flat-by)"
+                                               if short else "buy", setup, style, rupees(s["entry_plan"]),
+                                               (" at " + s["entry_time"] + " IST") if s["entry_time"] else ""))
     lines.append("Stop %s%s. Target %s%s." % (rupees(s["stop"]), (": " + s["stop_label"]) if s["stop_label"] else "",
                                              rupees(s["target"]),
                                              (": " + s["target_label"]) if s["target_label"] else ""))
     for n in list(s.get("notes") or []) + list(notes):
         lines.append(n)
-    src = {"plan": "the plan's entry", "price": "the latest price, above the plan's entry", "limit": "your limit price",
-           "trigger": "the buy-above trigger"}[s["entry_from"]]
-    if s["entry_kind"] == "marketable":
+    src = {"plan": "the plan's entry", "price": ("the latest price, below the plan's entry" if short else
+                                                 "the latest price, above the plan's entry"),
+           "limit": "your limit price", "trigger": "the sell-below trigger" if short else "the buy-above trigger"}[
+        s["entry_from"]]
+    if short and s["entry_kind"] == "marketable":
+        how = "a marketable LIMIT sell at %s (%s - the entry buffer)" % (rupees(s["entry"]), rupees(s["entry_expected"]))
+    elif short and s["entry_kind"] == "limit":
+        how = "a LIMIT sell at %s" % rupees(s["entry"])
+    elif short:
+        how = "an SL sell: trigger %s, limit %s" % (rupees(s["trigger"]), rupees(s["entry"]))
+    elif s["entry_kind"] == "marketable":
         how = "a marketable LIMIT buy at %s (%s + the entry buffer)" % (rupees(s["entry"]), rupees(s["entry_expected"]))
     elif s["entry_kind"] == "limit":
         how = "a LIMIT buy at %s" % rupees(s["entry"])
     else:
         how = "an SL buy: trigger %s, limit %s" % (rupees(s["trigger"]), rupees(s["entry"]))
     stop_how = ("SL-M (market) at %s" % rupees(s["stop"]) if s["stop_limit"] is None else
-                "SL trigger %s, limit %s" % (rupees(s["stop"]), rupees(s["stop_limit"])))
+                "SL%s trigger %s, limit %s" % (" BUY" if short else "", rupees(s["stop"]), rupees(s["stop_limit"])))
     lines.append("Entry: %s; expected fill %s (%s). Stop: %s." % (how, rupees(s["entry_expected"]), src, stop_how))
-    lines.append("Worst-case risk %s a share (entry limit %s minus the stop's %s %s). Reward:risk %.2f (from %s)."
-                 % (rupees(s["risk_per_share"]), rupees(s["entry"]), "limit" if s["stop_limit"] is not None else "trigger",
-                    rupees(s["stop_worst"]), s["reward_risk"], rupees(s["entry_expected"])))
+    if short:
+        lines.append("Worst-case risk %s a share (the stop's %s %s minus the sell limit %s). Reward:risk %.2f (from %s)."
+                     % (rupees(s["risk_per_share"]), "buy limit" if s["stop_limit"] is not None else "trigger",
+                        rupees(s["stop_worst"]), rupees(s["entry"]), s["reward_risk"], rupees(s["entry_expected"])))
+    else:
+        lines.append("Worst-case risk %s a share (entry limit %s minus the stop's %s %s). Reward:risk %.2f (from %s)."
+                     % (rupees(s["risk_per_share"]), rupees(s["entry"]), "limit" if s["stop_limit"] is not None else
+                        "trigger", rupees(s["stop_worst"]), s["reward_risk"], rupees(s["entry_expected"])))
     lines.append("Risk budget: %s." % s["risk_words"])
     lines.append("")
     lines.append("Limits (whole shares; the smallest one wins):")
@@ -1016,31 +1301,38 @@ def plan_report(s, order, notes=()):
         lines.append(s["limit_note"])
     for w in s.get("warnings") or []:
         lines.append("Warning: " + w)
-    lines.append("A stop is an order, not a promise: in a fast market or a gap it can fill below %s."
-                 % rupees(s["stop_worst"]))
+    lines.append("A stop is an order, not a promise: in a fast market or a gap it can fill %s %s."
+                 % ("above" if short else "below", rupees(s["stop_worst"])))
     lines.append("")
     lines.append("Proposed order (Zerodha Kite tool calls; nothing has been placed):")
     for leg in order["legs"]:
         a = leg["args"]
         if leg["role"] == "entry":
-            desc = "BUY %d %s (NSE:%s) %s %s%s, %s%s" % (
+            desc = "%s %d %s (NSE:%s) %s %s%s, %s%s" % (
+                "SELL (short sale)" if short else "BUY",
                 a["quantity"], order["symbol"], a["tradingsymbol"], a["product"], a["order_type"],
                 (" trigger %s" % rupees(a["trigger_price"])) if a.get("trigger_price") else "",
                 "limit %s" % rupees(a["price"]), ", AMO" if a.get("variety") == "amo" else "")
         elif leg["role"] == "stop":
-            desc = "SELL %d %s %s trigger %s%s" % (a["quantity"], a["product"], a["order_type"], rupees(a["trigger_price"]),
-                                                  (" limit %s" % rupees(a["price"])) if a.get("price") else "")
+            desc = "%s %d %s %s trigger %s%s" % ("BUY" if short else "SELL", a["quantity"], a["product"], a["order_type"],
+                                                rupees(a["trigger_price"]),
+                                                (" limit %s" % rupees(a["price"])) if a.get("price") else "")
         elif leg["role"] == "target":
-            desc = "modify the stop into a LIMIT sell at %s" % rupees(a["price"])
+            desc = "modify the stop into a LIMIT %s at %s" % ("buy (cover)" if short else "sell", rupees(a["price"]))
         elif leg["role"] == "flatten":
-            desc = "modify the stop into a marketable LIMIT sell (last price x 0.995)"
+            desc = ("modify the stop into a marketable LIMIT buy (last price x 1.005)" if short else
+                    "modify the stop into a marketable LIMIT sell (last price x 0.995)")
         else:
             desc = "GTT OCO SELL %d CNC: stop trigger %s limit %s / target trigger %s limit %s" % (
                 a["lower_quantity"], rupees(a["lower_trigger_value"]), rupees(a["lower_limit_price"]),
                 rupees(a["upper_trigger_value"]), rupees(a["upper_limit_price"]))
         lines.append("  %d. %-8s %s (Kite tool `%s`, %s)" % (order["legs"].index(leg) + 1, leg["role"], desc, leg["tool"],
                                                              leg["when"].replace("_", " ")))
-    if s["flat_by"]:
+    if s["flat_by"] and short:
+        lines.append("Flat by %s IST: the short is bought back then whatever happens (trader-broker flatten). A short "
+                     "not covered before the close goes to NSE's auction with a penalty; Zerodha's own auto square-off "
+                     "is not a plan." % s["flat_by"])
+    elif s["flat_by"]:
         lines.append("Flat by %s IST: anything still open then gets sold (trader-alerts rings, trader-broker "
                      "flatten). Zerodha's own auto square-off is not a plan." % s["flat_by"])
     else:
