@@ -9,7 +9,9 @@
   "risk_pct": null,
   "risk_budget": 1000.0,
   "universe": "nifty50",
-  "symbols": null
+  "symbols": null,
+  "side": "long",
+  "side_used": "long"
  },
  "mode": "swing",
  "horizon": {
@@ -59,9 +61,10 @@
   "delayed": true,
   "as_of": "2026-11-23T15:30:00+05:30",
   "notes": [
-   "Yahoo answered HTTP 429; used Moneycontrol",
    "Moneycontrol has not published the 23 Nov daily bar yet; it was built from 5-minute bars",
-   "20 of 50 symbols skipped: their 23 Nov session is incomplete in the feed (ADANIENT.NS, ADANIPORTS.NS, APOLLOHOSP.NS, ...)"
+   "20 of 50 symbols skipped: their 23 Nov session is incomplete in the feed (ADANIENT.NS, ADANIPORTS.NS, APOLLOHOSP.NS, ...)",
+   "Live check: 5 picks re-read against the last session's 5-minute bars (moneycontrol, delayed) as of 15:15 IST; 4 caution",
+   "News: Economic Times headlines of the last 7 days read for 5 of 5 picks (lexicon; Gemini not used: no GEMINI_API_KEY set)"
   ]
  },
  "scanned": {
@@ -81,7 +84,8 @@
   "setup": {
    "id": "pullback_ema20",
    "label": "Pullback to the 20-day EMA in an uptrend",
-   "score": 89
+   "score": 89,
+   "side": "long"
   },
   "entry": {
    "type": "stop",
@@ -184,7 +188,11 @@
    "target": 3968.8,
    "entry_buffer_pct": 0.1,
    "stop_limit_gap_pct": 0.25,
-   "exit_order": "gtt_oco"
+   "exit_order": "gtt_oco",
+   "side": "long",
+   "entry_limit": 3820.1,
+   "entry_transaction": "BUY",
+   "exit_transaction": "SELL"
   },
   "exit_plan": {
    "target": {
@@ -275,7 +283,177 @@
    }
   },
   "eligible": true,
-  "ineligible_reason": null
+  "ineligible_reason": null,
+  "side": "long",
+  "texts": {
+   "side_label": "Long (buy first, sell later)",
+   "action": "BUY",
+   "entry": "Buy above ₹3,816.20",
+   "target": "Sell at the target ₹3,968.80",
+   "stop": "Stop: sell if price trades ₹3,693.90",
+   "direction": "profits if the price RISES"
+  },
+  "zones": {
+   "side": "long",
+   "entry_zone": {
+    "low": 3816.2,
+    "high": 3820.1,
+    "label": "Buy zone",
+    "text": "Buy between ₹3,816.20 (the trigger: the SL buy fires when price trades there) and ₹3,820.10 (its limit). Above ₹3,820.10 do not chase: the order will not fill and the trade is skipped",
+    "entry_type": "stop"
+   },
+   "target_zone": {
+    "low": 3968.8,
+    "high": 4003.3,
+    "label": "Target zone",
+    "text": "From your +4% target ₹3,968.80 to the chart's own target ₹4,003.30 (60-day high)",
+    "kind": "zone",
+    "your_target": 3968.8,
+    "chart_target": 4003.3,
+    "partial": {
+     "qty": 3,
+     "price": 3968.8,
+     "rest_qty": 3,
+     "rest_toward": 4003.3,
+     "text": "Optional partial exit: make the GTT OCO's target leg 3 shares at ₹3,968.80; when it fills (the OCO ends), place a new GTT OCO for the other 3 with its stop at the entry ₹3,816.20 and its target at the chart's ₹4,003.30, trailing that stop under the previous session's low"
+    },
+    "partial_note": null
+   },
+   "stop": {
+    "price": 3693.9,
+    "text": "Stop: sell if price trades ₹3,693.90"
+   },
+   "note": "Zones are guidance for placing the orders: they never change the odds, the size or the ranking. The stop stays one price, so the size and the worst case stay exact."
+  },
+  "live_check": {
+   "verdict": "confirmed",
+   "verdict_label": "Confirmed",
+   "reason": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+   "reasons": [
+    "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+    "Price ₹3,757.00 is above the session VWAP ₹3,752.34 and the 5-minute EMA9 ₹3,755.17 is above the EMA21 ₹3,753.70"
+   ],
+   "score": 1,
+   "signals": [
+    {
+     "name": "vwap",
+     "value": 0.12,
+     "bullish": true,
+     "text": "above the session VWAP ₹3,752.34 (+0.12%)"
+    },
+    {
+     "name": "open",
+     "value": -1.17,
+     "bullish": false,
+     "text": "below the session's open ₹3,801.50"
+    },
+    {
+     "name": "ema",
+     "value": "9>21",
+     "bullish": true,
+     "text": "5-minute EMA9 ₹3,755.17 above EMA21 ₹3,753.70"
+    },
+    {
+     "name": "rsi",
+     "value": 47.2,
+     "bullish": null,
+     "text": "5-minute RSI(14) 47.2"
+    },
+    {
+     "name": "day_change_atr",
+     "value": -0.21,
+     "bullish": null,
+     "text": "day change -0.63% vs the previous close ₹3,781.00, -0.2 x the daily ATR of 3.07%"
+    },
+    {
+     "name": "volume",
+     "value": 0.65,
+     "bullish": null,
+     "text": "relative volume 0.65x to 15:10 IST (5 sessions)"
+    },
+    {
+     "name": "opening_range",
+     "value": "below",
+     "bullish": false,
+     "text": "below the 09:15-09:30 range ₹3,761.40-₹3,816.10"
+    },
+    {
+     "name": "daily_ema20",
+     "value": 1.71,
+     "bullish": true,
+     "text": "above the daily EMA20 ₹3,693.95 (+1.71%)"
+    },
+    {
+     "name": "gap",
+     "value": 0.54,
+     "bullish": null,
+     "text": "opened ₹3,801.50 vs the previous close (gap +0.54%)"
+    },
+    {
+     "name": "range_atr",
+     "value": 0.77,
+     "bullish": null,
+     "text": "the session's range ₹3,726.40-₹3,816.10 is 0.77 x the daily ATR ₹116.21"
+    }
+   ],
+   "session_state": "holiday",
+   "session_date": "2026-11-23",
+   "as_of": "2026-11-23T15:15:00+05:30",
+   "provider": "moneycontrol",
+   "delayed": true,
+   "stale_minutes": 0,
+   "badge": {
+    "label": "Live: confirmed",
+    "tone": "good",
+    "title": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session"
+   },
+   "note": "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.",
+   "side": "long",
+   "score_for_plan": 1,
+   "zone_status": {
+    "status": "wait",
+    "label": "Not reached yet (wait)",
+    "tone": "neutral",
+    "text": "₹3,757.00 is below the trigger ₹3,816.20: the SL buy waits until price trades up there",
+    "price": 3757.0,
+    "low": 3816.2,
+    "high": 3820.1,
+    "side": "long",
+    "entry_type": "stop",
+    "in_play": false
+   },
+   "last_price": 3757.0,
+   "latest_price": 3757.0,
+   "change_pct": -0.63,
+   "vwap": 3752.34,
+   "levels": {
+    "since": "2026-11-25T09:15:00+05:30",
+    "in_play": false,
+    "high_since": null,
+    "low_since": null,
+    "trigger": 3816.2,
+    "buy_limit": 3820.1,
+    "sell_limit": null,
+    "entry_limit": 3820.1
+   }
+  },
+  "news": {
+   "available": true,
+   "source": "The Economic Times",
+   "days": 7,
+   "count": 0,
+   "latest": [],
+   "scored": 0,
+   "sentiment": null,
+   "label": null,
+   "bullish": 0,
+   "bearish": 0,
+   "neutral": 0,
+   "engine": "lexicon",
+   "engine_reason": "no GEMINI_API_KEY set",
+   "model": null,
+   "note": "news sentiment read by the lexicon from headlines (Gemini not used: no GEMINI_API_KEY set), not a forecast; it never changes a probability"
+  }
  },
  "alternatives": [
   {
@@ -288,7 +466,8 @@
    "setup": {
     "id": "bull_flag",
     "label": "Bull flag after a strong run",
-    "score": 90
+    "score": 90,
+    "side": "long"
    },
    "entry": {
     "type": "stop",
@@ -391,7 +570,11 @@
     "target": 1175.7,
     "entry_buffer_pct": 0.1,
     "stop_limit_gap_pct": 0.25,
-    "exit_order": "gtt_oco"
+    "exit_order": "gtt_oco",
+    "side": "long",
+    "entry_limit": 1131.7,
+    "entry_transaction": "BUY",
+    "exit_transaction": "SELL"
    },
    "exit_plan": {
     "target": {
@@ -483,7 +666,177 @@
     }
    },
    "eligible": false,
-   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.86 is below the 1.0 minimum; the chance of the target first counting the fill is under 10% (6.6%: 33% if filled x 20% fill)."
+   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.86 is below the 1.0 minimum; the chance of the target first counting the fill is under 10% (6.6%: 33% if filled x 20% fill).",
+   "side": "long",
+   "texts": {
+    "side_label": "Long (buy first, sell later)",
+    "action": "BUY",
+    "entry": "Buy above ₹1,130.50",
+    "target": "Sell at the target ₹1,175.70",
+    "stop": "Stop: sell if price trades ₹1,078.00",
+    "direction": "profits if the price RISES"
+   },
+   "zones": {
+    "side": "long",
+    "entry_zone": {
+     "low": 1130.5,
+     "high": 1131.7,
+     "label": "Buy zone",
+     "text": "Buy between ₹1,130.50 (the trigger: the SL buy fires when price trades there) and ₹1,131.70 (its limit). Above ₹1,131.70 do not chase: the order will not fill and the trade is skipped",
+     "entry_type": "stop"
+    },
+    "target_zone": {
+     "low": 1175.7,
+     "high": 1301.4,
+     "label": "Target zone",
+     "text": "From your +4% target ₹1,175.70 to the chart's own target ₹1,301.40 (flagpole measured move)",
+     "kind": "zone",
+     "your_target": 1175.7,
+     "chart_target": 1301.4,
+     "partial": {
+      "qty": 8,
+      "price": 1175.7,
+      "rest_qty": 8,
+      "rest_toward": 1301.4,
+      "text": "Optional partial exit: make the GTT OCO's target leg 8 shares at ₹1,175.70; when it fills (the OCO ends), place a new GTT OCO for the other 8 with its stop at the entry ₹1,130.50 and its target at the chart's ₹1,301.40, trailing that stop under the previous session's low"
+     },
+     "partial_note": null
+    },
+    "stop": {
+     "price": 1078.0,
+     "text": "Stop: sell if price trades ₹1,078.00"
+    },
+    "note": "Zones are guidance for placing the orders: they never change the odds, the size or the ranking. The stop stays one price, so the size and the worst case stay exact."
+   },
+   "live_check": {
+    "verdict": "caution",
+    "verdict_label": "Caution",
+    "reason": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+    "reasons": [
+     "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+     "4 of the bearish signs a pick should not have: below the session VWAP ₹1,108.53 (-1.18%); below the session's open ₹1,124.10; 5-minute EMA9 ₹1,097.40 below EMA21 ₹1,100.02; 5-minute RSI(14) 29.6 (weak, under 40)"
+    ],
+    "score": -3,
+    "signals": [
+     {
+      "name": "vwap",
+      "value": -1.18,
+      "bullish": false,
+      "text": "below the session VWAP ₹1,108.53 (-1.18%)"
+     },
+     {
+      "name": "open",
+      "value": -2.54,
+      "bullish": false,
+      "text": "below the session's open ₹1,124.10"
+     },
+     {
+      "name": "ema",
+      "value": "9<21",
+      "bullish": false,
+      "text": "5-minute EMA9 ₹1,097.40 below EMA21 ₹1,100.02"
+     },
+     {
+      "name": "rsi",
+      "value": 29.6,
+      "bullish": false,
+      "text": "5-minute RSI(14) 29.6 (weak, under 40)"
+     },
+     {
+      "name": "day_change_atr",
+      "value": -0.87,
+      "bullish": null,
+      "text": "day change -2.36% vs the previous close ₹1,122.00, -0.9 x the daily ATR of 2.70%"
+     },
+     {
+      "name": "volume",
+      "value": 1.08,
+      "bullish": null,
+      "text": "relative volume 1.08x to 15:10 IST (5 sessions)"
+     },
+     {
+      "name": "opening_range",
+      "value": "below",
+      "bullish": false,
+      "text": "below the 09:15-09:30 range ₹1,111.05-₹1,130.40"
+     },
+     {
+      "name": "daily_ema20",
+      "value": 3.98,
+      "bullish": true,
+      "text": "above the daily EMA20 ₹1,053.59 (+3.98%)"
+     },
+     {
+      "name": "gap",
+      "value": 0.19,
+      "bullish": null,
+      "text": "opened ₹1,124.10 vs the previous close (gap +0.19%)"
+     },
+     {
+      "name": "range_atr",
+      "value": 1.23,
+      "bullish": null,
+      "text": "the session's range ₹1,093.10-₹1,130.40 is 1.23 x the daily ATR ₹30.28"
+     }
+    ],
+    "session_state": "holiday",
+    "session_date": "2026-11-23",
+    "as_of": "2026-11-23T15:15:00+05:30",
+    "provider": "moneycontrol",
+    "delayed": true,
+    "stale_minutes": 0,
+    "badge": {
+     "label": "Live: caution",
+     "tone": "warn",
+     "title": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session"
+    },
+    "note": "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.",
+    "side": "long",
+    "score_for_plan": -3,
+    "zone_status": {
+     "status": "wait",
+     "label": "Not reached yet (wait)",
+     "tone": "neutral",
+     "text": "₹1,095.50 is below the trigger ₹1,130.50: the SL buy waits until price trades up there",
+     "price": 1095.5,
+     "low": 1130.5,
+     "high": 1131.7,
+     "side": "long",
+     "entry_type": "stop",
+     "in_play": false
+    },
+    "last_price": 1095.5,
+    "latest_price": 1095.5,
+    "change_pct": -2.36,
+    "vwap": 1108.53,
+    "levels": {
+     "since": "2026-11-25T09:15:00+05:30",
+     "in_play": false,
+     "high_since": null,
+     "low_since": null,
+     "trigger": 1130.5,
+     "buy_limit": 1131.7,
+     "sell_limit": null,
+     "entry_limit": 1131.7
+    }
+   },
+   "news": {
+    "available": true,
+    "source": "The Economic Times",
+    "days": 7,
+    "count": 0,
+    "latest": [],
+    "scored": 0,
+    "sentiment": null,
+    "label": null,
+    "bullish": 0,
+    "bearish": 0,
+    "neutral": 0,
+    "engine": "lexicon",
+    "engine_reason": "no GEMINI_API_KEY set",
+    "model": null,
+    "note": "news sentiment read by the lexicon from headlines (Gemini not used: no GEMINI_API_KEY set), not a forecast; it never changes a probability"
+   }
   },
   {
    "rank": 3,
@@ -495,7 +848,8 @@
    "setup": {
     "id": "bull_flag",
     "label": "Bull flag after a strong run",
-    "score": 90
+    "score": 90,
+    "side": "long"
    },
    "entry": {
     "type": "stop",
@@ -598,7 +952,11 @@
     "target": 4399.7,
     "entry_buffer_pct": 0.1,
     "stop_limit_gap_pct": 0.25,
-    "exit_order": "gtt_oco"
+    "exit_order": "gtt_oco",
+    "side": "long",
+    "entry_limit": 4234.8,
+    "entry_transaction": "BUY",
+    "exit_transaction": "SELL"
    },
    "exit_plan": {
     "target": {
@@ -689,7 +1047,177 @@
     }
    },
    "eligible": false,
-   "ineligible_reason": "Not eligible for the best pick: the chance of the target first counting the fill is under 10% (2.8%: 20% if filled x 14% fill)."
+   "ineligible_reason": "Not eligible for the best pick: the chance of the target first counting the fill is under 10% (2.8%: 20% if filled x 14% fill).",
+   "side": "long",
+   "texts": {
+    "side_label": "Long (buy first, sell later)",
+    "action": "BUY",
+    "entry": "Buy above ₹4,230.50",
+    "target": "Sell at the target ₹4,399.70",
+    "stop": "Stop: sell if price trades ₹4,105.00",
+    "direction": "profits if the price RISES"
+   },
+   "zones": {
+    "side": "long",
+    "entry_zone": {
+     "low": 4230.5,
+     "high": 4234.8,
+     "label": "Buy zone",
+     "text": "Buy between ₹4,230.50 (the trigger: the SL buy fires when price trades there) and ₹4,234.80 (its limit). Above ₹4,234.80 do not chase: the order will not fill and the trade is skipped",
+     "entry_type": "stop"
+    },
+    "target_zone": {
+     "low": 4399.7,
+     "high": 4498.8,
+     "label": "Target zone",
+     "text": "From your +4% target ₹4,399.70 to the chart's own target ₹4,498.80 (flagpole measured move)",
+     "kind": "zone",
+     "your_target": 4399.7,
+     "chart_target": 4498.8,
+     "partial": {
+      "qty": 3,
+      "price": 4399.7,
+      "rest_qty": 3,
+      "rest_toward": 4498.8,
+      "text": "Optional partial exit: make the GTT OCO's target leg 3 shares at ₹4,399.70; when it fills (the OCO ends), place a new GTT OCO for the other 3 with its stop at the entry ₹4,230.50 and its target at the chart's ₹4,498.80, trailing that stop under the previous session's low"
+     },
+     "partial_note": null
+    },
+    "stop": {
+     "price": 4105.0,
+     "text": "Stop: sell if price trades ₹4,105.00"
+    },
+    "note": "Zones are guidance for placing the orders: they never change the odds, the size or the ranking. The stop stays one price, so the size and the worst case stay exact."
+   },
+   "live_check": {
+    "verdict": "caution",
+    "verdict_label": "Caution",
+    "reason": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+    "reasons": [
+     "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+     "5 of the bearish signs a pick should not have: below the session VWAP ₹4,157.92 (-1.40%); below the session's open ₹4,214.60; 5-minute EMA9 ₹4,126.55 below EMA21 ₹4,135.98; 5-minute RSI(14) 25.9 (weak, under 40); day change -2.59% vs the previous close ₹4,209.10, -1.4 x the daily ATR of 1.90% (a full ATR down)"
+    ],
+    "score": -3,
+    "signals": [
+     {
+      "name": "vwap",
+      "value": -1.4,
+      "bullish": false,
+      "text": "below the session VWAP ₹4,157.92 (-1.40%)"
+     },
+     {
+      "name": "open",
+      "value": -2.72,
+      "bullish": false,
+      "text": "below the session's open ₹4,214.60"
+     },
+     {
+      "name": "ema",
+      "value": "9<21",
+      "bullish": false,
+      "text": "5-minute EMA9 ₹4,126.55 below EMA21 ₹4,135.98"
+     },
+     {
+      "name": "rsi",
+      "value": 25.9,
+      "bullish": false,
+      "text": "5-minute RSI(14) 25.9 (weak, under 40)"
+     },
+     {
+      "name": "day_change_atr",
+      "value": -1.36,
+      "bullish": false,
+      "text": "day change -2.59% vs the previous close ₹4,209.10, -1.4 x the daily ATR of 1.90% (a full ATR down)"
+     },
+     {
+      "name": "volume",
+      "value": 0.61,
+      "bullish": null,
+      "text": "relative volume 0.61x to 15:10 IST (5 sessions)"
+     },
+     {
+      "name": "opening_range",
+      "value": "below",
+      "bullish": false,
+      "text": "below the 09:15-09:30 range ₹4,182.70-₹4,230.40"
+     },
+     {
+      "name": "daily_ema20",
+      "value": 1.45,
+      "bullish": true,
+      "text": "above the daily EMA20 ₹4,041.49 (+1.45%)"
+     },
+     {
+      "name": "gap",
+      "value": 0.13,
+      "bullish": null,
+      "text": "opened ₹4,214.60 vs the previous close (gap +0.13%)"
+     },
+     {
+      "name": "range_atr",
+      "value": 1.56,
+      "bullish": null,
+      "text": "the session's range ₹4,105.10-₹4,230.40 is 1.56 x the daily ATR ₹80.15"
+     }
+    ],
+    "session_state": "holiday",
+    "session_date": "2026-11-23",
+    "as_of": "2026-11-23T15:15:00+05:30",
+    "provider": "moneycontrol",
+    "delayed": true,
+    "stale_minutes": 0,
+    "badge": {
+     "label": "Live: caution",
+     "tone": "warn",
+     "title": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session"
+    },
+    "note": "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.",
+    "side": "long",
+    "score_for_plan": -3,
+    "zone_status": {
+     "status": "past_stop",
+     "label": "Through the stop",
+     "tone": "bad",
+     "text": "₹4,099.90 is at or below the stop ₹4,105.00: the idea has failed",
+     "price": 4099.9,
+     "low": 4230.5,
+     "high": 4234.8,
+     "side": "long",
+     "entry_type": "stop",
+     "in_play": false
+    },
+    "last_price": 4099.9,
+    "latest_price": 4099.9,
+    "change_pct": -2.59,
+    "vwap": 4157.92,
+    "levels": {
+     "since": "2026-11-25T09:15:00+05:30",
+     "in_play": false,
+     "high_since": null,
+     "low_since": null,
+     "trigger": 4230.5,
+     "buy_limit": 4234.8,
+     "sell_limit": null,
+     "entry_limit": 4234.8
+    }
+   },
+   "news": {
+    "available": true,
+    "source": "The Economic Times",
+    "days": 7,
+    "count": 0,
+    "latest": [],
+    "scored": 0,
+    "sentiment": null,
+    "label": null,
+    "bullish": 0,
+    "bearish": 0,
+    "neutral": 0,
+    "engine": "lexicon",
+    "engine_reason": "no GEMINI_API_KEY set",
+    "model": null,
+    "note": "news sentiment read by the lexicon from headlines (Gemini not used: no GEMINI_API_KEY set), not a forecast; it never changes a probability"
+   }
   },
   {
    "rank": 4,
@@ -701,7 +1229,8 @@
    "setup": {
     "id": "bull_flag",
     "label": "Bull flag after a strong run",
-    "score": 84
+    "score": 84,
+    "side": "long"
    },
    "entry": {
     "type": "stop",
@@ -804,7 +1333,11 @@
     "target": 893.9,
     "entry_buffer_pct": 0.1,
     "stop_limit_gap_pct": 0.25,
-    "exit_order": "gtt_oco"
+    "exit_order": "gtt_oco",
+    "side": "long",
+    "entry_limit": 860.45,
+    "entry_transaction": "BUY",
+    "exit_transaction": "SELL"
    },
    "exit_plan": {
     "target": {
@@ -896,7 +1429,177 @@
     }
    },
    "eligible": false,
-   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.62 is below the 1.0 minimum; the chance of the target first counting the fill is under 10% (0.4%: 21% if filled x 2% fill)."
+   "ineligible_reason": "Not eligible for the best pick: reward:risk 0.62 is below the 1.0 minimum; the chance of the target first counting the fill is under 10% (0.4%: 21% if filled x 2% fill).",
+   "side": "long",
+   "texts": {
+    "side_label": "Long (buy first, sell later)",
+    "action": "BUY",
+    "entry": "Buy above ₹859.55",
+    "target": "Sell at the target ₹893.90",
+    "stop": "Stop: sell if price trades ₹804.15",
+    "direction": "profits if the price RISES"
+   },
+   "zones": {
+    "side": "long",
+    "entry_zone": {
+     "low": 859.55,
+     "high": 860.45,
+     "label": "Buy zone",
+     "text": "Buy between ₹859.55 (the trigger: the SL buy fires when price trades there) and ₹860.45 (its limit). Above ₹860.45 do not chase: the order will not fill and the trade is skipped",
+     "entry_type": "stop"
+    },
+    "target_zone": {
+     "low": 893.9,
+     "high": 983.25,
+     "label": "Target zone",
+     "text": "From your +4% target ₹893.90 to the chart's own target ₹983.25 (flagpole measured move)",
+     "kind": "zone",
+     "your_target": 893.9,
+     "chart_target": 983.25,
+     "partial": {
+      "qty": 8,
+      "price": 893.9,
+      "rest_qty": 8,
+      "rest_toward": 983.25,
+      "text": "Optional partial exit: make the GTT OCO's target leg 8 shares at ₹893.90; when it fills (the OCO ends), place a new GTT OCO for the other 8 with its stop at the entry ₹859.55 and its target at the chart's ₹983.25, trailing that stop under the previous session's low"
+     },
+     "partial_note": null
+    },
+    "stop": {
+     "price": 804.15,
+     "text": "Stop: sell if price trades ₹804.15"
+    },
+    "note": "Zones are guidance for placing the orders: they never change the odds, the size or the ranking. The stop stays one price, so the size and the worst case stay exact."
+   },
+   "live_check": {
+    "verdict": "caution",
+    "verdict_label": "Caution",
+    "reason": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+    "reasons": [
+     "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+     "6 of the bearish signs a pick should not have: below the session VWAP ₹831.56 (-1.65%); below the session's open ₹855.05; 5-minute EMA9 ₹819.44 below EMA21 ₹821.41; 5-minute RSI(14) 23.5 (weak, under 40); day change -3.33% vs the previous close ₹846.00, -1.6 x the daily ATR of 2.10% (a full ATR down); relative volume 1.73x to 15:10 IST (5 sessions) on a down move"
+    ],
+    "score": -3,
+    "signals": [
+     {
+      "name": "vwap",
+      "value": -1.65,
+      "bullish": false,
+      "text": "below the session VWAP ₹831.56 (-1.65%)"
+     },
+     {
+      "name": "open",
+      "value": -4.36,
+      "bullish": false,
+      "text": "below the session's open ₹855.05"
+     },
+     {
+      "name": "ema",
+      "value": "9<21",
+      "bullish": false,
+      "text": "5-minute EMA9 ₹819.44 below EMA21 ₹821.41"
+     },
+     {
+      "name": "rsi",
+      "value": 23.5,
+      "bullish": false,
+      "text": "5-minute RSI(14) 23.5 (weak, under 40)"
+     },
+     {
+      "name": "day_change_atr",
+      "value": -1.59,
+      "bullish": false,
+      "text": "day change -3.33% vs the previous close ₹846.00, -1.6 x the daily ATR of 2.10% (a full ATR down)"
+     },
+     {
+      "name": "volume",
+      "value": 1.73,
+      "bullish": false,
+      "text": "relative volume 1.73x to 15:10 IST (5 sessions) on a down move"
+     },
+     {
+      "name": "opening_range",
+      "value": "below",
+      "bullish": false,
+      "text": "below the 09:15-09:30 range ₹842.65-₹859.50"
+     },
+     {
+      "name": "daily_ema20",
+      "value": 5.23,
+      "bullish": true,
+      "text": "above the daily EMA20 ₹777.19 (+5.23%)"
+     },
+     {
+      "name": "gap",
+      "value": 1.07,
+      "bullish": null,
+      "text": "opened ₹855.05 vs the previous close (gap +1.07%)"
+     },
+     {
+      "name": "range_atr",
+      "value": 2.53,
+      "bullish": null,
+      "text": "the session's range ₹814.65-₹859.50 is 2.53 x the daily ATR ₹17.74"
+     }
+    ],
+    "session_state": "holiday",
+    "session_date": "2026-11-23",
+    "as_of": "2026-11-23T15:15:00+05:30",
+    "provider": "moneycontrol",
+    "delayed": true,
+    "stale_minutes": 0,
+    "badge": {
+     "label": "Live: caution",
+     "tone": "warn",
+     "title": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session"
+    },
+    "note": "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.",
+    "side": "long",
+    "score_for_plan": -3,
+    "zone_status": {
+     "status": "wait",
+     "label": "Not reached yet (wait)",
+     "tone": "neutral",
+     "text": "₹817.80 is below the trigger ₹859.55: the SL buy waits until price trades up there",
+     "price": 817.8,
+     "low": 859.55,
+     "high": 860.45,
+     "side": "long",
+     "entry_type": "stop",
+     "in_play": false
+    },
+    "last_price": 817.8,
+    "latest_price": 817.8,
+    "change_pct": -3.33,
+    "vwap": 831.56,
+    "levels": {
+     "since": "2026-11-25T09:15:00+05:30",
+     "in_play": false,
+     "high_since": null,
+     "low_since": null,
+     "trigger": 859.55,
+     "buy_limit": 860.45,
+     "sell_limit": null,
+     "entry_limit": 860.45
+    }
+   },
+   "news": {
+    "available": true,
+    "source": "The Economic Times",
+    "days": 7,
+    "count": 0,
+    "latest": [],
+    "scored": 0,
+    "sentiment": null,
+    "label": null,
+    "bullish": 0,
+    "bearish": 0,
+    "neutral": 0,
+    "engine": "lexicon",
+    "engine_reason": "no GEMINI_API_KEY set",
+    "model": null,
+    "note": "news sentiment read by the lexicon from headlines (Gemini not used: no GEMINI_API_KEY set), not a forecast; it never changes a probability"
+   }
   },
   {
    "rank": 5,
@@ -908,7 +1611,8 @@
    "setup": {
     "id": "bull_flag",
     "label": "Bull flag after a strong run",
-    "score": 90
+    "score": 90,
+    "side": "long"
    },
    "entry": {
     "type": "stop",
@@ -1011,7 +1715,11 @@
     "target": 2259.8,
     "entry_buffer_pct": 0.1,
     "stop_limit_gap_pct": 0.25,
-    "exit_order": "gtt_oco"
+    "exit_order": "gtt_oco",
+    "side": "long",
+    "entry_limit": 2175.1,
+    "entry_transaction": "BUY",
+    "exit_transaction": "SELL"
    },
    "exit_plan": {
     "target": {
@@ -1102,7 +1810,177 @@
     }
    },
    "eligible": false,
-   "ineligible_reason": "Not eligible for the best pick: the chance of the target first counting the fill is under 10% (5.4%: 20% if filled x 27% fill)."
+   "ineligible_reason": "Not eligible for the best pick: the chance of the target first counting the fill is under 10% (5.4%: 20% if filled x 27% fill).",
+   "side": "long",
+   "texts": {
+    "side_label": "Long (buy first, sell later)",
+    "action": "BUY",
+    "entry": "Buy above ₹2,172.90",
+    "target": "Sell at the target ₹2,259.80",
+    "stop": "Stop: sell if price trades ₹2,122.40",
+    "direction": "profits if the price RISES"
+   },
+   "zones": {
+    "side": "long",
+    "entry_zone": {
+     "low": 2172.9,
+     "high": 2175.1,
+     "label": "Buy zone",
+     "text": "Buy between ₹2,172.90 (the trigger: the SL buy fires when price trades there) and ₹2,175.10 (its limit). Above ₹2,175.10 do not chase: the order will not fill and the trade is skipped",
+     "entry_type": "stop"
+    },
+    "target_zone": {
+     "low": 2259.8,
+     "high": 2352.7,
+     "label": "Target zone",
+     "text": "From your +4% target ₹2,259.80 to the chart's own target ₹2,352.70 (flagpole measured move)",
+     "kind": "zone",
+     "your_target": 2259.8,
+     "chart_target": 2352.7,
+     "partial": {
+      "qty": 7,
+      "price": 2259.8,
+      "rest_qty": 8,
+      "rest_toward": 2352.7,
+      "text": "Optional partial exit: make the GTT OCO's target leg 7 shares at ₹2,259.80; when it fills (the OCO ends), place a new GTT OCO for the other 8 with its stop at the entry ₹2,172.90 and its target at the chart's ₹2,352.70, trailing that stop under the previous session's low"
+     },
+     "partial_note": null
+    },
+    "stop": {
+     "price": 2122.4,
+     "text": "Stop: sell if price trades ₹2,122.40"
+    },
+    "note": "Zones are guidance for placing the orders: they never change the odds, the size or the ranking. The stop stays one price, so the size and the worst case stay exact."
+   },
+   "live_check": {
+    "verdict": "caution",
+    "verdict_label": "Caution",
+    "reason": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+    "reasons": [
+     "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+     "3 of the bearish signs a pick should not have: below the session VWAP ₹2,137.10 (-0.40%); below the session's open ₹2,163.70; 5-minute EMA9 ₹2,129.49 below EMA21 ₹2,130.34"
+    ],
+    "score": -3,
+    "signals": [
+     {
+      "name": "vwap",
+      "value": -0.4,
+      "bullish": false,
+      "text": "below the session VWAP ₹2,137.10 (-0.40%)"
+     },
+     {
+      "name": "open",
+      "value": -1.63,
+      "bullish": false,
+      "text": "below the session's open ₹2,163.70"
+     },
+     {
+      "name": "ema",
+      "value": "9<21",
+      "bullish": false,
+      "text": "5-minute EMA9 ₹2,129.49 below EMA21 ₹2,130.34"
+     },
+     {
+      "name": "rsi",
+      "value": 51.8,
+      "bullish": null,
+      "text": "5-minute RSI(14) 51.8"
+     },
+     {
+      "name": "day_change_atr",
+      "value": -0.77,
+      "bullish": null,
+      "text": "day change -1.54% vs the previous close ₹2,161.70, -0.8 x the daily ATR of 1.99%"
+     },
+     {
+      "name": "volume",
+      "value": 1.05,
+      "bullish": null,
+      "text": "relative volume 1.05x to 15:10 IST (5 sessions)"
+     },
+     {
+      "name": "opening_range",
+      "value": "below",
+      "bullish": false,
+      "text": "below the 09:15-09:30 range ₹2,150.30-₹2,172.80"
+     },
+     {
+      "name": "daily_ema20",
+      "value": 3.34,
+      "bullish": true,
+      "text": "above the daily EMA20 ₹2,059.66 (+3.34%)"
+     },
+     {
+      "name": "gap",
+      "value": 0.09,
+      "bullish": null,
+      "text": "opened ₹2,163.70 vs the previous close (gap +0.09%)"
+     },
+     {
+      "name": "range_atr",
+      "value": 1.12,
+      "bullish": null,
+      "text": "the session's range ₹2,124.50-₹2,172.80 is 1.12 x the daily ATR ₹43.00"
+     }
+    ],
+    "session_state": "holiday",
+    "session_date": "2026-11-23",
+    "as_of": "2026-11-23T15:15:00+05:30",
+    "provider": "moneycontrol",
+    "delayed": true,
+    "stale_minutes": 0,
+    "badge": {
+     "label": "Live: caution",
+     "tone": "warn",
+     "title": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session"
+    },
+    "note": "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.",
+    "side": "long",
+    "score_for_plan": -3,
+    "zone_status": {
+     "status": "wait",
+     "label": "Not reached yet (wait)",
+     "tone": "neutral",
+     "text": "₹2,128.50 is below the trigger ₹2,172.90: the SL buy waits until price trades up there",
+     "price": 2128.5,
+     "low": 2172.9,
+     "high": 2175.1,
+     "side": "long",
+     "entry_type": "stop",
+     "in_play": false
+    },
+    "last_price": 2128.5,
+    "latest_price": 2128.5,
+    "change_pct": -1.54,
+    "vwap": 2137.1,
+    "levels": {
+     "since": "2026-11-25T09:15:00+05:30",
+     "in_play": false,
+     "high_since": null,
+     "low_since": null,
+     "trigger": 2172.9,
+     "buy_limit": 2175.1,
+     "sell_limit": null,
+     "entry_limit": 2175.1
+    }
+   },
+   "news": {
+    "available": true,
+    "source": "The Economic Times",
+    "days": 7,
+    "count": 0,
+    "latest": [],
+    "scored": 0,
+    "sentiment": null,
+    "label": null,
+    "bullish": 0,
+    "bearish": 0,
+    "neutral": 0,
+    "engine": "lexicon",
+    "engine_reason": "no GEMINI_API_KEY set",
+    "model": null,
+    "note": "news sentiment read by the lexicon from headlines (Gemini not used: no GEMINI_API_KEY set), not a forecast; it never changes a probability"
+   }
   }
  ],
  "no_pick_reason": null,
@@ -1110,5 +1988,35 @@
   "NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev). Entries start Wed 25 Nov.",
   "NIFTY 50 is mixed against its EMAs: expect more false breakouts than usual."
  ],
- "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises."
+ "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises.",
+ "live_check": {
+  "enabled": true,
+  "checked": 5,
+  "invalidated": 0,
+  "caution": 4,
+  "no_live_data": 0,
+  "confirmed": 1,
+  "neutral": 0,
+  "seconds": 0.12,
+  "budget_s": 25.0,
+  "rounds": 1,
+  "session_state": "holiday",
+  "session_date": "2026-11-23",
+  "as_of": "2026-11-23T15:15:00+05:30",
+  "providers": [
+   "moneycontrol"
+  ],
+  "note": "Live check: 5 picks re-read against the last session's 5-minute bars (moneycontrol, delayed) as of 15:15 IST; 4 caution"
+ },
+ "news": {
+  "enabled": true,
+  "checked": 5,
+  "bearish": 0,
+  "engine": "lexicon",
+  "engine_reason": "no GEMINI_API_KEY set",
+  "seconds": 0.4,
+  "budget_s": 20.0,
+  "source": "The Economic Times",
+  "days": 7
+ }
 }
