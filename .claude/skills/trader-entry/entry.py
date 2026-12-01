@@ -40,7 +40,7 @@ has not posted the new bar, prints one line per closed bar and stops on a trigge
 trader/entry.json), on expiry, at the close or at --until (exit 1). With --now, --offline or a pinned
 $NSETRADER_NOW it runs on a simulated clock and replays the day without sleeping.
 
-Data: nsetrader.data.get_series (Yahoo, then Moneycontrol; TLS through nsetrader.net; free, delayed,
+Data: nsetrader.data.get_series (Moneycontrol; TLS through nsetrader.net; free, delayed,
 unofficial). --offline PATH reads a saved nsetrader fixture (<SYMBOL>_<interval>.json[.gz], or a folder of
 them) instead; bars that have not closed by the clock are left out, so a replay never peeks ahead.
 Without --now, an offline file is read as of the close of its last bar.
