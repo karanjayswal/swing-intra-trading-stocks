@@ -509,8 +509,9 @@ class Cli(unittest.TestCase):
         self.assertEqual(scan.provider_label("1d", "moneycontrol"), "data layer: moneycontrol")
         old = {k: os.environ.pop(k, None) for k in ("NSETRADER_FIXTURES", "NSETRADER_PROVIDERS")}
         try:
-            self.assertEqual(scan.provider_label("1d"), "data layer: yahoo, moneycontrol, nse-bhavcopy")
-            self.assertEqual(scan.provider_label("5m"), "data layer: yahoo, moneycontrol")
+            # Yahoo left the default list on 2026-12-01 (HTTP 429 from this network); it runs only when named
+            self.assertEqual(scan.provider_label("1d"), "data layer: moneycontrol, nse-bhavcopy")
+            self.assertEqual(scan.provider_label("5m"), "data layer: moneycontrol")
             os.environ["NSETRADER_PROVIDERS"] = "moneycontrol"
             self.assertEqual(scan.provider_label("5m"), "data layer: moneycontrol")
         finally:
