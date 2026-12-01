@@ -1,0 +1,1013 @@
+{
+ "kind": "news_picks",
+ "news": {
+  "ok": true,
+  "kind": "news_picks",
+  "generated_at": "2026-12-01T16:30:00+05:30",
+  "source": "The Economic Times",
+  "universe": "nifty100",
+  "universe_size": 100,
+  "hours": 48,
+  "engine": "gemini",
+  "engine_reason": null,
+  "candidates": [
+   {
+    "symbol": "TMPV.NS",
+    "name": "Tata Motors Passenger Vehicles Ltd.",
+    "industry": "Automobile and Auto Components",
+    "sector_indices": [
+     "NIFTY AUTO"
+    ],
+    "basis": [
+     "company news",
+     "sector tilt"
+    ],
+    "rank_score": 0.313,
+    "news_score": 0.254,
+    "sector_tilt": 0.45,
+    "headlines": [
+     {
+      "title": "Tata Investment, Tata Chemicals, Tata Motors shares rally up to 13% as Tata Sons board approves listing plan",
+      "url": "https://economictimes.indiatimes.com/markets/stocks/news/tata-investment-tata-chemicals-tata-motors-shares-rally-up-to-13-as-tata-sons-board-approves-listing-plan/articleshow/136313973.cms",
+      "published": "2026-12-01T10:10:56+05:30",
+      "source": "The Economic Times",
+      "publisher": "The Economic Times",
+      "feed": "stocks-news",
+      "origin": "et-rss",
+      "sentiment": 0.55,
+      "label": "bullish",
+      "relevance": 0.6,
+      "symbols": [],
+      "sectors": [],
+      "horizon": "days",
+      "reason": "the headline reports “rally”",
+      "engine": "gemini",
+      "relevance_to_company": 0.6
+     }
+    ],
+    "headline_count": 1,
+    "reason": "ET 01-Dec 10:10: \"Tata Investment, Tata Chemicals, Tata Motors shares rally up to 13% as Tata Sons board approves listing plan\" read bullish (+0.55, Gemini); NIFTY AUTO tilted +0.45 by today's world and India headlines (I3: November auto sales rose)."
+   },
+   {
+    "symbol": "TMCV.NS",
+    "name": "Tata Motors Ltd.",
+    "industry": "Capital Goods",
+    "sector_indices": [
+     "NIFTY INFRASTRUCTURE"
+    ],
+    "basis": [
+     "company news"
+    ],
+    "rank_score": 0.29,
+    "news_score": 0.29,
+    "sector_tilt": null,
+    "headlines": [
+     {
+      "title": "Tata Motors PV sales rise 5% to 62,158 units in November",
+      "url": "https://economictimes.indiatimes.com/industry/auto/cars-uvs/tata-motors-pv-sales-rise-5-to-62158-units-in-november/articleshow/136322999.cms",
+      "published": "2026-12-01T15:08:12+05:30",
+      "source": "The Economic Times",
+      "publisher": "The Economic Times",
+      "feed": "industry",
+      "origin": "et-rss",
+      "sentiment": 0.55,
+      "label": "bullish",
+      "relevance": 0.6,
+      "symbols": [],
+      "sectors": [],
+      "horizon": "days",
+      "reason": "the headline reports “rise”",
+      "engine": "gemini",
+      "relevance_to_company": 0.6
+     },
+     {
+      "title": "Tata Investment, Tata Chemicals, Tata Motors shares rally up to 13% as Tata Sons board approves listing plan",
+      "url": "https://economictimes.indiatimes.com/markets/stocks/news/tata-investment-tata-chemicals-tata-motors-shares-rally-up-to-13-as-tata-sons-board-approves-listing-plan/articleshow/136313973.cms",
+      "published": "2026-12-01T10:10:56+05:30",
+      "source": "The Economic Times",
+      "publisher": "The Economic Times",
+      "feed": "stocks-news",
+      "origin": "et-rss",
+      "sentiment": 0.55,
+      "label": "bullish",
+      "relevance": 0.6,
+      "symbols": [],
+      "sectors": [],
+      "horizon": "days",
+      "reason": "the headline reports “rally”",
+      "engine": "gemini",
+      "relevance_to_company": 0.6
+     }
+    ],
+    "headline_count": 2,
+    "reason": "ET 01-Dec 15:08: \"Tata Motors PV sales rise 5% to 62,158 units in November\" read bullish (+0.55, Gemini)."
+   },
+   {
+    "symbol": "ADANIENSOL.NS",
+    "name": "Adani Energy Solutions Ltd.",
+    "industry": "Power",
+    "sector_indices": [
+     "NIFTY ENERGY"
+    ],
+    "basis": [
+     "company news"
+    ],
+    "rank_score": 0.254,
+    "news_score": 0.254,
+    "sector_tilt": null,
+    "headlines": [
+     {
+      "title": "Motilal Oswal initiates coverage on Adani Energy Solutions with ‘buy’ rating; estimates up to 52% upside in bull-case scenario",
+      "url": "https://economictimes.indiatimes.com/markets/stocks/news/motilal-oswal-initiates-coverage-on-adani-energy-solutions-with-buy-rating-estimates-up-to-52-upside-in-bull-case-scenario/articleshow/136314264.cms",
+      "published": "2026-12-01T10:20:19+05:30",
+      "source": "The Economic Times",
+      "publisher": "The Economic Times",
+      "feed": "stocks-news",
+      "origin": "et-rss",
+      "sentiment": 0.55,
+      "label": "bullish",
+      "relevance": 0.6,
+      "symbols": [],
+      "sectors": [],
+      "horizon": "days",
+      "reason": "the headline reports “buy”",
+      "engine": "gemini",
+      "relevance_to_company": 0.6
+     }
+    ],
+    "headline_count": 1,
+    "reason": "ET 01-Dec 10:20: \"Motilal Oswal initiates coverage on Adani Energy Solutions with ‘buy’ rating; estimates up to 52% upside in bu\" read bullish (+0.55, Gemini)."
+   },
+   {
+    "symbol": "BHARTIARTL.NS",
+    "name": "Bharti Airtel Ltd.",
+    "industry": "Telecommunication",
+    "sector_indices": [
+     "NIFTY INFRASTRUCTURE"
+    ],
+    "basis": [
+     "company news"
+    ],
+    "rank_score": 0.229,
+    "news_score": 0.229,
+    "sector_tilt": null,
+    "headlines": [
+     {
+      "title": "Market Trading Guide: Eternal, Airtel among 5 stock recommendations to buy for Tuesday",
+      "url": "https://economictimes.indiatimes.com/markets/stocks/news/market-trading-guide-eternal-airtel-among-5-stock-recommendations-to-buy-for-tuesday/slideshow/136300558.cms",
+      "published": "2026-11-30T20:39:17+05:30",
+      "source": "The Economic Times",
+      "publisher": "The Economic Times",
+      "feed": "stocks",
+      "origin": "et-rss",
+      "sentiment": 0.55,
+      "label": "bullish",
+      "relevance": 0.6,
+      "symbols": [],
+      "sectors": [],
+      "horizon": "days",
+      "reason": "the headline reports “buy”",
+      "engine": "gemini",
+      "relevance_to_company": 0.6
+     }
+    ],
+    "headline_count": 1,
+    "reason": "ET 30-Nov 20:39: \"Market Trading Guide: Eternal, Airtel among 5 stock recommendations to buy for Tuesday\" read bullish (+0.55, Gemini)."
+   },
+   {
+    "symbol": "ETERNAL.NS",
+    "name": "Eternal Ltd.",
+    "industry": "Consumer Services",
+    "sector_indices": [],
+    "basis": [
+     "company news"
+    ],
+    "rank_score": 0.229,
+    "news_score": 0.229,
+    "sector_tilt": null,
+    "headlines": [
+     {
+      "title": "Market Trading Guide: Eternal, Airtel among 5 stock recommendations to buy for Tuesday",
+      "url": "https://economictimes.indiatimes.com/markets/stocks/news/market-trading-guide-eternal-airtel-among-5-stock-recommendations-to-buy-for-tuesday/slideshow/136300558.cms",
+      "published": "2026-11-30T20:39:17+05:30",
+      "source": "The Economic Times",
+      "publisher": "The Economic Times",
+      "feed": "stocks",
+      "origin": "et-rss",
+      "sentiment": 0.55,
+      "label": "bullish",
+      "relevance": 0.6,
+      "symbols": [],
+      "sectors": [],
+      "horizon": "days",
+      "reason": "the headline reports “buy”",
+      "engine": "gemini",
+      "relevance_to_company": 0.6
+     }
+    ],
+    "headline_count": 1,
+    "reason": "ET 30-Nov 20:39: \"Market Trading Guide: Eternal, Airtel among 5 stock recommendations to buy for Tuesday\" read bullish (+0.55, Gemini)."
+   },
+   {
+    "symbol": "EICHERMOT.NS",
+    "name": "Eicher Motors Ltd.",
+    "industry": "Automobile and Auto Components",
+    "sector_indices": [
+     "NIFTY AUTO"
+    ],
+    "basis": [
+     "sector tilt"
+    ],
+    "rank_score": 0.225,
+    "news_score": 0.0,
+    "sector_tilt": 0.45,
+    "headlines": [],
+    "headline_count": 0,
+    "reason": "NIFTY AUTO tilted +0.45 by today's world and India headlines (I3: November auto sales rose)."
+   },
+   {
+    "symbol": "M&M.NS",
+    "name": "Mahindra & Mahindra Ltd.",
+    "industry": "Automobile and Auto Components",
+    "sector_indices": [
+     "NIFTY AUTO"
+    ],
+    "basis": [
+     "sector tilt"
+    ],
+    "rank_score": 0.225,
+    "news_score": 0.0,
+    "sector_tilt": 0.45,
+    "headlines": [],
+    "headline_count": 0,
+    "reason": "NIFTY AUTO tilted +0.45 by today's world and India headlines (I3: November auto sales rose)."
+   }
+  ],
+  "symbols": [
+   "TMPV.NS",
+   "TMCV.NS",
+   "ADANIENSOL.NS",
+   "BHARTIARTL.NS",
+   "ETERNAL.NS",
+   "EICHERMOT.NS",
+   "M&M.NS"
+  ],
+  "macro": {
+   "engine": "gemini",
+   "reason": null,
+   "model": "gemini-flash-lite-latest",
+   "risk_score": 0.3,
+   "label": "risk-on",
+   "themes": [
+    {
+     "theme": "Record FII inflows into Indian stocks",
+     "direction": "positive",
+     "headlines": [
+      "I2"
+     ]
+    },
+    {
+     "theme": "Oil prices edge higher",
+     "direction": "mixed",
+     "headlines": [
+      "W1"
+     ]
+    }
+   ],
+   "sector_tilts": {
+    "NIFTY AUTO": {
+     "tilt": 0.45,
+     "reason": "I3: November auto sales rose"
+    },
+    "NIFTY IT": {
+     "tilt": -0.35,
+     "reason": "W2: US tech selloff"
+    }
+   },
+   "summary": "Foreign inflows and steady auto sales support Indian stocks; IT is weighed by US tech."
+  },
+  "market": {
+   "world": {
+    "sentiment": -0.005,
+    "label": "neutral",
+    "count": 30
+   },
+   "india": {
+    "sentiment": 0.053,
+    "label": "neutral",
+    "count": 17
+   }
+  },
+  "counts": {
+   "scanned_headlines": 26,
+   "naming_universe": 14,
+   "companies_named": 15,
+   "shortlist": 7,
+   "candidates": 7
+  },
+  "thresholds": {
+   "pos_min": 0.25,
+   "neg_max": -0.25,
+   "rel_min": 0.5,
+   "news_score_min": 0.2,
+   "fresh_h": 48,
+   "half_life_h": 24.0,
+   "sector_min": 0.3,
+   "sector_per_index": 3
+  },
+  "timings_s": {
+   "market_news": 0.01,
+   "scan": 0.14,
+   "score_scan": 0.04,
+   "company_search": 0.01,
+   "score_company": 0.0,
+   "total": 0.2
+  },
+  "budget_s": 60.0,
+  "notes": [
+   "Sample data: the headlines are real Economic Times captures of Tue 1 Dec 2026; the Gemini readings and the macro digest are constructed test answers (no live model call offline).",
+   "Sample data: the charts were checked on the offline market captures, whose last session is Mon 23 Nov 2026, a week before these headlines; live, both are read at the same moment."
+  ],
+  "next_step": "picker.pick(..., symbols=result['symbols']) for technical confirmation",
+  "note": "news sentiment read by Gemini from headlines, not a forecast; it never changes a probability",
+  "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises."
+ },
+ "pick": {
+  "ok": true,
+  "generated_at": "2026-11-24T10:00:00+05:30",
+  "inputs": {
+   "capital": 100000.0,
+   "target_pct": 3.0,
+   "period": "1w",
+   "risk_amount": null,
+   "risk_pct": null,
+   "risk_budget": 1000.0,
+   "risk_budget_source": "pct",
+   "risk_pct_used": 1.0,
+   "universe": "custom",
+   "symbols": [
+    "TMPV.NS",
+    "TMCV.NS",
+    "ADANIENSOL.NS",
+    "BHARTIARTL.NS",
+    "ETERNAL.NS",
+    "EICHERMOT.NS",
+    "M&M.NS"
+   ],
+   "top": 5,
+   "min_rr": 1.0,
+   "smc_filter": false,
+   "live_check": true,
+   "news": true
+  },
+  "mode": "swing",
+  "horizon": {
+   "sessions": 5,
+   "label": "1 week (5 sessions)",
+   "start": "2026-11-25",
+   "end": "2026-12-01",
+   "flat_by": null,
+   "entry_window": null,
+   "session_date": null,
+   "next_session_plan": false,
+   "time_exit": "2026-12-01 15:05"
+  },
+  "market": {
+   "now": "2026-11-24T10:00:00+05:30",
+   "date": "2026-11-24",
+   "state": "holiday",
+   "holiday_name": "Prakash Gurpurb Sri Guru Nanak Dev",
+   "open": "09:15",
+   "close": "15:30",
+   "flat_by": "15:05",
+   "entry_window": [
+    "09:30",
+    "14:30"
+   ],
+   "in_entry_window": false,
+   "minutes_to_flat_by": null,
+   "next_open": "2026-11-25T09:15:00+05:30",
+   "next_session_date": "2026-11-25",
+   "last_session_date": "2026-11-23",
+   "holidays_known_through": "2026-12-31",
+   "timezone": "IST (UTC+05:30)",
+   "warnings": []
+  },
+  "regime": {
+   "index": "NIFTY 50",
+   "trend": "up",
+   "close": 25349.65,
+   "above_ema20": true,
+   "above_ema50": true,
+   "above_ema200": true,
+   "note": "NIFTY 50 is above its 20, 50 and 200-day EMAs with the 20 above the 50: the market backs long setups.",
+   "ema20": 24643.44,
+   "ema50": 24005.83,
+   "ema200": 24045.39,
+   "as_of": "2026-11-23"
+  },
+  "data": {
+   "providers_used": [
+    "fixture"
+   ],
+   "delayed": true,
+   "as_of": "2026-11-23T15:30:00+05:30",
+   "notes": [
+    "Offline fixtures ($NSETRADER_FIXTURES): real Moneycontrol bars captured earlier, not live data",
+    "5 series had the latest session (2026-11-23) filled from the NSE bhavcopy because Moneycontrol had not published it yet",
+    "2 of 7 symbols had no data: TMCV.NS, ADANIENSOL.NS",
+    "Corporate events (results, board meetings, ex-dates) were not checked (offline fixtures)",
+    "Live check: 1 pick re-read against the last session's 5-minute bars (Mon 23 Nov) (fixture, delayed) as of 14:30 IST; 1 caution",
+    "News: Economic Times headlines of the last 7 days read for 1 of 1 picks (lexicon; Gemini not used: no GEMINI_API_KEY set)"
+   ]
+  },
+  "scanned": {
+   "universe": 7,
+   "with_data": 5,
+   "liquid": 5,
+   "with_setup": 1,
+   "simulated": 1,
+   "sized": 1,
+   "skipped_by_size": 0,
+   "skip_reasons": [],
+   "dropped": {
+    "no_data": 2,
+    "short_history": 0,
+    "low_price": 0,
+    "illiquid": 0,
+    "stale": 0
+   }
+  },
+  "best": null,
+  "alternatives": [
+   {
+    "rank": 1,
+    "symbol": "M&M.NS",
+    "name": "Mahindra & Mahindra Ltd.",
+    "industry": "Automobile and Auto Components",
+    "last_price": 3487.4,
+    "last_time": "2026-11-23T15:30:00+05:30",
+    "setup": {
+     "id": "smc_fvg_fill",
+     "label": "SMC: bullish fair value gap filled in an uptrend, close back above it",
+     "score": 55,
+     "style": "swing"
+    },
+    "entry": {
+     "type": "market",
+     "price": 3487.4,
+     "zone": null,
+     "valid_until": "2026-11-26",
+     "instruction": "Buy at the open on Wed 25 Nov with a LIMIT buy at ₹3,490.90 (the planned price about ₹3,487.40, the last close rounded up, plus 0.1%); if it opens above ₹3,490.90, do not chase: skip it",
+     "trigger": 3479.2,
+     "qty": 9,
+     "limit": 3490.9
+    },
+    "stop": {
+     "price": 3399.9,
+     "pct": -2.51,
+     "basis": "below the gap's bottom at ₹3,422.80 minus 0.25 x ATR"
+    },
+    "target": {
+     "price": 3592.0,
+     "pct": 3.0,
+     "basis": "your 3% target",
+     "ta_target": 3534.6,
+     "ta_basis": "swing high of ₹3,534.60 on Mon 10 Aug"
+    },
+    "reward_risk": 1.2,
+    "probability": {
+     "target_first": 0.3126,
+     "stop_first": 0.5192,
+     "neither": 0.1682,
+     "p_fill": null,
+     "conditional_on_fill": false,
+     "target_first_overall": 0.3126,
+     "method": "3,000 simulated paths of 5 sessions, built from blocks of 5 consecutive bars of M&M.NS's last 491 bars, blended with 11 past setups (history weight 37%)",
+     "history": {
+      "n": 11,
+      "target_first": 3,
+      "stop_first": 7,
+      "neither": 1,
+      "hit_rate": 0.2727
+     },
+     "simulated": {
+      "target_first": 0.3357,
+      "stop_first": 0.4513,
+      "neither": 0.213,
+      "n": 3000,
+      "seed": 37096785525520,
+      "start": "2026-11-25",
+      "end": "2026-12-01"
+     },
+     "history_weight": 0.367
+    },
+    "duration": {
+     "median": 2,
+     "p25": 1,
+     "p75": 3,
+     "unit": "sessions",
+     "label": "about 2 sessions (1 to 3)",
+     "eta": "2026-11-26",
+     "eta_label": "by Thu 26 Nov",
+     "likely_within_period": true,
+     "basis": "simulation, blended with 11 past setups",
+     "p_within_period": 0.3126,
+     "note": null
+    },
+    "position": {
+     "qty": 9,
+     "value": 31418.1,
+     "capital_used_pct": 31.4,
+     "limited_by": "risk",
+     "risk_budget": 1000.0,
+     "risk_budget_source": "pct",
+     "max_loss": 895.5,
+     "max_loss_net": 980.15,
+     "budget_used_pct": 98.0,
+     "profit_at_target": 909.9,
+     "profit_at_target_net": 823.18,
+     "return_on_capital_pct": 0.82,
+     "charges": {
+      "at_target": {
+       "brokerage": 0.0,
+       "stt": 64.0,
+       "exchange": 1.96,
+       "sebi": 0.06,
+       "stamp": 5.0,
+       "gst": 2.7,
+       "dp": 13.0,
+       "total": 86.72
+      },
+      "at_stop": {
+       "brokerage": 0.0,
+       "stt": 62.0,
+       "exchange": 1.9,
+       "sebi": 0.06,
+       "stamp": 5.0,
+       "gst": 2.69,
+       "dp": 13.0,
+       "total": 84.65
+      }
+     },
+     "product": "CNC",
+     "skip_reason": null,
+     "broker": "zerodha",
+     "risk_per_share": 99.5,
+     "risk_pct_of_capital": 1.0,
+     "qty_by_risk": 9,
+     "qty_by_capital": 28,
+     "cash_needed": 31455.27,
+     "reward_risk_net": 0.84,
+     "limit_note": "Your risk budget decided the size: 9 shares lose about ₹980 at the stop including charges, 98% of your ₹1,000 budget. They cost ₹31,418.10, so ₹68,582 of your ₹1,00,000 capital stays free (capital alone would allow 28 shares).",
+     "warnings": [],
+     "assumptions": [
+      "The loss at the stop assumes the stop-loss order fills at its price; a gap through the stop can lose more.",
+      "Charges are Zerodha delivery (CNC) rates for NSE as of 2026-11-24."
+     ],
+     "buy_limit": 3490.9,
+     "stop_limit": 3391.4,
+     "sized_on": "the buy limit ₹3,490.90 and the stop's limit ₹3,391.40 (the worst prices the orders allow)"
+    },
+    "exit_plan": {
+     "target": {
+      "price": 3592.0,
+      "action": "Sell all at ₹3,592.00 (the GTT OCO target leg)"
+     },
+     "stop": {
+      "price": 3399.9,
+      "action": "Stop-loss sell at ₹3,399.90, limit ₹3,391.40 (the GTT OCO stop leg), placed right after the buy fills"
+     },
+     "time_exit": {
+      "at": "2026-12-01 15:05",
+      "action": "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+     },
+     "trail": "When price reaches ₹3,539.70 (halfway to the target), modify the GTT's stop leg up to the entry ₹3,487.40; after that trail it under the previous session's low",
+     "breakeven_at": 3539.7,
+     "steps": [
+      "Buy 9 shares of M&M.NS (CNC, delivery) at the open on Wed 25 Nov with a LIMIT buy at ₹3,490.90 (the planned ₹3,487.40 plus 0.1%); if it opens above ₹3,490.90 or below the stop ₹3,399.90, do not chase: skip the trade",
+      "Right after the fill, place ONE GTT OCO sell order for the 9 shares: stop leg trigger ₹3,399.90 (limit ₹3,391.40) and target leg ₹3,592.00. It holds both exits across sessions and cancels the other leg when one fills; never add a second sell order for the same shares",
+      "Worst case at the stop: about ₹980 including charges if you buy at the limit ₹3,490.90 and the stop fills at its limit ₹3,391.40 (98% of your ₹1,000 risk budget); a gap through the stop can lose more",
+      "Best case at the target: about ₹823 profit after charges (0.82% on your ₹1,00,000 capital)",
+      "When price reaches ₹3,539.70 (halfway to the target), modify the GTT's stop leg up to the entry ₹3,487.40; after that trail it under the previous session's low",
+      "If neither has hit by the close of Tue 1 Dec, sell at market (by 15:05 IST) and cancel the GTT"
+     ]
+    },
+    "signals": [
+     {
+      "name": "SMC structure",
+      "value": "bullish swing structure since the CHoCH up on Wed 4 Nov above ₹2,938.60",
+      "ok": true
+     },
+     {
+      "name": "Fair value gap",
+      "value": "₹3,422.80 - ₹3,479.20 (from Thu 19 Nov)",
+      "ok": true
+     },
+     {
+      "name": "Fill",
+      "value": "traded into the gap on Mon 23 Nov, 19% filled; close ₹3,487.40 back above its top",
+      "ok": true
+     },
+     {
+      "name": "Trend",
+      "value": "Close ₹3,487.40 > EMA20 ₹3,253.50 > EMA50 ₹3,139.78 < EMA200 ₹3,181.19",
+      "ok": false
+     },
+     {
+      "name": "ADX",
+      "value": "ADX 49.7 (+DI 39.0 > -DI 9.0)",
+      "ok": true
+     },
+     {
+      "name": "Relative strength",
+      "value": "-2.7% vs NIFTY 50 over 3 months (stock +1.8%, index +4.6%)",
+      "ok": false
+     },
+     {
+      "name": "Volume",
+      "value": "0.8x the 20-day average on the close back above (lighter is better)",
+      "ok": true
+     },
+     {
+      "name": "Room to resistance",
+      "value": "next resistance ₹3,534.60 (swing high of ₹3,534.60 on Mon 10 Aug), 0.5R above entry",
+      "ok": false
+     },
+     {
+      "name": "Cleanliness",
+      "value": "entry 2.6 ATR above EMA20, closed at 19% of the bar's range, stop at the structure",
+      "ok": false
+     },
+     {
+      "name": "Range vs target",
+      "value": "ATR 2.62% a day; about 5.86% over 5 sessions vs your 3%",
+      "ok": true
+     },
+     {
+      "name": "Chart target vs yours",
+      "value": "₹3,534.60 (swing high of ₹3,534.60 on Mon 10 Aug) is below your target ₹3,592.00",
+      "ok": false
+     },
+     {
+      "name": "Market regime",
+      "value": "NIFTY 50 up",
+      "ok": true
+     }
+    ],
+    "reasons": [
+     "Bullish swing structure; the bullish fair value gap ₹3,422.80 - ₹3,479.20 left on Thu 19 Nov was traded into on Mon 23 Nov (19% filled)",
+     "Bar of Mon 23 Nov closed at ₹3,487.40, back above the gap's top",
+     "Trend strength: ADX 49.7 (+DI 39.0 > -DI 9.0)",
+     "Underperformed the index: -2.7% vs NIFTY 50 over 3 months (stock +1.8%, index +4.6%)",
+     "Entry: buy at market near ₹3,487.40 while price stays within 1% of the top of the bullish FVG ₹3,479.20 (until Thu 26 Nov)",
+     "Stop ₹3,399.90 (2.5% below entry): below the gap's bottom at ₹3,422.80 minus 0.25 x ATR",
+     "Chart target ₹3,534.60 (+1.4%): swing high of ₹3,534.60 on Mon 10 Aug",
+     "Caution: resistance at ₹3,534.60 is only 0.5R above the entry",
+     "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+     "This setup appeared 11 times on this stock in the last ~2 years; 3 reached the same 3% target first, 7 hit the stop first, 1 neither.",
+     "Simulation: 34% of 3,000 paths reach ₹3,592.00 before ₹3,399.90 within 5 sessions; 45% hit the stop first."
+    ],
+    "warnings": [
+     "Not eligible for the best pick: the average simulated outcome after charges is -0.24 R (-0.14 R before charges), not positive.",
+     "The average simulated outcome is negative (-0.14 R before charges): more paths lose than the target makes up for."
+    ],
+    "realistic_target_pct": 1.8,
+    "eligible": false,
+    "ineligible_reason": "Not eligible for the best pick: the average simulated outcome after charges is -0.24 R (-0.14 R before charges), not positive.",
+    "orders": {
+     "entry_type": "market",
+     "trigger": null,
+     "buy_limit": 3490.9,
+     "stop_trigger": 3399.9,
+     "stop_limit": 3391.4,
+     "target": 3592.0,
+     "entry_buffer_pct": 0.1,
+     "stop_limit_gap_pct": 0.25,
+     "exit_order": "gtt_oco"
+    },
+    "scores": {
+     "rank_score": 0.3126,
+     "setup": 55,
+     "p_hit": 0.3126,
+     "ev_r": -0.143,
+     "ev_r_net": -0.239,
+     "liquidity_cr": 814.6,
+     "pre_score": 49.5
+    },
+    "chart": {
+     "interval": "1d",
+     "levels": {
+      "entry": 3487.4,
+      "stop": 3399.9,
+      "target": 3592.0,
+      "ta_target": 3534.6
+     }
+    },
+    "smc": {
+     "available": true,
+     "bias": "bullish",
+     "aligned": true,
+     "last_event": {
+      "type": "BOS",
+      "dir": "up",
+      "scope": "internal",
+      "time": "2026-11-19",
+      "level": 3465.0,
+      "bars_ago": 2,
+      "timeframe": "1d"
+     },
+     "nearest": {
+      "bullish_ob": {
+       "top": 3362.4,
+       "bottom": 3313.0,
+       "dist_atr": -1.37,
+       "status": "fresh",
+       "from_time": "2026-11-16",
+       "inside": false,
+       "scope": "internal"
+      },
+      "bullish_fvg": {
+       "top": 3479.2,
+       "bottom": 3422.8,
+       "dist_atr": -0.09,
+       "status": "partial",
+       "from_time": "2026-11-19",
+       "inside": false
+      },
+      "buy_side_liquidity": {
+       "level": 3787.0,
+       "kind": "swing",
+       "count": 1,
+       "dist_atr": 3.28,
+       "from_time": "2026-02-11"
+      },
+      "sell_side_liquidity": {
+       "level": 3313.0,
+       "kind": "internal",
+       "count": 1,
+       "dist_atr": -1.91,
+       "from_time": "2026-11-16"
+      }
+     },
+     "zone": "premium",
+     "range_position": 0.892,
+     "summary": "Daily structure bullish since Wed 4 Nov (CHoCH above ₹2,938.60). ₹3,487.40 is in the premium half of the ₹2,802.40 - ₹3,570.00 range. Nearest bullish order block ₹3,313.00 - ₹3,362.40 (1.4 ATR below). Liquidity below: ₹3,313.00. Above: swing high ₹3,787.00. SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md).",
+     "timeframes": [
+      "1d"
+     ],
+     "parts": {
+      "1d": 1,
+      "1d_internal": 1
+     },
+     "as_of": {
+      "1d": "2026-11-23"
+     },
+     "evidence_note": "SMC levels are descriptive. On NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md)."
+    },
+    "live_check": {
+     "verdict": "caution",
+     "verdict_label": "Caution",
+     "reason": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+     "reasons": [
+      "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session",
+      "3 of the bearish signs a pick should not have: below the session VWAP ₹3,517.34 (-0.85%); below the session's open ₹3,550.00; 5-minute EMA9 ₹3,501.36 below EMA21 ₹3,503.04"
+     ],
+     "score": -3,
+     "signals": [
+      {
+       "name": "vwap",
+       "value": -0.85,
+       "bullish": false,
+       "text": "below the session VWAP ₹3,517.34 (-0.85%)"
+      },
+      {
+       "name": "open",
+       "value": -1.76,
+       "bullish": false,
+       "text": "below the session's open ₹3,550.00"
+      },
+      {
+       "name": "ema",
+       "value": "9<21",
+       "bullish": false,
+       "text": "5-minute EMA9 ₹3,501.36 below EMA21 ₹3,503.04"
+      },
+      {
+       "name": "rsi",
+       "value": 41.1,
+       "bullish": null,
+       "text": "5-minute RSI(14) 41.1"
+      },
+      {
+       "name": "day_change_atr",
+       "value": -0.63,
+       "bullish": null,
+       "text": "day change -1.62% vs the previous close ₹3,545.00, -0.6 x the daily ATR of 2.56%"
+      },
+      {
+       "name": "volume",
+       "value": 0.93,
+       "bullish": null,
+       "text": "relative volume 0.93x to 14:25 IST (9 sessions)"
+      },
+      {
+       "name": "opening_range",
+       "value": "below",
+       "bullish": false,
+       "text": "below the 09:15-09:30 range ₹3,530.80-₹3,568.00"
+      },
+      {
+       "name": "daily_ema20",
+       "value": 8.01,
+       "bullish": true,
+       "text": "above the daily EMA20 ₹3,228.87 (+8.01%)"
+      },
+      {
+       "name": "gap",
+       "value": 0.14,
+       "bullish": null,
+       "text": "opened ₹3,550.00 vs the previous close (gap +0.14%)"
+      },
+      {
+       "name": "range_atr",
+       "value": 1.1,
+       "bullish": null,
+       "text": "the session's range ₹3,468.30-₹3,568.00 is 1.10 x the daily ATR ₹90.79"
+      }
+     ],
+     "session_state": "holiday",
+     "session_date": "2026-11-23",
+     "as_of": "2026-11-23T14:30:00+05:30",
+     "provider": "fixture",
+     "delayed": true,
+     "stale_minutes": 45,
+     "badge": {
+      "label": "Live: caution",
+      "tone": "warn",
+      "title": "Judged on the last session, Mon 23 Nov, because NSE is closed today (Prakash Gurpurb Sri Guru Nanak Dev); re-check after 09:30 IST on the next session"
+     },
+     "note": "Live check: a same-day technical read of the session's own bars, not a forecast. It never changes the plan's probability, levels or size.",
+     "last_price": 3487.4,
+     "latest_price": 3487.4,
+     "change_pct": -1.62,
+     "vwap": 3517.34,
+     "levels": {
+      "since": "2026-11-25T09:15:00+05:30",
+      "in_play": false,
+      "high_since": null,
+      "low_since": null,
+      "trigger": null,
+      "buy_limit": 3490.9
+     }
+    },
+    "news": {
+     "available": true,
+     "source": "The Economic Times",
+     "days": 7,
+     "count": 2,
+     "latest": [
+      {
+       "title": "PPS Motors strengthens Mahindra retail presence with new Pune showroom",
+       "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPbDlnNnFCN2QxRHJaZ0M1M2tRS2JMdUtOWGYyRm01WW5JbGNPTDNPS0x5bllRYy1lWUQ3Vzd1Mkk0cXJwdm14VXR4RUY2MDlsM3dXSjlyZ0xJM25McXRHZWtkdzd3S3RvMW1IcmZUNjU4ZTdSM05jclM0aUlkXzVFc3NIendMb2hMZEpsaUNXc3gzZllJSmIyZHFwOVc0Sm5jU1p5MHFCVUY5Z3hycUlra0w2NHNpWlA4Nk9acFNTNnpBelB0U1lLdGJmWTJRTnRXcmhIUmJnM1ZZamhBWkVCcjhFbm10X0ZV0gHjAUFVX3lxTFBpd3g1NXZXeFBfTEVqZTA0bTU4RVdfVWVaYnZWN00xNmJweXE3b1RoU2RaVEhxckJ4OXp2eFRtN1hPY0Zqd2hZMWpBcjdRZmFSX1pJSThZdDU3clh3dGVXR1IyR2RzVWFQSlRqNjFZZGRUUmpKNVgzM0dueFB3U2V6dHBhSXgzY1dZWUNyVTdtUU5rVlJIX2hxbmU2bGpoWExnOFFERzRDSzVsc2s0M2pDMDlMWkk4UlBNdXd6QkhKbHA4WHloME5PajFoTlUzNnRPVjB0OFlVYTRVRUx4SWhXMDdV?oc=5",
+       "published": "2026-11-20T01:32:44+05:30",
+       "publisher": "ET Auto",
+       "sentiment": 0.0,
+       "label": "neutral",
+       "relevance": null,
+       "reason": "lexicon: no scored words",
+       "engine": "lexicon"
+      },
+      {
+       "title": "Uber and Mahindra back electric auto adoption with new driver programme",
+       "url": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxOS3pIRkZzUHQ4WlRhWFc5cFZNd1ZJbjlXekE5bEloZFFFR2F6TkdKVjZRZDlOMWpxbkZIajZWQ0Mwek1kRFh4aVNzNV9sTDJhX1I0SE1iNnhFQ251X183akF6Y0hRQWZiaGdyU3ZYdnMwcUxUNWR2U3Y0U3RJX0RCN282a2pEaHdaV1k5MXFsVjI1ZGVrNzNVT2dDcDdrWndKODJMbHZ5WWJPM1pmNmcybTZ1VkZwQzFLMWQwZWJ4UFcxSTU2SV9mVHBucHhnTnAxMDVWUVRTRzloQ3E4TVpWMTNqUHI0UnExMEhfOHpDdnPSAfYBQVVfeXFMTzRfMVI3Q3hVSzZEU3VGMTFQZHQ2UHp3OGdPZnVEMTNLRWFRMDBTRC1Qek5tVEtvOFZCQTZLRm5Udl9FYmlmQWhqRmhYUmQwYmhXV1M0QTF3XzlaMFkyMGo4QU5rOFRvTXNLSkRRUkI5WmhJYS1VLXZtRi1FQnlhTjVHVHNMdjJjWU40Ujg3SERqanhEY05mdmNsNG84VThrSm1zMmdZaXV3RmVmemNWQ25aUVZqcEhzdmc0MElqbngxUDdNSXFFTHl0N01IeGV6djEyN01LUFBEX2VvaGdHaFJIYXJuOHk4WjJvWGdhX1NTYk02MmZn?oc=5",
+       "published": "2026-11-18T13:30:00+05:30",
+       "publisher": "ET Supplychain",
+       "sentiment": 0.0,
+       "label": "neutral",
+       "relevance": null,
+       "reason": "lexicon: no scored words",
+       "engine": "lexicon"
+      }
+     ],
+     "scored": 2,
+     "sentiment": 0.0,
+     "label": "neutral",
+     "bullish": 0,
+     "bearish": 0,
+     "neutral": 2,
+     "engine": "lexicon",
+     "engine_reason": "no GEMINI_API_KEY set",
+     "model": null,
+     "note": "news sentiment read by the lexicon from headlines (Gemini not used: no GEMINI_API_KEY set), not a forecast; it never changes a probability"
+    },
+    "plan_meta": {
+     "setup_meta": {
+      "date": "2026-11-23",
+      "trigger": 3479.2,
+      "order_above": null,
+      "trigger_fired": true,
+      "entry_mode": "market",
+      "atr": 91.4281,
+      "atr_pct": 2.622,
+      "structure": 3422.8,
+      "stop_clamp": null,
+      "risk_pct": 2.509,
+      "nearest_resistance": 3534.6,
+      "room_r": 0.54,
+      "rs_3m": -0.0266,
+      "rvol": 0.85,
+      "measured_move": null,
+      "instruction": "Buy at market near ₹3,487.40 (within 1% of ₹3,479.20), valid until Thu 26 Nov",
+      "score_parts": {
+       "Trend": [
+        20,
+        25
+       ],
+       "ADX": [
+        10.0,
+        15
+       ],
+       "Relative strength": [
+        5.5,
+        15
+       ],
+       "Volume": [
+        10.51,
+        15
+       ],
+       "Room to resistance": [
+        0.39,
+        15
+       ],
+       "Cleanliness": [
+        8.6,
+        15
+       ]
+      },
+      "smc": {
+       "pattern": "fvg_fill",
+       "timeframe": "1d",
+       "fvg_top": 3479.2,
+       "fvg_bottom": 3422.8,
+       "fvg_from": "2026-11-19",
+       "touch_date": "2026-11-23",
+       "fill": 0.193,
+       "bsl_target": 3787.0
+      }
+     },
+     "opening_range": null,
+     "signal_bar_end": null,
+     "stop_clamp": null,
+     "stop_clamp_source": null,
+     "provisional": false,
+     "tick_size": 0.1,
+     "tick_ref_close": 2840.3
+    }
+   }
+  ],
+  "no_pick_reason": "No stock clears the bar for +3% in 1 week (5 sessions): none of the 1 candidates has a positive average outcome after charges, reward:risk of at least 1.0 and at least a 10% chance counting the fill; the closest, M&M.NS, has a 31% chance, reward:risk 1.20 and -0.24 R on average after charges; about 1.8% is realistic in 1 week (5 sessions), so a smaller target or a longer period would fit better.",
+  "warnings": [
+   "NSE is closed today for Prakash Gurpurb Sri Guru Nanak Dev. Entries start Wed 25 Nov.",
+   "TMCV.NS left out: no data (No 1d data for TMCV.NS. Tried fixture: no fixture TMCV.NS_1d.json.gz in tests/fixtures/mark).",
+   "ADANIENSOL.NS left out: no data (No 1d data for ADANIENSOL.NS. Tried fixture: no fixture ADANIENSOL.NS_1d.json.gz in tests/f)."
+  ],
+  "live_check": {
+   "enabled": true,
+   "checked": 1,
+   "invalidated": 0,
+   "caution": 1,
+   "no_live_data": 0,
+   "confirmed": 0,
+   "neutral": 0,
+   "seconds": 0.1,
+   "budget_s": 25.0,
+   "rounds": 1,
+   "session_state": "holiday",
+   "session_date": "2026-11-23",
+   "as_of": "2026-11-23T14:30:00+05:30",
+   "providers": [
+    "fixture"
+   ],
+   "note": "Live check: 1 pick re-read against the last session's 5-minute bars (Mon 23 Nov) (fixture, delayed) as of 14:30 IST; 1 caution"
+  },
+  "news": {
+   "enabled": true,
+   "checked": 1,
+   "bearish": 0,
+   "engine": "lexicon",
+   "engine_reason": "no GEMINI_API_KEY set",
+   "seconds": 0.01,
+   "budget_s": 20.0,
+   "source": "The Economic Times",
+   "days": 7
+  },
+  "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises.",
+  "timing": {
+   "seconds": 0.24
+  }
+ },
+ "reason": null,
+ "note": "news sentiment read by Gemini from headlines, not a forecast; it never changes a probability",
+ "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises."
+}
