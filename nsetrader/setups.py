@@ -99,6 +99,15 @@ None of the six intervals excludes zero.
 "score_parts" {name: [points, max]}, and for next-session plans "provisional": True and
 "session_date"; the SMC setups add "smc" (the pattern's levels and dates, e.g. "ob_top", "swept_level",
 "fvg_top", "bsl_target").
+
+Intraday SHORT setups (added 2026-12-01, docs/design/shorts-zones.md): detect_intraday_short_at(intraday, i,
+daily, index=None) and detect_next_session_short_at(daily, i, index=None), registries SHORT_INTRADAY_DETECTORS
+(orb_breakdown, vwap_rejection, pdl_breakdown, gap_down_and_go) and SHORT_NEXT_SESSION_DETECTORS
+(next_weak_close, next_nr7_support, next_downtrend); history() runs them when their ids are named. They mirror
+the long rules (each rule in its docstring) and return Setups with side "short" (Setup.side, default "long"):
+stop above the entry, chart target = the nearest support below, entry / sell-stop rounded DOWN, stop UP,
+target UP. meta adds "side", "order_below" (the price a sell-stop sits one tick below), "previous_low",
+"nearest_support". The long detectors, registries and their results are unchanged.
 """
 
 import bisect
@@ -114,7 +123,9 @@ from nsetrader import smc as _smc
 
 __all__ =["Setup", "detect_swing_at", "detect_intraday_at", "detect_next_session",
            "detect_next_session_at", "history", "SWING_DETECTORS", "INTRADAY_DETECTORS",
-           "NEXT_SESSION_DETECTORS", "SETUP_LABELS", "clear_cache"]
+           "NEXT_SESSION_DETECTORS", "SETUP_LABELS", "clear_cache", "detect_intraday_short_at",
+           "detect_next_session_short_at", "SHORT_INTRADAY_DETECTORS", "SHORT_NEXT_SESSION_DETECTORS",
+           "SHORT_SETUP_IDS", "SHORT_SETUP_LABELS", "is_short_setup"]
 
 # ------------------------------------------------------------------ constants (documented above)
 
@@ -192,6 +203,7 @@ class Setup:
     valid_until: str
     bar_index: int
     meta: dict = field(default_factory=dict)
+    side: str = "long"          # (addition 2026-12-01) "short" for the intraday short setups
 
     def to_dict(self):
         return asdict(self)
@@ -2183,6 +2195,743 @@ def _smc_fvg_fill_15m(ctx, i):
     return _smc_intra_build(ctx, i, sm, k, "smc_fvg_fill_15m", e, struct, sdesc, rules, head, meta)
 
 
+# ------------------------------------------------------------------ intraday SHORT setups (added 2026-12-01)
+#
+# Mirrors of the intraday long setups for an intraday (MIS) short sale: NSE cash shares can be sold short only
+# intraday and must be bought back the same day (docs/design/shorts-zones.md). Every one carries side "short":
+# entry = where to SELL, stop ABOVE it (one tick above the structure, 0.3%-2% above the entry), the chart
+# target is the nearest SUPPORT below (at most 2 x daily ATR away), rounding the conservative way for a
+# short (entry and sell-stop DOWN, stop UP, target UP: closer to the entry). The long setups above are not
+# touched; these live in their own registries (SHORT_INTRADAY_DETECTORS, SHORT_NEXT_SESSION_DETECTORS) and
+# contexts, and read only bars <= i (same no-look-ahead rule).
+
+SHORT_SETUP_LABELS = {
+    "orb_breakdown": "Short: opening-range breakdown (09:15-09:30 low)",
+    "vwap_rejection": "Short: VWAP rejection in a downtrend",
+    "pdl_breakdown": "Short: previous-day-low break",
+    "gap_down_and_go": "Short: gap down holding below the opening range",
+    "next_weak_close": "Next session short: weak close near the low on volume",
+    "next_nr7_support": "Next session short: NR7 / inside day on support",
+    "next_downtrend": "Next session short: clean downtrend with enough range",
+}
+SETUP_LABELS.update(SHORT_SETUP_LABELS)
+
+NEXT_SHORT_STOP_RULE = ("the entry becomes the lower of the plan's entry and one tick below the 09:15-09:30 low, and "
+                        "the stop one tick above the 09:15-09:30 midpoint, kept 0.3%-2% above that entry")
+
+
+def _daily_supports(d, i, below, extra=(), include_current=False):
+    """Support levels below `below`, nearest (highest) first: [(price, basis, is_support)]. The mirror of
+    _Daily.resistances: confirmed swing lows (5 bars each side) whose pivot is within 252 bars, the 20-day low and
+    the 52-week low (bar i itself only when include_current), plus `extra` (projections unless flagged)."""
+    pl5 = getattr(d, "_pl5", None)
+    if pl5 is None:
+        pl5 = d._pl5 = ind.swing_points(d.l, 5, 5, "low")
+        d._pl5_confirm = [p[0] for p in pl5]
+        lo52 = [None] * d.n
+        ll252 = ind.rolling_min(d.l, 252)
+        run = math.inf
+        for k in range(d.n):
+            if k < 251:
+                run = min(run, d.l[k])
+                lo52[k] = run if k >= 199 else None
+            else:
+                lo52[k] = ll252[k]
+        d._lo52 = lo52
+    cands = []
+    k = bisect.bisect_right(d._pl5_confirm, i)
+    for idx in range(k - 1, -1, -1):
+        _ci, j, p = d._pl5[idx]
+        if j < i - 252:
+            break
+        if p < below:
+            cands.append((p, "swing low of %s on %s" % (_inr(p), _day(d.dates[j], d.dates[i])), True))
+    r = i if include_current else i - 1
+    if r >= 0 and d.ll20[r] is not None and d.ll20[r] < below:
+        cands.append((d.ll20[r], "20-day low %s" % _inr(d.ll20[r]), True))
+    if r >= 0 and d._lo52[r] is not None and d._lo52[r] < below:
+        cands.append((d._lo52[r], "52-week low %s" % _inr(d._lo52[r]), True))
+    for x in extra:
+        p, basis = x[0], x[1]
+        real = x[2] if len(x) > 2 else False
+        if p is not None and 0 < p < below:
+            cands.append((p, basis, real))
+    cands.sort(key=lambda x: (-x[0], not x[2]))
+    out = []
+    for p, basis, real in cands:
+        if out and abs(p - out[-1][0]) <= 0.001 * p:
+            q = out[-1]
+            if basis not in q[1]:
+                out[-1] = (q[0], q[1] + "; " + basis, q[2] or real)
+            continue
+        out.append((p, basis, real))
+    return out
+
+
+def _pick_target_short(cands, entry, min_gap, max_gap=None):
+    """Nearest support at least `min_gap` (and at most `max_gap`) below the entry -> (price rounded UP, basis)."""
+    for p, basis, _real in cands:
+        if max_gap is not None and p < entry - max_gap:
+            break
+        if p <= entry - min_gap:
+            t = market.round_to_tick(p, "up")
+            if 0 < t < entry:
+                return t, basis
+    return None, None
+
+
+def _trend_part_short(ctx, i):
+    c, e20, e50, e200 = ctx.c[i], ctx.ema20[i], ctx.ema50[i], ctx.ema200[i]
+    if e20 is None or e50 is None:
+        return None
+    falling50 = i >= 10 and ctx.ema50[i - 10] is not None and e50 < ctx.ema50[i - 10]
+    pts = (5 if c < e20 else 0) + (5 if e20 < e50 else 0) + (5 if falling50 else 0)
+    val = "Close %s %s EMA20 %s %s EMA50 %s" % (_inr(c), "<" if c < e20 else ">", _inr(e20),
+                                                 "<" if e20 < e50 else ">", _inr(e50))
+    ok = c < e20 < e50
+    if e200 is not None:
+        pts += (5 if e50 < e200 else 0) + (5 if c < e200 else 0)
+        val += " %s EMA200 %s" % ("<" if e50 < e200 else ">", _inr(e200))
+        ok = ok and e50 < e200
+    else:
+        val += " (EMA200 needs 200 sessions)"
+        ok = False
+    return _part("Trend", pts, 25, val, ok)
+
+
+def _adx_part_short(ctx, j):
+    a, pd, md = ctx.adx[j], ctx.pdi[j], ctx.mdi[j]
+    if a is None:
+        return None
+    pts = _pts(a, 15, 25, 15) if a <= 45 else 10.0
+    if md <= pd:
+        pts *= 0.5
+    val = "ADX %.1f (-DI %.1f %s +DI %.1f)" % (a, md, ">" if md > pd else "<=", pd)
+    return _part("ADX", pts, 15, val, a >= 20 and md > pd)
+
+
+def _rs_part_short(ctx, j):
+    rs = ctx.rs[j]
+    if rs is None:
+        return None
+    val = "%+.1f%% vs %s over 3 months (stock %+.1f%%, index %+.1f%%)" % (
+        rs * 100, ctx.index_name or "the index", ctx.stock_ret[j] * 100, ctx.index_ret[j] * 100)
+    return _part("Relative weakness", _pts(-rs, -0.10, 0.10, 15), 15, val, rs < 0)
+
+
+def _room_part_short(nearest, entry, stop):
+    risk = stop - entry
+    if nearest is None:
+        return _part("Room to support", 15, 15, "no support below in the last 52 weeks", True), None
+    p, basis = nearest
+    room = (entry - p) / risk if risk > 0 else 0.0
+    val = "next support %s (%s), %.1fR below entry" % (_inr(p), basis, room)
+    return _part("Room to support", _pts(room, 0.5, 2.0, 15), 15, val, room >= 1.5), room
+
+
+def _clean_part_short(ext_atr, clv_low, clamp, ext_label):
+    """Cleanliness for a short: not stretched below EMA20 / VWAP, a close near the bar's LOW, stop at the
+    structure. clv_low = (high - close) / range (1 = closed at the low)."""
+    pts = 0.0
+    bits = []
+    if ext_atr is not None:
+        pts += 5.0 if ext_atr <= 2.0 else _pts(-ext_atr, -4.0, -2.0, 5.0)
+        bits.append("entry %.1f ATR below %s" % (ext_atr, ext_label))
+    else:
+        pts += 2.5
+    pts += _pts(clv_low, 0.3, 0.7, 5.0)
+    bits.append("closed at %d%% of the bar's range from its high" % round((clv_low or 0) * 100))
+    pts += {None: 5.0, "min": 3.0, "max": 1.0}[clamp]
+    bits.append({None: "stop at the structure", "min": "stop widened to the minimum distance",
+                 "max": "stop capped tighter than the structure"}[clamp])
+    return _part("Cleanliness", pts, 15, ", ".join(bits), pts >= 10)
+
+
+def _context_reasons_short(ctx, i, parts):
+    out = []
+    by = {p["name"]: p for p in parts}
+    t = by.get("Trend")
+    if t and t["ok"]:
+        out.append("Downtrend: the price is below its 20-day EMA, and the 20-day EMA is below the 50-day (and the "
+                   "50-day below the 200-day)")
+    a = by.get("ADX")
+    if a and a["ok"]:
+        out.append("Trend strength (down): %s" % a["value"])
+    r = by.get("Relative weakness")
+    if r is not None:
+        out.append(("Underperformed" if ctx.rs[i] < 0 else "Outperformed") + " the index: " + r["value"])
+    return out
+
+
+class _IntraShort:
+    """Running session state a short needs on top of _Intra (all causal): the session low before bar i, the
+    lowest close before i, the session high (bar i included), the high since 09:30, and the first close below
+    the opening-range low / below the low of the day."""
+
+    def __init__(self, base):
+        self.b = base
+        n = base.n
+        h, l, c = base.h, base.l, base.c
+        self.lod_prev = [None] * n
+        self.minc_prev = [None] * n
+        self.hod = [None] * n
+        self.high_after_orb = [None] * n
+        self.first_orb_down = [False] * n
+        self.first_lod = [False] * n
+        cur = None
+        for i in range(n):
+            if base.key[i] != cur:
+                cur = base.key[i]
+                start = i
+                hod, lod, minc = -math.inf, math.inf, None
+                high_after = -math.inf
+                orb_seen = lod_seen = False
+            self.lod_prev[i] = lod if i > start else None
+            self.minc_prev[i] = minc
+            if base.tod[i] >= _ORB_END_S:
+                high_after = max(high_after, h[i])
+                self.high_after_orb[i] = high_after
+                if base.orb[i] is not None:
+                    below = c[i] < base.orb[i][1]
+                    self.first_orb_down[i] = below and not orb_seen
+                    orb_seen = orb_seen or below
+                newl = self.lod_prev[i] is not None and c[i] < self.lod_prev[i]
+                self.first_lod[i] = newl and not lod_seen
+                lod_seen = lod_seen or newl
+            hod = max(hod, h[i])
+            lod = min(lod, l[i])
+            self.hod[i] = hod
+            minc = c[i] if minc is None else min(minc, c[i])
+
+
+def _short_ctx(intraday, daily, index=None):
+    base = _intra_ctx(intraday, daily, index)
+    sx = getattr(base, "_short", None)
+    if sx is None:
+        sx = base._short = _IntraShort(base)
+    return base, sx
+
+
+def _intra_stop_short(entry, candidates):
+    """(stop, basis, clamp): one tick ABOVE the first structure level that is 0.3%-2% above the entry; if none
+    fits, the 0.3% minimum or 2% maximum distance (rounded UP)."""
+    lo_pct, hi_pct = INTRA_STOP_MIN_PCT, INTRA_STOP_MAX_PCT
+    tried = []
+    for lvl, desc in candidates:
+        st = _tick_above(lvl)
+        pct = (st - entry) / entry * 100.0
+        tried.append((lvl, desc, pct))
+        if lo_pct <= pct <= hi_pct:
+            return st, "one tick above %s %s" % (desc, _inr(lvl)), None
+    far = [x for x in tried if x[2] > hi_pct]
+    if far:
+        lvl, desc, _p = far[0]
+        return (market.round_to_tick(entry * (1 + hi_pct / 100.0), "up"),
+                "2%% above entry, the maximum (%s %s is farther)" % (desc, _inr(lvl)), "max")
+    lvl, desc, _p = tried[-1]
+    return (market.round_to_tick(entry * (1 + lo_pct / 100.0), "up"),
+            "0.3%% above entry, the minimum (%s %s is closer)" % (desc, _inr(lvl)), "min")
+
+
+def _entry_fired_short(ctx, i, level, within_pct, max_chase, desc):
+    """A short's entry when the trigger fired on bar i (a close below `level`): market at the close rounded DOWN
+    while it is within `within_pct` below the level, else a sell-stop one tick below the bar's low, None when the
+    close is more than `max_chase` below the level."""
+    c = ctx.c[i]
+    if c >= level * (1.0 - within_pct / 100.0):
+        return {"type": "market", "entry": market.round_to_tick(c, "down"), "trigger": level, "level": level,
+                "fired": True, "mode": "market", "desc": desc}
+    if level - c > max_chase:
+        return None
+    return {"type": "stop", "entry": _tick_below(ctx.l[i]), "trigger": ctx.l[i], "fired": True,
+            "mode": "extended", "desc": "the signal bar's low", "level": level}
+
+
+def _intra_entry_short(ctx, i, level, atr_d, desc):
+    return _entry_fired_short(ctx, i, level, INTRA_MARKET_WITHIN_PCT, INTRA_MAX_CHASE_ATR * atr_d, desc)
+
+
+def _build_intra_short(ctx, sx, i, sid, e, stop_cands, *, vol_ratio, vol_text, vol_ok_at, extra_targets=(),
+                       rules=(), head=()):
+    d = ctx.d
+    j = ctx.dj[i]
+    atr_d = d.atr[j]
+    entry = e["entry"]
+    stop, stop_basis, clamp = _intra_stop_short(entry, stop_cands)
+    if not (0 < entry < stop):
+        return None
+    lod = sx.lod_prev[i]
+    extra = list(extra_targets)
+    if lod is not None and lod < entry:
+        extra.append((lod, "today's low %s" % _inr(lod), True))
+    if d.l[j] < entry:
+        extra.append((d.l[j], "the previous day's low %s" % _inr(d.l[j]), True))
+    cands = _daily_supports(d, j, entry, extra, include_current=True)
+    ta, ta_basis = _pick_target_short(cands, entry, max(entry * INTRA_TARGET_MIN_PCT / 100.0, 0.15 * atr_d),
+                                      INTRA_TARGET_MAX_ATR * atr_d)
+    nearest = next(((p, b) for p, b, real in cands if real), None)
+    end = ctx.when(i)
+    if e["mode"] == "market":
+        valid = end + datetime.timedelta(seconds=ctx.iv)
+    else:
+        valid = end + datetime.timedelta(minutes=INTRA_VALID_MINUTES)
+    cap = datetime.datetime.combine(end.date(), market.ENTRY_END, market.IST)
+    valid = min(valid, cap)
+    c, vw = ctx.c[i], ctx.vwap[i]
+    tp = 0.0
+    bits = []
+    dc, e20, e50, e200 = d.c[j], d.ema20[j], d.ema50[j], d.ema200[j]
+    if e20 is not None and e50 is not None:
+        tp += (5 if dc < e20 else 0) + (5 if e20 < e50 else 0)
+        bits.append("daily close %s EMA20 %s EMA50" % ("<" if dc < e20 else ">", "<" if e20 < e50 else ">"))
+        if e200 is not None:
+            tp += 5 if e50 < e200 else 0
+            bits[-1] += " %s EMA200" % ("<" if e50 < e200 else ">")
+    e9, e21 = ctx.ema9[i], ctx.ema21[i]
+    if e9 is not None and e21 is not None:
+        tp += 5 if e9 < e21 else 0
+        bits.append("5-min EMA9 %s EMA21" % ("<" if e9 < e21 else ">"))
+    tp += 5 if c < vw else 0
+    bits.append("price %s VWAP %s" % ("<" if c < vw else ">", _inr(vw)))
+    trend_ok = (e20 is not None and e50 is not None and dc < e20 < e50 and c < vw
+                and (e9 is None or e21 is None or e9 < e21))
+    room_part, room = _room_part_short(nearest, entry, stop)
+    ext = (vw - entry) / atr_d if atr_d else None
+    cp = 0.0
+    cp += 5.0 if (ext is not None and ext <= 0.3) else _pts(-(ext or 0), -0.8, -0.3, 5.0)
+    clv_low = (ctx.h[i] - c) / (ctx.h[i] - ctx.l[i]) if ctx.h[i] > ctx.l[i] else 0.5
+    cp += _pts(clv_low, 0.3, 0.7, 5.0)
+    cp += {None: 5.0, "min": 3.0, "max": 1.0}[clamp]
+    clean = _part("Cleanliness", cp, 15, "entry %.2f daily ATR below VWAP, closed at %d%% of the bar from its high, "
+                  "%s" % (ext or 0, round(clv_low * 100), {None: "stop at the structure", "min": "stop widened to 0.3%",
+                                                            "max": "stop capped at 2%"}[clamp]), cp >= 10)
+    parts = [_part("Trend", tp, 25, ", ".join(bits), trend_ok), _adx_part_short(d, j), _rs_part_short(d, j),
+             _volume_part("expansion", vol_ratio, vol_text, vol_ok_at), room_part, clean]
+    score, parts = _finish_score(parts)
+    signals = list(rules) + [_sig(p["name"], p["value"], p["ok"]) for p in parts]
+    if e["mode"] == "market":
+        plan = "Entry: sell short at market near %s now (bar closed %s IST), valid until %s IST" % (
+            _inr(entry), end.strftime("%H:%M"), valid.strftime("%H:%M"))
+    elif e["mode"] == "extended":
+        plan = ("The close is more than 0.5%% below %s, so sell short below %s (a sell-stop one tick below the signal "
+                "bar's low %s), valid until %s IST" % (_inr(e["level"]), _inr(entry), _inr(e["trigger"]),
+                                                       valid.strftime("%H:%M")))
+    else:
+        plan = "Entry: sell short below %s (sell-stop), valid until %s IST" % (_inr(entry), valid.strftime("%H:%M"))
+    reasons = list(head) + [plan, "Stop %s (%.2f%% above entry): %s" % (_inr(stop), (stop - entry) / entry * 100,
+                                                                        stop_basis)]
+    if ta is not None:
+        reasons.append("Chart target %s (%+.2f%%): %s" % (_inr(ta), (ta / entry - 1) * 100, ta_basis))
+    if room is not None and room < 1.0 and nearest is not None:
+        reasons.append("Caution: support at %s is only %.1fR below the entry" % (_inr(nearest[0]), room))
+    reasons.append("Intraday short (MIS): no new entry after 14:30, bought back (flat) by %s IST" % _flat_by(end.date()))
+    instr = ("Sell short at market near %s" % _inr(entry) if e["mode"] == "market" else
+             "Sell short below %s (sell-stop)" % _inr(entry)) + ", valid until %s IST" % valid.strftime("%H:%M")
+    meta = {"date": end.date().isoformat(), "time": end.isoformat(), "bar_start": ctx.hhmm(i),
+            "trigger": _r4(e["level"]), "order_below": _r4(e["trigger"]) if e["type"] == "stop" else None,
+            "order_above": None, "trigger_fired": e["fired"], "entry_mode": e["mode"],
+            "atr": _r4(atr_d), "atr_pct": round(atr_d / d.c[j] * 100, 3), "vwap": _r4(vw),
+            "previous_high": _r4(d.h[j]), "previous_low": _r4(d.l[j]), "previous_close": _r4(d.c[j]),
+            "orb_high": _r4(ctx.orb[i][0]) if ctx.orb[i] else None,
+            "orb_low": _r4(ctx.orb[i][1]) if ctx.orb[i] else None,
+            "structure": _r4(stop_cands[0][0]), "stop_clamp": clamp,
+            "risk_pct": round((stop - entry) / entry * 100, 3),
+            "nearest_support": _r4(nearest[0]) if nearest else None, "nearest_resistance": None,
+            "room_r": round(room, 2) if room is not None else None,
+            "rs_3m": round(d.rs[j], 4) if d.rs[j] is not None else None,
+            "rvol": round(vol_ratio, 3) if vol_ratio else None, "measured_move": None, "instruction": instr,
+            "score_parts": {p["name"]: [p["pts"], p["max"]] for p in parts}, "side": "short"}
+    return Setup(id=sid, label=SETUP_LABELS[sid], style="intraday", entry_type=e["type"], entry=entry, stop=stop,
+                 stop_basis=stop_basis, ta_target=ta, ta_basis=ta_basis, score=score, signals=signals,
+                 reasons=reasons, valid_until=valid.isoformat(), bar_index=i, meta=meta, side="short")
+
+
+def _orb_breakdown(ctx, sx, i):
+    """Opening-range breakdown (short).
+
+    Opening range as for the long ORB (the 09:15, 09:20, 09:25 bars; the 09:15 bar must be there). Rule: bar i
+    (start >= 09:30, end < 14:30) is the FIRST bar of the session to close below the opening-range low, on volume
+    >= 1.2x the opening-range bars' average. Entry: sell short at market within 0.5% below the range low, else a
+    sell-stop one tick below the signal bar's low (dropped beyond 0.5 x daily ATR below the low). Stop: one tick
+    above the range midpoint if that is 0.3%-2% above the entry, else above the range high if that fits, else the
+    0.3% / 2% limit. Measured move: the range height taken from the range low."""
+    if not _intra_ready(ctx, i):
+        return None
+    orb = ctx.orb[i]
+    if orb is None or not sx.first_orb_down[i]:
+        return None
+    oh, ol, ovavg, _on = orb
+    if ovavg <= 0 or ctx.v[i] < 1.2 * ovavg:
+        return None
+    atr_d = ctx.d.atr[ctx.dj[i]]
+    e = _intra_entry_short(ctx, i, ol, atr_d, "the opening-range low")
+    if e is None:
+        return None
+    mid = (oh + ol) / 2.0
+    vr = ctx.v[i] / ovavg
+    measured = ol - (oh - ol)
+    rules = [_sig("Opening range", "09:15-09:30 high %s, low %s" % (_inr(oh), _inr(ol)), True),
+             _sig("Breakdown", "first close below the range: %s at %s" % (_inr(ctx.c[i]), ctx.hhmm(i)), True),
+             _sig("Breakdown volume", "%.1fx the opening-range average (needs 1.2x)" % vr, True)]
+    head = ["Opening range 09:15-09:30: %s to %s (%.2f%% wide)" % (_inr(ol), _inr(oh), (oh - ol) / oh * 100),
+            "The %s bar closed at %s, the first close below the range low, on %.1fx the range's average volume"
+            % (ctx.hhmm(i), _inr(ctx.c[i]), vr)]
+    st = _build_intra_short(ctx, sx, i, "orb_breakdown", e,
+                            [(mid, "the opening-range midpoint"), (oh, "the opening-range high")],
+                            vol_ratio=vr, vol_text="%.1fx the opening-range average volume" % vr, vol_ok_at=1.2,
+                            extra_targets=[(measured, "measured move: the opening range taken from its low")],
+                            rules=rules, head=head)
+    if st is not None:
+        st.meta["measured_move"] = _r4(measured)
+    return st
+
+
+def _vwap_rejection(ctx, sx, i):
+    """VWAP rejection in a downtrend (short).
+
+    Rule: bar i (09:30 <= start, end < 14:30, at least 6 bars into the session) has EMA9 < EMA21 on 5-minute
+    closes; earlier in the session price led DOWN: some bar closed at least 0.2% below VWAP and the session low
+    before the bounce was at least 0.25 x daily ATR below VWAP; within the last 6 bars a high touched VWAP (high >=
+    VWAP) without rising more than 0.5 x daily ATR above it; bar i closes back below VWAP as a red bar in the lower
+    half of its range, either after a close at/above VWAP on bar i-1 or by a fresh poke to VWAP on bar i itself
+    (bar i-1's high was below VWAP), so one bounce gives one signal. Trigger: VWAP (fired on bar i): market within
+    0.5% below it, else a sell-stop below the bar's low. Stop: one tick above the bounce high, within 0.3%-2%."""
+    if not _intra_ready(ctx, i):
+        return None
+    ss = ctx.sess_start[i]
+    if i - ss < 6:
+        return None
+    c, vw = ctx.c[i], ctx.vwap[i]
+    e9, e21 = ctx.ema9[i], ctx.ema21[i]
+    if e9 is None or e21 is None or e9 >= e21:
+        return None
+    if not (c < vw and c < ctx.o[i]) or ctx.h[i] <= ctx.l[i] or (ctx.h[i] - c) / (ctx.h[i] - ctx.l[i]) < 0.5:
+        return None
+    if not (ctx.c[i - 1] >= ctx.vwap[i - 1] or (ctx.h[i] >= vw and ctx.h[i - 1] < ctx.vwap[i - 1])):
+        return None
+    a = max(ss, i - 5)
+    touch = [k for k in range(a, i + 1) if ctx.h[k] >= ctx.vwap[k]]
+    if not touch:
+        return None
+    first_touch = touch[0]
+    if first_touch <= ss:
+        return None
+    led = any(ctx.c[k] < ctx.vwap[k] * 0.998 for k in range(ss, first_touch))
+    if not led:
+        return None
+    atr_d = ctx.d.atr[ctx.dj[i]]
+    lead_j = _argmin(ctx.l, ss, first_touch)
+    if ctx.vwap[lead_j] - ctx.l[lead_j] < 0.25 * atr_d:
+        return None
+    pj = _argmax(ctx.h, a, i + 1)
+    bounce_high = ctx.h[pj]
+    if bounce_high - vw > 0.5 * atr_d:
+        return None
+    e = _intra_entry_short(ctx, i, vw, atr_d, "VWAP")
+    if e is None:
+        return None
+    rv = ctx.srvol[i]
+    rules = [_sig("Intraday trend", "EMA9 %s < EMA21 %s" % (_inr(e9), _inr(e21)), True),
+             _sig("Bounce", "high %s at %s touched VWAP" % (_inr(bounce_high), ctx.hhmm(pj)), True),
+             _sig("Rejection", "close %s back below VWAP %s at %s" % (_inr(c), _inr(vw), ctx.hhmm(i)), True)]
+    head = ["Price led below VWAP earlier, bounced to it (high %s at %s) and the %s bar closed at %s, back below VWAP "
+            "%s" % (_inr(bounce_high), ctx.hhmm(pj), ctx.hhmm(i), _inr(c), _inr(vw)),
+            "5-minute EMA9 is below EMA21, so the intraday trend is down"]
+    return _build_intra_short(ctx, sx, i, "vwap_rejection", e, [(bounce_high, "the bounce high")],
+                              vol_ratio=rv, vol_text=("%.1fx the usual volume for this time of day" % rv) if rv else None,
+                              vol_ok_at=1.0, rules=rules, head=head)
+
+
+def _pdl_breakdown(ctx, sx, i):
+    """Previous-day-low break (short).
+
+    Rule: the session opened above the previous session's low (PDL, from the daily series, which must be the
+    immediately preceding trading day); bar i (09:30 <= start, end < 14:30) is the first bar of the session to
+    close below the PDL, with relative volume >= 1.5 (this bar's volume vs the same 5-minute slot over the
+    previous 10 sessions; with fewer than 5 such sessions, vs the session's average bar so far). Entry: market
+    within 0.5% below the PDL, else a sell-stop below the bar's low. Stop: one tick above the high of the last 3
+    bars (the shelf over the PDL), within 0.3%-2%. Measured move: the previous day's range taken from its low."""
+    if not _intra_ready(ctx, i) or not ctx.prev_ok[i]:
+        return None
+    d, j = ctx.d, ctx.dj[i]
+    pdh, pdl = d.h[j], d.l[j]
+    o0 = ctx.open0[i]
+    if o0 is None or o0 <= pdl:
+        return None
+    if ctx.c[i] >= pdl or (sx.minc_prev[i] is not None and sx.minc_prev[i] < pdl):
+        return None
+    ss = ctx.sess_start[i]
+    rv = ctx.srvol[i]
+    rv_desc = "this time of day over the last 10 sessions"
+    if rv is None:
+        prior = ctx.v[ss:i]
+        m = sum(prior) / len(prior) if prior else 0
+        rv = ctx.v[i] / m if m > 0 else None
+        rv_desc = "the session's average bar so far"
+    if rv is None or rv < 1.5:
+        return None
+    atr_d = d.atr[j]
+    e = _intra_entry_short(ctx, i, pdl, atr_d, "the previous day's low")
+    if e is None:
+        return None
+    a = max(ss, i - 2)
+    bj = _argmax(ctx.h, a, i + 1)
+    measured = pdl - (pdh - pdl)
+    rules = [_sig("Previous day", "high %s, low %s (%s)" % (_inr(pdh), _inr(pdl), _day(d.dates[j])), True),
+             _sig("Breakdown", "first close below the PDL: %s at %s" % (_inr(ctx.c[i]), ctx.hhmm(i)), True),
+             _sig("Relative volume", "%.1fx %s (needs 1.5x)" % (rv, rv_desc), True)]
+    head = ["Opened at %s, above the previous day's low of %s; the %s bar closed below it at %s"
+            % (_inr(o0), _inr(pdl), ctx.hhmm(i), _inr(ctx.c[i])),
+            "Volume on the break was %.1fx %s" % (rv, rv_desc)]
+    st = _build_intra_short(ctx, sx, i, "pdl_breakdown", e, [(ctx.h[bj], "the high of the last 3 bars")],
+                            vol_ratio=rv, vol_text="%.1fx %s" % (rv, rv_desc), vol_ok_at=1.5,
+                            extra_targets=[(measured, "measured move: the previous day's range taken from its low")],
+                            rules=rules, head=head)
+    if st is not None:
+        st.meta["measured_move"] = _r4(measured)
+    return st
+
+
+def _gap_down_and_go(ctx, sx, i):
+    """Gap down and go (short).
+
+    Rule: the session opened 1% to 4% below the previous close (the preceding trading day); since 09:30 every
+    high has held below the opening-range high and the gap has not been filled (the session high is below the
+    previous close); bar i (09:30 <= start, end < 14:30) closes below VWAP and is the first bar since 09:30 to
+    close below the low of the day so far. Entry: market within 0.5% below that low, else a sell-stop below the
+    bar's low. Stop: one tick above the opening-range high (the thesis is "the gap holds below the opening range"),
+    within 0.3%-2%."""
+    if not _intra_ready(ctx, i) or not ctx.prev_ok[i]:
+        return None
+    orb = ctx.orb[i]
+    if orb is None or not sx.first_lod[i]:
+        return None
+    d, j = ctx.d, ctx.dj[i]
+    pc = d.c[j]
+    o0 = ctx.open0[i]
+    if o0 is None or pc <= 0:
+        return None
+    gap = (o0 / pc - 1.0) * 100.0
+    if gap > -1.0 or gap < -4.0:
+        return None
+    oh, ol = orb[0], orb[1]
+    if sx.high_after_orb[i] is None or sx.high_after_orb[i] >= oh or sx.hod[i] >= pc:
+        return None
+    if ctx.c[i] >= ctx.vwap[i]:
+        return None
+    level = sx.lod_prev[i]
+    atr_d = d.atr[j]
+    e = _intra_entry_short(ctx, i, level, atr_d, "the low of the day")
+    if e is None:
+        return None
+    rv = ctx.srvol[i]
+    measured = level - (oh - ol)
+    rules = [_sig("Gap", "opened %+.2f%% at %s vs the previous close %s" % (gap, _inr(o0), _inr(pc)), True),
+             _sig("Holding", "highs since 09:30 below the opening-range high %s; gap not filled" % _inr(oh), True),
+             _sig("Go", "first close below the day's low %s at %s" % (_inr(level), ctx.hhmm(i)), True)]
+    head = ["Gapped down %.2f%% (open %s vs close %s on %s) and held below the opening-range high %s"
+            % (-gap, _inr(o0), _inr(pc), _day(d.dates[j]), _inr(oh)),
+            "The %s bar closed at %s, a new low of the day below %s" % (ctx.hhmm(i), _inr(ctx.c[i]), _inr(level))]
+    st = _build_intra_short(ctx, sx, i, "gap_down_and_go", e, [(oh, "the opening-range high")],
+                            vol_ratio=rv, vol_text=("%.1fx the usual volume for this time of day" % rv) if rv else None,
+                            vol_ok_at=1.0,
+                            extra_targets=[(measured, "measured move: the opening range taken from the day's low")],
+                            rules=rules, head=head)
+    if st is not None:
+        st.meta["gap_pct"] = round(gap, 3)
+        st.meta["measured_move"] = _r4(measured)
+    return st
+
+
+# ------------------------------------------------------------------ next-session SHORT plans (daily bars)
+
+def _next_common_short(ctx, i, sid, rules, head, trend_note=None, vol_text=None):
+    atr = ctx.atr[i]
+    c = ctx.c[i]
+    pdl = ctx.l[i]
+    exp_orb = c - EXPECTED_ORB_HIGH_ATR * atr
+    if pdl <= exp_orb:
+        trigger, tdesc = pdl, "the previous day's low"
+    else:
+        trigger, tdesc = exp_orb, "the expected opening-range low (close - 0.2 x ATR)"
+    entry = _tick_below(trigger)
+    if entry <= 0:
+        return None
+    dd = EXPECTED_ORB_RANGE_ATR / 2.0 * atr
+    dd = min(max(dd, entry * INTRA_STOP_MIN_PCT / 100.0), entry * INTRA_STOP_MAX_PCT / 100.0)
+    stop = market.round_to_tick(entry + dd, "up")
+    if not (0 < entry < stop):
+        return None
+    sess = market.next_trading_day(ctx.dates[i])
+    valid = datetime.datetime.combine(sess, market.ENTRY_END, market.IST)
+    cands = _daily_supports(ctx, i, entry, include_current=True)
+    ta, ta_basis = _pick_target_short(cands, entry, max(entry * INTRA_TARGET_MIN_PCT / 100.0, 0.15 * atr),
+                                      INTRA_TARGET_MAX_ATR * atr)
+    nearest = next(((p, b) for p, b, real in cands if real), None)
+    room_part, room = _room_part_short(nearest, entry, stop)
+    atr_pct = atr / c * 100
+    ext = (ctx.ema20[i] - entry) / atr if ctx.ema20[i] is not None else None
+    rv = _rvol(ctx, i)
+    parts = [_trend_part_short(ctx, i), _adx_part_short(ctx, i), _rs_part_short(ctx, i),
+             _volume_part("expansion", rv, vol_text or ("%.1fx the 20-day average on the last session" % rv if rv else None),
+                          1.2),
+             room_part, _clean_part_short(ext, 1.0 - (ctx.clv[i] if ctx.clv[i] is not None else 0.5), None, "EMA20"),
+             _part("Daily range", _pts(atr_pct, 1.0, 2.5, 10), 10, "ATR %.2f%% of price" % atr_pct, atr_pct >= 1.5)]
+    if trend_note and parts[0] is not None:
+        parts[0]["value"] += "; " + trend_note
+    score, parts = _finish_score(parts)
+    stop_basis = ("provisional: the expected opening-range midpoint, about 0.21 x ATR above entry (confirm after "
+                  "09:30: %s)" % NEXT_SHORT_STOP_RULE)
+    instr = ("Sell short below %s (%s - 1 tick) or below the 09:15-09:30 low if that is lower; place the order "
+             "after 09:30, entries until 14:30 on %s; bought back by the flat-by" % (_inr(entry), tdesc, _wday(sess)))
+    reasons = list(head) + _context_reasons_short(ctx, i, parts) + [
+        "Plan for %s: %s" % (_wday(sess), instr),
+        "Provisional stop %s (%.2f%% above entry); confirm after 09:30 when the opening range is known: %s"
+        % (_inr(stop), (stop - entry) / entry * 100, NEXT_SHORT_STOP_RULE),
+        ("Chart target %s (%+.1f%%): %s" % (_inr(ta), (ta / entry - 1) * 100, ta_basis)) if ta is not None else
+        "No chart support within reach of one day's range (2 x ATR)",
+        "Intraday short (MIS): bought back (flat) by %s IST whatever happens" % _flat_by(sess)]
+    signals = list(rules) + [_sig(p["name"], p["value"], p["ok"]) for p in parts] + [
+        _sig("Levels", "provisional (confirm after 09:30)", False)]
+    meta = {"date": ctx.dates[i].isoformat(), "session_date": sess.isoformat(), "provisional": True,
+            "trigger": _r4(trigger), "trigger_fired": False, "entry_mode": "pending",
+            "previous_low": _r4(pdl), "expected_orb_low": _r4(exp_orb), "atr": _r4(atr),
+            "atr_pct": round(atr_pct, 3), "structure": None, "stop_clamp": None,
+            "risk_pct": round((stop - entry) / entry * 100, 3),
+            "nearest_support": _r4(nearest[0]) if nearest else None, "nearest_resistance": None,
+            "room_r": round(room, 2) if room is not None else None,
+            "rs_3m": round(ctx.rs[i], 4) if ctx.rs[i] is not None else None,
+            "rvol": round(rv, 3) if rv else None, "measured_move": None, "instruction": instr,
+            "score_parts": {p["name"]: [p["pts"], p["max"]] for p in parts}, "side": "short"}
+    return Setup(id=sid, label=SETUP_LABELS[sid], style="intraday", entry_type="stop", entry=entry, stop=stop,
+                 stop_basis=stop_basis, ta_target=ta, ta_basis=ta_basis, score=score, signals=signals,
+                 reasons=reasons, valid_until=valid.isoformat(), bar_index=i, meta=meta, side="short")
+
+
+def _next_weak_close(ctx, i):
+    """Pre-market short plan: weak close near the low on volume.
+
+    Rule (last completed session i): close below the previous close, close in the bottom 20% of the day's range,
+    volume >= 1.5x the 20-day average, daily ATR at least 1% of price. Plan: sell short below min(the previous
+    day's low, the expected opening-range low = close - 0.2 x ATR) - 1 tick; the levels are provisional until the
+    09:15-09:30 range is known."""
+    if not _next_ready(ctx, i):
+        return None
+    clv, rv = ctx.clv[i], _rvol(ctx, i)
+    if not (ctx.c[i] < ctx.c[i - 1] and clv is not None and clv <= 0.2 and rv is not None and rv >= 1.5):
+        return None
+    chg = (ctx.c[i] / ctx.c[i - 1] - 1) * 100
+    rules = [_sig("Weak close", "%+.1f%%, closed at %d%% of the day's range (needs 20%% or less)"
+                  % (chg, round(clv * 100)), True)]
+    head = ["%s closed %+.1f%% at %s, near the day's low of %s, on %.1fx average volume" % (
+        _day(ctx.dates[i]), chg, _inr(ctx.c[i]), _inr(ctx.l[i]), rv)]
+    return _next_common_short(ctx, i, "next_weak_close", rules, head,
+                              vol_text="%.1fx the 20-day average on the last session (the setup needs 1.5x)" % rv)
+
+
+def _next_nr7_support(ctx, i):
+    """Pre-market short plan: NR7 or inside day coiled on support.
+
+    Rule: bar i is NR7 or an inside bar, in a downtrend (close < EMA20 < EMA50), and the nearest real support (a
+    confirmed swing low, the 20-day or the 52-week low, including bar i) is within 1 x ATR below the close, so a
+    push through the previous day's low can turn into a breakdown. Daily ATR at least 1% of price."""
+    if not _next_ready(ctx, i):
+        return None
+    if not (ctx.nr7[i] or ctx.inside[i]):
+        return None
+    e20, e50 = ctx.ema20[i], ctx.ema50[i]
+    if e20 is None or e50 is None or not (ctx.c[i] < e20 < e50):
+        return None
+    atr = ctx.atr[i]
+    sup = [x for x in _daily_supports(ctx, i, ctx.c[i], include_current=True) if x[2]]
+    if not sup or ctx.c[i] - sup[0][0] > 1.0 * atr:
+        return None
+    kinds = [k for k, ok in (("NR7", ctx.nr7[i]), ("inside day", ctx.inside[i])) if ok]
+    rules = [_sig("Compression", " + ".join(kinds) + " on " + _day(ctx.dates[i]), True),
+             _sig("On support", "%s is %.1f ATR below the close" % (sup[0][1], (ctx.c[i] - sup[0][0]) / atr), True)]
+    head = ["%s was a %s (range %s) just above support: %s" % (
+        _day(ctx.dates[i]), " and ".join(kinds), _inr(ctx.h[i] - ctx.l[i]), sup[0][1])]
+    return _next_common_short(ctx, i, "next_nr7_support", rules, head)
+
+
+def _next_downtrend(ctx, i):
+    """Pre-market short plan: clean downtrend with enough range.
+
+    Rule: Close < EMA20 < EMA50 < EMA200 with a falling EMA20, ADX > 20 with -DI > +DI, the close within 2 ATR of
+    the EMA20 (not stretched) and in the lower half of the day's range, and daily ATR at least 1.5% of price. Plan
+    as for every next-session short: sell below min(previous day's low, expected opening-range low) - 1 tick,
+    provisional stop about half the expected opening range above (0.3%-2%), all confirmed after 09:30."""
+    if not _next_ready(ctx, i):
+        return None
+    c, e20, e50, e200 = ctx.c[i], ctx.ema20[i], ctx.ema50[i], ctx.ema200[i]
+    if None in (e20, e50, e200, ctx.ema20[i - 5]):
+        return None
+    atr = ctx.atr[i]
+    if not (c < e20 < e50 < e200 and e20 < ctx.ema20[i - 5]):
+        return None
+    a, pd, md = ctx.adx[i], ctx.pdi[i], ctx.mdi[i]
+    if a is None or a <= 20 or md <= pd:
+        return None
+    if e20 - c > 2 * atr or ctx.clv[i] > 0.5 or atr / c * 100 < 1.5:
+        return None
+    rules = [_sig("Range", "ATR %.2f%% of price (needs 1.5%%)" % (atr / c * 100), True)]
+    head = ["Clean downtrend into %s: close %s below the falling EMA20, ADX %.1f" % (_day(ctx.dates[i]), _inr(c), a)]
+    return _next_common_short(ctx, i, "next_downtrend", rules, head,
+                              trend_note="EMA20 falling over 5 sessions (setup rule: close < EMA20 < EMA50 < EMA200)")
+
+
+_SHORT_INTRA_IMPL = OrderedDict([
+    ("orb_breakdown", _orb_breakdown), ("vwap_rejection", _vwap_rejection), ("pdl_breakdown", _pdl_breakdown),
+    ("gap_down_and_go", _gap_down_and_go)])
+_SHORT_NEXT_IMPL = OrderedDict([
+    ("next_weak_close", _next_weak_close), ("next_nr7_support", _next_nr7_support),
+    ("next_downtrend", _next_downtrend)])
+SHORT_SETUP_IDS = tuple(_SHORT_INTRA_IMPL) + tuple(_SHORT_NEXT_IMPL)
+
+
+def _short_intra_public(sid, impl):
+    def detector(intraday, i, daily, index=None):
+        base, sx = _short_ctx(intraday, daily, index)
+        return impl(base, sx, _norm_i(i, base.n))
+    detector.__name__ = sid
+    detector.__qualname__ = sid
+    detector.__doc__ = impl.__doc__
+    return detector
+
+
+def _short_intra_as_ctx(impl):
+    """An intraday short detector as fn(ctx, i) on the _Intra context (for history())."""
+    def fn(ctx, i):
+        sx = getattr(ctx, "_short", None)
+        if sx is None:
+            sx = ctx._short = _IntraShort(ctx)
+        return impl(ctx, sx, i)
+    return fn
+
+
+def detect_intraday_short_at(intraday, i, daily, index=None):
+    """Every intraday SHORT setup at intraday bar i, best score first (side "short")."""
+    if intraday is None or not len(intraday):
+        return []
+    base, sx = _short_ctx(intraday, daily, index)
+    i = _norm_i(i, base.n)
+    return _rank([s for s in (f(base, sx, i) for f in _SHORT_INTRA_IMPL.values()) if s is not None])
+
+
+def detect_next_session_short_at(daily, i, index=None):
+    """Pre-market SHORT plans for the session after daily bar i (side "short", provisional)."""
+    if daily is None or not len(daily):
+        return []
+    ctx = _daily_ctx(daily, index)
+    i = _norm_i(i, ctx.n)
+    return _rank([s for s in (f(ctx, i) for f in _SHORT_NEXT_IMPL.values()) if s is not None])
+
+
+def is_short_setup(setup_or_id):
+    sid = setup_or_id if isinstance(setup_or_id, str) else getattr(setup_or_id, "id", None)
+    return sid in SHORT_SETUP_IDS or getattr(setup_or_id, "side", "long") == "short"
+
+
 # ------------------------------------------------------------------ registries and public API
 
 _SWING_IMPL = OrderedDict([
@@ -2221,6 +2970,8 @@ def _intra_public(sid, impl):
 SWING_DETECTORS = OrderedDict((k, _daily_public(k, f)) for k, f in _SWING_IMPL.items())
 INTRADAY_DETECTORS = OrderedDict((k, _intra_public(k, f)) for k, f in _INTRA_IMPL.items())
 NEXT_SESSION_DETECTORS = OrderedDict((k, _daily_public(k, f)) for k, f in _NEXT_IMPL.items())
+SHORT_INTRADAY_DETECTORS = OrderedDict((k, _short_intra_public(k, f)) for k, f in _SHORT_INTRA_IMPL.items())
+SHORT_NEXT_SESSION_DETECTORS = OrderedDict((k, _daily_public(k, f)) for k, f in _SHORT_NEXT_IMPL.items())
 
 
 def _rank(found):
@@ -2290,7 +3041,7 @@ def history(series, setup_id=None, index=None, *, daily=None, start=None, end=No
     hi = n if end is None else min(n, int(end) if end >= 0 else n + int(end))
     out = []
     if series.interval == "1d":
-        table = OrderedDict(list(_SWING_IMPL.items()) + list(_NEXT_IMPL.items()))
+        table = OrderedDict(list(_SWING_IMPL.items()) + list(_NEXT_IMPL.items()) + list(_SHORT_NEXT_IMPL.items()))
         ids = _resolve_ids(setup_id, _SWING_IMPL) if setup_id is None else _resolve_ids(setup_id, table)
         ctx = _daily_ctx(series, index)
         fns = [table[x] for x in ids]
@@ -2298,9 +3049,11 @@ def history(series, setup_id=None, index=None, *, daily=None, start=None, end=No
         if daily is None:
             from nsetrader import data as _data
             daily = _data.resample(series, "1d")
-        ids = _resolve_ids(setup_id, _INTRA_IMPL)
+        table = OrderedDict(list(_INTRA_IMPL.items()) +
+                            [(k, _short_intra_as_ctx(f)) for k, f in _SHORT_INTRA_IMPL.items()])
+        ids = _resolve_ids(setup_id, _INTRA_IMPL) if setup_id is None else _resolve_ids(setup_id, table)
         ctx = _intra_ctx(series, daily, index)
-        fns = [_INTRA_IMPL[x] for x in ids]
+        fns = [table[x] for x in ids]
     for i in range(lo, hi):
         for f in fns:
             s = f(ctx, i)
