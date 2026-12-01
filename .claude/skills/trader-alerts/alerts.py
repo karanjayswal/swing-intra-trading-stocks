@@ -5,7 +5,9 @@
     python3 alerts.py quote TCS.NS --write           # quotes -> trader/prices.json (rupees)
     python3 alerts.py quote --holdings --write       # every symbol in your portfolio and plan
     python3 alerts.py add --from-plan                # stop, target and flat-by (15:15; 15:05 before 7-Dec-2026);
-                                                     # a swing plan: stop and target to hold_until + its time exit
+                                                     # a swing plan: stop and target to hold_until + its time exit;
+                                                     # an intraday short plan: the stop rings at or ABOVE, the
+                                                     # target at or BELOW, and the texts say "cover"
     python3 alerts.py add --symbol TCS.NS --stop 2356
     python3 alerts.py add --symbol TCS.NS --target 2483.20
     python3 alerts.py add --at 15:15 --label "flat by close" --symbol TCS.NS
@@ -19,6 +21,9 @@
 Rule types:
   above / target  the price is at or above "price" (rupees)
   below / stop    the price is at or below "price"
+                  A stop or target with "side": "short" (written by --from-plan from an
+                  intraday short plan) is mirrored: the stop rings at or ABOVE its
+                  price, the target at or BELOW, and the ring says to cover (buy back)
   pct_move        the price moved "pct" percent or more from the previous close
                   (or from "ref" if you give one); "direction": "up" or "down".
                   Only a quote from today's session counts, so a holiday or the
@@ -35,7 +40,12 @@ with "date" and "until" is watched on every IST date from one to the other (a sw
 plan's stop and target: its first session to hold_until), and only a quote from a
 session in that range can ring it. Rules from a plan carry "product" (MIS or CNC),
 so a ring says what to do: an MIS target is a modify of the stop you send now
-(trader-broker ticket.py target), a CNC stop or target is the GTT OCO at the broker. While NSE
+(trader-broker ticket.py target), a CNC stop or target is the GTT OCO at the broker.
+A plan with "direction": "short" (or "side": "sell", trader-pick's intraday MIS
+short, docs/design/shorts-zones.md) gives rules with "side": "short": its stop
+sits above the entry and its target below; the flat-by alert is the same
+market.flat_by(session) time, worded "cover". A swing short plan is refused: NSE
+cash shares can be sold short only intraday. While NSE
 is open, no price rule rings on a quote from an earlier session (before the
 first 5-minute bar finishes, the delayed quote is still yesterday's close). An above / below alert rings ONCE and then stays quiet
 until you reset it, unless the rule has "rearm": true (it re-arms when the
@@ -56,9 +66,8 @@ The clock, calendar and symbols come from nsetrader (PROJECT_ROOT/nsetrader):
     BAJAJ-AUTO.NS); a bare code gets ".NS". BSE (.BO) symbols are refused.
 
 Quotes (free, delayed, unofficial; for alerts and sizing checks only, never
-for timing an order) come from nsetrader.data.quote(): Yahoo first, then
-Moneycontrol (Yahoo answers HTTP 429 from many Indian networks), then the NSE
-bhavcopy. All HTTPS goes through nsetrader.net (the proxy CA bundle, never an
+for timing an order) come from nsetrader.data.quote(): Moneycontrol, then the NSE
+bhavcopy (Yahoo only when named: it answers HTTP 429 from many Indian networks). All HTTPS goes through nsetrader.net (the proxy CA bundle, never an
 unverified connection). --source picks one provider; --offline DIR reads
 nsetrader fixture files (<SYMBOL>_5m.json.gz, <SYMBOL>_1d.json.gz) instead of
 the network.
@@ -278,6 +287,8 @@ def validate(rule):
         raise AlertError("rule %s needs a numeric price" % rule.get("id"))
     if t == "pct_move" and not isinstance(rule.get("pct"), (int, float)):
         raise AlertError("rule %s needs a numeric pct" % rule.get("id"))
+    if rule.get("side") is not None and str(rule["side"]).lower() not in ("long", "short"):
+        raise AlertError("rule %s: side must be long or short, got %r" % (rule.get("id"), rule["side"]))
     if t == "time" and _hhmm(rule.get("at")) is None:
         raise AlertError("rule %s needs \"at\" as an IST time like \"15:15\"" % rule.get("id"))
     if rule.get("date") and not re.match(r"^\d{4}-\d{2}-\d{2}$", str(rule["date"])):
@@ -354,7 +365,11 @@ def evaluate(rules, quotes, status, state, now):
         rid = _rid(r)
         if not active(r, today):
             continue
-        typ = {"stop": "below", "target": "above"}.get(r["type"], r["type"])
+        short = _short_rule(r)
+        if short:       # an intraday short: the stop is above the price, the target below it
+            typ = {"stop": "above", "target": "below"}.get(r["type"], r["type"])
+        else:
+            typ = {"stop": "below", "target": "above"}.get(r["type"], r["type"])
         if typ == "opening_bell":
             if status["open"] and not _rang_today(rung.get(rid), today):
                 rings.append({"id": rid, "symbol": "", "message":
@@ -380,6 +395,11 @@ def evaluate(rules, quotes, status, state, now):
                             "sell ticket (delete the GTT OCO first), then trader-risk and your yes. A CNC (delivery) "
                             "holding is never squared off by the broker; it stays in your demat until you sell."
                             % (sym, sym))
+                elif sym and short:
+                    msg += (" If the %s short is still open, cover it: trader-broker flatten --symbol '%s' builds the "
+                            "buy (cover) ticket, then trader-risk and your yes. An intraday (MIS) short left open is "
+                            "bought back by the broker near the close, often with an extra charge, and shares that "
+                            "cannot be delivered go to NSE's auction." % (sym, sym))
                 elif sym:
                     msg += (" If %s is still open, close it: trader-broker flatten --symbol '%s' builds the sell "
                             "ticket, then trader-risk and your yes. An intraday (MIS) position left open is "
@@ -387,6 +407,8 @@ def evaluate(rules, quotes, status, state, now):
                             % (sym, sym))
                 rings.append({"id": rid, "symbol": sym, "message": msg, "kind": "time",
                               "product": r.get("product")})
+                if short:
+                    rings[-1]["side"] = "short"
                 rung[rid] = stamp
             continue
         sym = norm(r["symbol"])
@@ -400,10 +422,19 @@ def evaluate(rules, quotes, status, state, now):
                 word = "at or above" if typ == "above" else "at or below"
                 label = {"stop": "stop", "target": "target"}.get(r["type"], "alert level")
                 live = status["open"] and (q.get("time_ist") or status["date"])[:10] == status["date"]
-                rings.append({"id": rid, "symbol": sym, "message": "%s %s %s: %s your %s %s%s."
-                              % (sym, "is" if live else "last", inr(p), word, label, inr(r["price"]),
-                                 (" (" + r["note"] + ")") if r.get("note") else ""),
+                if short:
+                    msg = "%s %s %s: %s your short's %s %s%s. Cover the short: buy the shares back%s." % (
+                        sym, "is" if live else "last", inr(p), word, label, inr(r["price"]),
+                        (" (" + r["note"] + ")") if r.get("note") else "",
+                        " at the target" if r["type"] == "target" else "")
+                else:
+                    msg = "%s %s %s: %s your %s %s%s." % (sym, "is" if live else "last", inr(p), word, label,
+                                                          inr(r["price"]),
+                                                          (" (" + r["note"] + ")") if r.get("note") else "")
+                rings.append({"id": rid, "symbol": sym, "message": msg,
                               "kind": r["type"], "price": r["price"], "product": r.get("product")})
+                if short:
+                    rings[-1]["side"] = "short"
                 rung[rid] = stamp
             elif not hit and rid in rung and r.get("rearm"):
                 del rung[rid]
@@ -433,6 +464,27 @@ def _n(x):
 def _code(sym):
     """A shell-safe id stem: "M&M.NS" -> "mm", "BAJAJ-AUTO.NS" -> "bajaj-auto" ('&' would background a command)."""
     return symbols.nse_code(sym).lower().replace("&", "")
+
+
+def _short_rule(rule):
+    """A stop, target or flat-by rule written from an intraday short plan ("side": "short")."""
+    return str(rule.get("side") or "").strip().lower() == "short"
+
+
+def is_short(plan):
+    """A trader-pick intraday short plan (docs/design/shorts-zones.md): "direction" short, or the entry order's
+    "side" sell (or short). A plan whose direction and side disagree is refused rather than guessed."""
+    direction = str(plan.get("direction") or "").strip().lower()
+    side = str(plan.get("side") or "").strip().lower()
+    if direction not in ("", "long", "short"):
+        raise AlertError("the plan's direction must be long or short, not %r" % plan.get("direction"))
+    if side not in ("", "buy", "long", "sell", "short"):
+        raise AlertError("the plan's side must be buy (a long) or sell (an intraday short), not %r" % plan.get("side"))
+    short_side = side in ("sell", "short")
+    if direction and side and (direction == "short") != short_side:
+        raise AlertError("the plan disagrees with itself: direction %r but side %r" % (plan.get("direction"),
+                                                                                       plan.get("side")))
+    return direction == "short" or short_side
 
 
 def is_swing(plan):
@@ -481,6 +533,11 @@ def rules_from_plan(plan, cfg_flat_by=None):
         raise AlertError("the plan has no symbol (run trader-exit first)")
     sym = norm(plan["symbol"])
     swing = is_swing(plan)
+    short = is_short(plan)
+    if short and swing:
+        raise AlertError("this plan is a swing short (%s): it cannot exist. NSE cash-market shares can be sold short "
+                         "only intraday (MIS) and must be bought back the same session; this pack never plans a "
+                         "delivery (CNC) or swing short" % sym)
     product = "CNC" if swing else "MIS"
     out = []
     for key, typ, word in (("stop", "stop", "plan stop"), ("target", "target", "plan target")):
@@ -490,6 +547,15 @@ def rules_from_plan(plan, cfg_flat_by=None):
         label = plan.get("%s_label" % key)
         out.append({"id": "%s-plan-%s" % (_code(sym), key), "symbol": sym, "type": typ, "price": float(v),
                     "note": word + (": " + label if label else ""), "product": product})
+    if short:
+        stop, target = out[0]["price"], out[1]["price"]
+        entry = plan.get("entry")
+        if stop <= target or (isinstance(entry, (int, float)) and not target < entry < stop):
+            raise AlertError("a short plan needs its target below the entry and its stop above it (target %s, entry "
+                             "%s, stop %s): the alerts would point the wrong way"
+                             % (inr(target), inr(entry) if isinstance(entry, (int, float)) else "none", inr(stop)))
+        for r in out:
+            r["side"] = "short"
     if swing:
         start, hold = _plan_day(plan, "date"), _plan_day(plan, "hold_until")
         for r in out:
@@ -516,6 +582,8 @@ def rules_from_plan(plan, cfg_flat_by=None):
     flat, note = flat_by_time(plan.get("flat_by"), cfg_flat_by, day)
     rule = {"id": "%s-flat-by" % _code(sym), "symbol": sym, "type": "time", "at": flat,
             "label": "flat by close", "before_close": True, "product": "MIS"}
+    if short:
+        rule["side"] = "short"      # the same time; the ring says cover (buy back) instead of sell
     if note:
         rule["note"] = note
     out.append(rule)
@@ -665,8 +733,8 @@ def cmd_check(a):
 
 def ring_advice(rings):
     """What to do after a stop or target rings, by product: this pack's MIS target is a modify that has to be sent
-    now (there is no resting target order); its MIS stop is the SL sell placed after the fill; a CNC trade's stop
-    and target are one GTT OCO at the broker."""
+    now (there is no resting target order); its MIS stop is the SL sell placed after the fill (an intraday short's:
+    the SL BUY, and every exit covers it); a CNC trade's stop and target are one GTT OCO at the broker."""
     out = []
     for r in rings:
         kind, sym, prod = r.get("kind"), r.get("symbol"), str(r.get("product") or "").upper()
@@ -681,7 +749,20 @@ def ring_advice(rings):
                "T+1, and a CDSL TPIN or DDPI authorisation): check the holding and record the fill with "
                "trader-broker (ticket.py fill). If it did not fire, sell by hand: ticket.py flatten --symbol '%s' "
                "--product CNC." % (sym, kind, sym))
-        if kind == "target" and prod == "MIS":
+        if r.get("side") == "short":        # an intraday (MIS) short: every exit is a BUY that covers it
+            if kind == "target":
+                out.append("%s target (short): cover now. An intraday (MIS) short's target in this pack is not resting "
+                           "at the broker: trader-broker ticket.py target --symbol '%s' --stop-order-id <your stop's "
+                           "Kite order_id> modifies your SL BUY into a LIMIT buy at %s that covers the short (one exit "
+                           "order), then trader-risk and your yes. Paper trading: ticket.py paper checks the paper "
+                           "trade." % (sym, sym, px))
+            else:
+                out.append("%s stop (short): the SL BUY you placed after the sale filled should have triggered at the "
+                           "broker and covered the short: check the position and record the fill (ticket.py fill; "
+                           "paper: ticket.py paper). If it has not filled (an SL limit can be skipped in a fast rise), "
+                           "cover now: ticket.py flatten --symbol '%s' writes the BUY that covers it, then trader-risk "
+                           "and your yes." % (sym, sym))
+        elif kind == "target" and prod == "MIS":
             out.append(mis_target)
         elif kind == "stop" and prod == "MIS":
             out.append("%s stop: the SL sell you placed after the fill should have triggered at the broker: check "
@@ -721,6 +802,10 @@ def cmd_add(a):
             print("Added %s: %s" % (r["id"], json.dumps(r, ensure_ascii=False)))
             if r.get("note") and r["type"] == "time":
                 print("note: " + r["note"])
+        if any(_short_rule(r) for r in new):
+            print("An intraday (MIS) short: the stop alert rings at or above %s, the target alert at or below %s, "
+                  "and the short is covered (bought back) by %s IST." % (inr(new[0]["price"]), inr(new[1]["price"]),
+                                                                        new[2]["at"]))
         print("Run alerts.py check every few minutes while the trade is open (a scheduled task or /loop). "
               "Free quotes are delayed; the broker's stop-loss and target orders are what actually get you out.")
         return 0
@@ -803,7 +888,7 @@ def main(argv=None):
 
     def net(p):
         p.add_argument("--source", default="auto", choices=SOURCES,
-                       help="quote provider (default auto: Yahoo, then Moneycontrol, then the NSE bhavcopy)")
+                       help="quote provider (default auto: Moneycontrol, then the NSE bhavcopy)")
         p.add_argument("--offline", metavar="DIR", help="read nsetrader fixture files from DIR, no network")
         p.add_argument("--now", help="pretend it is this time (no offset = IST)")
         p.add_argument("--json", action="store_true")
