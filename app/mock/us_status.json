@@ -1,0 +1,15 @@
+{
+ "now_et": "2026-12-01T10:00-05:00",
+ "now_ist": "2026-12-01T20:30+05:30",
+ "session_date": "2026-12-01",
+ "open_et": "09:30",
+ "close_et": "16:00",
+ "early_close": null,
+ "holiday": null,
+ "next_open_et": null,
+ "next_open_ist": null,
+ "warning": null,
+ "state": "open",
+ "reason": "regular session",
+ "text": "NYSE is open (closes 16:00 ET (Wed 2 Dec 02:30 IST))"
+}
