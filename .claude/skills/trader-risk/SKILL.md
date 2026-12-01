@@ -16,8 +16,10 @@ description: >-
   tick sizes). Blocks a stale or expired entry (yesterday's intraday order, a
   plan past its valid_until, a provisional next-session plan) and one whose
   fresh price is already through the stop or the target. Also blocks
-  margin/MTF/MIS leverage, short sales, F&O, crypto and symbols not listed on
-  NSE by default, duplicates and a daily order limit. Getting
+  margin/MTF/MIS leverage, delivery (CNC) or swing short sales, F&O, crypto
+  and symbols not listed on NSE by default, duplicates and a daily order limit;
+  an intraday (MIS) short passes only with its SL BUY stop above the entry,
+  within the max loss and inside the 09:30-14:30 entry window. Getting
   out is never blocked by a day limit. Prints PASS or BLOCK with the reason
   and records the verdicts so trader-broker only shows an order that passed.
   Use when the user says "check my order", "is this safe", "risk check",
@@ -80,7 +82,7 @@ batch that is fine order by order but breaks a limit together is caught.
 | --- | --- |
 | format | no symbol or side; not a whole number of shares; a rupee `notional` (NSE takes shares); LIMIT / SL without a price, SL / SL-M without a trigger; an SL buy with trigger above its limit, an SL sell with trigger below it; a price off the NSE tick; MARKET or SL-M without `market_protection`; the Kite fields and the US fields disagreeing (qty / quantity, type / order_type, ...); variety `co`, `bo`, `iceberg` or `auction`; `autoslice`; no product; an AMO on MIS; a GTT on MIS; a bracket missing its stop or target, or legs that disagree with it; a stop leg sent before the entry fills (it would open a short) |
 | asset | `.BO`, an index, crypto or junk; a code not in NSE's EQ-series list (`nsetrader/data/equity_list.csv`, e.g. `AAPL` read as `AAPL.NS`; refresh with `python3 -m nsetrader universe --name all --refresh`; for an exit only a warning); F&O (exchange NFO/BFO, `...CE` / `...PE` / `...FUT`) while `allow_options` is false; product NRML; another exchange |
-| short | a sell of more than you hold (`allow_short` false: long only) |
+| short | a sell of more than you hold, unless it is a planned **intraday short** (2026-12-01, docs/design/shorts-zones.md): product MIS, ONE SL BUY stop leg above the entry placed after the sale fills (`"when": "after_entry_fill"`), not a swing / AMO plan (trader-budget writes it from a short plan: `plan.direction` "short"). Then every entry rule applies mirrored: the loss from the sell limit up to the stop's buy limit plus both legs' charges within the max loss, the entry window and flat-by, "stopped out" = a fresh price at or ABOVE the stop, "target" = at or BELOW it, and the sale value backed by cash (no leverage). A CNC (delivery) or swing short is always blocked, even with `allow_short`. A BUY that only covers a short you hold is an exit |
 | stale | (entries) an intraday (MIS) order planned for another session: the order's `plan.date`, else the orders file's `created_at`, is not today |
 | expired | (entries) now at or past the plan's `valid_until` time (an intraday idea, e.g. "expires at 09:45"); a swing (CNC) order that would reach NSE (today, or an AMO's session) after the plan's `valid_until` date (else its date) or after `hold_until` |
 | provisional | (entries) a next-session plan (`provisional`, or `next_session_plan` on MIS): its levels wait for the 09:15-09:30 opening range; re-run `/trader-pick` after 09:30 |
@@ -223,7 +225,7 @@ Mon 16-Nov it is "stale: this intraday (MIS) order was planned for Fri
 
 - A PASS only means the order is allowed to be shown to the user. It is not a yes.
 - Every number comes from the config, the order, the portfolio, the prices, `nsetrader` or the broker log.
-- Free delayed prices (Yahoo, then Moneycontrol, then the NSE bhavcopy) are unofficial and can lag;
+- Free delayed prices (Moneycontrol, then the NSE bhavcopy) are unofficial and can lag;
   the broker's price is the one that fills, and a stop can fill worse than its price in a fast market.
 - Symbols stay exactly as given with `.NS` (`M&M.NS`, `BAJAJ-AUTO.NS`); only the Kite fields use the
   bare NSE code (`tradingsymbol` "M&M").
@@ -244,6 +246,7 @@ treats a PASS as the user's yes.
   user clicked Allow once on Claude's own card because the order tool is set to "Needs approval"
   (Customize > Connectors > tool permissions; in Claude Code an `ask` rule). Never set an order tool to
   "Always allow". Kite may ask for its own approval on top; that cannot be given in chat.
-- No F&O, margin (MTF, MIS leverage), short selling or crypto unless the config allows it and the user confirms.
+- No F&O, margin (MTF, MIS leverage) or crypto unless the config allows it and the user confirms. Short selling only as an
+  intraday (MIS) short with its SL BUY stop (never a delivery or swing short).
 - Broker logins happen in the broker's own page (Kite uses OAuth in the browser); passwords, TOTPs and
   API keys never go in the chat.
