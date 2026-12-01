@@ -51,7 +51,15 @@ refusal or an error. Added:
 4. Refusals (no order written): zero shares (one share already risks more), reward:risk under
    `min_reward_risk` (from the expected fill to the stop trigger), under `min_order`, stop not below /
    target not above the entry, an intraday plan for another day, a swing plan past its `valid_until`,
-   blocked symbol, a short, NRML / MTF, a flat_by later than 15:15, `--amo` on MIS. Added 2026-11-24 (the
+   blocked symbol, a sell plan that is not a short plan (stop below the entry), a CNC / AMO / swing short,
+   NRML / MTF, a flat_by later than 15:15, `--amo` on MIS. Since 2026-12-01 a short plan (`"direction":
+   "short"`, from /trader-pick) is sized as an intraday MIS short: a SELL entry (marketable LIMIT sell =
+   reference - the buffer, rounded down; LIMIT sell; or an SL sell below the level), ONE SL BUY stop after the
+   fill (rounded up, limit + the gap), the target / flat-by as modifies of it (`ltp <= target`;
+   `{ltp_x_1.005_rounded_up}`); sized from the sell limit up to the stop's buy limit with both legs' charges;
+   the order adds `"position_side": "short"` and `plan.direction` / `plan.side` "short"; its sizing has
+   `"side": "sell"`, `"direction": "short"`, `entry_kind` "sell_below" for an SL sell, `sell_charges`
+   (docs/design/shorts-zones.md §8). Added 2026-11-24 (the
    same cases trader-risk now blocks): a price at or below the stop ("already stopped out") or at or
    above the target ("the move has already happened"), whatever the entry type (it used to be ignored:
    "a lower price never shrinks the risk"); an intraday plan at or past its `valid_until` time; an AMO
