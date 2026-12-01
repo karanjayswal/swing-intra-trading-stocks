@@ -25,7 +25,7 @@ The calendar (NSE holidays, weekends) and the clock ($NSETRADER_NOW, --now)
 come from nsetrader.market, symbols from
 nsetrader.symbols (.NS, "M&M.NS" stays "M&M.NS"), the stop and target rules'
 tick rounding from market.round_to_tick, and the bars from nsetrader.data
-(Yahoo, then Moneycontrol; $NSETRADER_FIXTURES for offline fixtures).
+(Moneycontrol; $NSETRADER_FIXTURES for offline fixtures).
 
 How the replays work (same algorithm and the same random draws as the US reel):
   1. Get about the last 60 sessions of 5-minute bars before the plan's date
@@ -69,7 +69,9 @@ Below it: a note when more than 40 % of the replays hit neither (the price at
 --until decides those), and the average R when its sign goes against the lean.
 A plan counts as 1R when its R is within 0.03 of 1 (tick rounding of the target).
 
-Long only (this pack never shorts). 5-minute bars only. The run refuses with a
+Long day trades only: it replays the long opening-range rule, so a short plan
+(trader-pick's intraday shorts) is refused; a short's odds are already in the
+picker's result. 5-minute bars only. The run refuses with a
 plain message when there are fewer than 20 full sessions, the entry bar is not
 in the data, or the plan's date is not an NSE session. Same plan, same data and
 same --seed give the same numbers on any machine. A simulation built from the
@@ -506,8 +508,10 @@ def normalize_plan(raw, src="flags"):
     if side in ("long",):
         side = "buy"
     if side == "sell" or side == "short":
-        raise TMError("long only: this pack never shorts, so the time machine replays buy plans only (the plan says %s)"
-                      % side)
+        raise TMError("this is a short plan (side %s): the Time Machine replays long day trades only (the long "
+                      "opening-range rule, a buy and its exit by the flat-by). A short's odds of target before stop "
+                      "are already in the picker's result (trader-pick simulated it from the stock's own history: "
+                      "its probability and duration)" % side)
     if side != "buy":
         raise TMError("side must be buy, got %r" % raw.get("side"))
     swing = (str(raw.get("product") or "").upper() == "CNC" or str(raw.get("mode") or "").lower() == "swing"
