@@ -13,7 +13,11 @@ description: >-
   chart, your target, how long it usually takes, the odds of target before
   stop, whole-share quantity sized to your rupee risk including Indian
   charges, the worst case, numbered exit steps in IST and rupees, plus up to
-  4 alternatives and honest warnings. Intraday outside 09:30-14:30 IST, on
+  4 alternatives and honest warnings. Each pick is re-checked against
+  today's session (a live check of the 5-minute bars and quote: a plan whose
+  stop, target or entry already traded cannot be the best pick) and carries
+  its recent Economic Times headlines with their sentiment (Gemini when a
+  key is set); neither changes a probability. Intraday outside 09:30-14:30 IST, on
   NSE holidays and weekends it plans the next session. Can write
   trader/plan.json for trader-budget, trader-risk, trader-alerts and
   trader-broker. Use when the user says "find me a stock", "which stock
@@ -44,9 +48,14 @@ rules run, 15:15 IST from then on; the engine reads it from
 Gurpurb Sri Guru Nanak Dev, 25-Dec-2026 Christmas and the rest of NSE's
 official list) are closed days. Money is rupees with Indian grouping
 (₹1,23,456.70). Symbols are `.NS`, kept exactly as given (`M&M.NS`,
-`BAJAJ-AUTO.NS`); a bare code gets `.NS`; `.BO` is refused. Long only, no
-leverage, no short selling: intraday is MIS (flat the same day), swing is CNC
-(delivery).
+`BAJAJ-AUTO.NS`); a bare code gets `.NS`; `.BO` is refused. Long by default,
+no leverage: intraday is MIS (flat the same day), swing is CNC (delivery).
+Intraday (MIS) short sales only when the user asks (`--side short`, or
+`--side both` to rank longs and shorts together): a short is sold first, its
+stop is ABOVE the entry, the % is the target FALL, and it is bought back by
+the flat-by. There are no swing shorts: `--side short` with a swing period is
+an error that says why (an uncovered short goes to NSE's auction with a
+penalty), and `--side both` with a swing period runs long only with a warning.
 
 `${CLAUDE_SKILL_DIR}` below is this skill's folder. `PROJECT_ROOT` is three
 folders up from it (the folder that holds `nsetrader/`). Run commands from
@@ -59,6 +68,8 @@ python3 -m nsetrader pick --capital 200000 --pct 1.5 --period intraday --risk 50
 python3 -m nsetrader pick --capital 5L --pct 2 --period 2d --risk "Rs 10,000" --universe nifty50 --json
 python3 -m nsetrader pick --capital 300000 --pct 5 --period 1m --risk 1% --symbols 'TCS.NS,M&M.NS,BAJAJ-AUTO.NS' --json
 python3 -m nsetrader pick --capital 500000 --pct 3 --period 1w --risk 30000 --write-plan   # + trader/plan.json
+python3 -m nsetrader pick --capital 200000 --pct 0.8 --period intraday --risk 5000 --side short --json   # intraday shorts
+python3 -m nsetrader pick --capital 200000 --pct 0.8 --period intraday --risk 5000 --side both --json    # longs + shorts
 python3 "${CLAUDE_SKILL_DIR}/pick.py" --capital 500000 --pct 3 --period 1w --risk 30000 --json   # same, from anywhere
 ```
 
@@ -80,6 +91,7 @@ the risk.
 | period | `--period` | `intraday`, `2d`, `1w`, `2w`, `1m`, `3m`, `Nd` (1-126 sessions), `Nw` | ask |
 | most they can lose if the stop hits | `--risk` | rupees: `30000`, `30k`, `"Rs 30,000"`, `"₹30,000"`; or percent: `1%` | 1% of capital if they do not care |
 | list (optional) | `--universe` / `--symbols` | `nifty50`, `nifty100`, `nifty200` (default), `nifty500`, `all`; or `.NS` symbols | NIFTY 200 |
+| side (optional) | `--side` | `long`, `short` (intraday only), `both` | long; ask only if they mention shorting or "falling stocks" |
 
 Rupees win if both a rupee and a percent risk are given. A risk above 10% of
 the capital is allowed but the result warns about it; repeat that warning.
@@ -91,9 +103,13 @@ Run `python3 -m nsetrader pick ... --json` from `PROJECT_ROOT` (a NIFTY 200
 swing scan takes about 60 s on a cold cache through this network and about
 3 s warm; intraday adds the 5-minute bars of the leading candidates). If
 it exits 1, read stderr: it names the bad input (fix it with the user) or the
-data problem. Data is delayed and free: Yahoo answers HTTP 429 from this
-network, so Moneycontrol serves the bars and the NSE bhavcopy fills the
-latest session; `data.notes` says which. Never disable certificate checks.
+data problem. Data is delayed and free: Moneycontrol serves the bars, then the
+NSE bhavcopy fills the latest daily session (Yahoo is not used by default);
+`data.notes` says which. Never disable certificate checks. The live check and
+the news per pick add a few seconds; `--no-live-check` and `--no-news` turn
+them off (also `NSETRADER_LIVECHECK=0`). For ideas from the news, `python3 -m
+nsetrader news-picks --capital ... --pct ... --period ... --risk ... --json`
+runs the news suggestions through this same picker.
 
 ## Step 3: present the plan
 
@@ -135,16 +151,30 @@ Read these keys (DESIGN.md §6.1): `mode`, `horizon`, `best`, `alternatives`,
    the rupee levels, the trailing rule and the time exit: swing "If neither
    has hit by the close of Tue 1 Dec, sell at market"; intraday "Exit
    everything by 15:05 IST").
-10. **Alternatives**: one line each from `alternatives` (symbol, setup,
+10. **Live check**: `live_check.verdict_label` with `live_check.reason`, "as
+    of" `live_check.as_of` (IST) and `live_check.provider` (delayed). It is a
+    same-day technical read, not a forecast: "invalidated" means today's
+    prices already traded through the stop, the target or the entry (that
+    pick is not eligible; say why), "caution" means 2 or more bearish
+    same-day signs, "no live data" means it could not be checked. The
+    result's `live_check` block says how many were checked. Never present a
+    "confirmed" as better odds: the probability is unchanged.
+11. **News**: `news.count` Economic Times headlines in `news.days` days, the
+    `news.latest` titles with their `label`, and who read them
+    (`news.engine`: Gemini or the lexicon, `news.note`). A "News check"
+    warning means the headlines read clearly bearish. News never changes the
+    odds or the ranking.
+12. **Alternatives**: one line each from `alternatives` (symbol, setup,
     entry / stop / target, `probability.target_first`, `duration.eta_label`,
     `reward_risk`).
-11. **Warnings**: every item in `best.warnings` and the top-level
+13. **Warnings**: every item in `best.warnings` and the top-level
     `warnings` (holiday, next-session plan, stretch target, budget above 10%,
     regime). If the top-level warnings say the target is a stretch, give the
     realistic % (`realistic_target_pct`).
-12. **The disclaimer**, verbatim from `disclaimer`.
+14. **The disclaimer**, verbatim from `disclaimer`.
 
-If `best` is null, say `no_pick_reason` in one sentence, show the closest
+If `best` is null, say `no_pick_reason` in one sentence (it may say that
+today's prices invalidated the candidates that qualified), show the closest
 candidates from `alternatives` for context only (not as a pick), and offer a
 smaller target, a longer period or a different list.
 
@@ -208,8 +238,17 @@ flagged. The numbers change with every new bar.
 - The stop comes from the chart. Never move it to fit the budget; the
   quantity changes instead. If one share risks more than the budget the
   stock is skipped (see `scanned.skip_reasons`).
-- Long only, no leverage, no short selling, no F&O. Intraday is MIS and flat
-  by the flat-by; swing is CNC.
+- Long by default; intraday (MIS) shorts only when asked (`--side short` or
+  `both`); never swing shorts, never leverage, no F&O. Intraday is MIS and
+  flat by the flat-by; swing is CNC. For a short pick (`"side": "short"`) say
+  it plainly: sell first, buy back (cover) at the target BELOW the entry, the
+  stop ABOVE it, and repeat its three warnings (the broker's auto square-off and
+  NSE's auction penalty for a short not covered, upper-circuit risk, ASM / GSM /
+  BE stocks cannot be shorted). Every pick has `zones` (the buy or sell zone up
+  to the "do not chase" limit, the target zone and an optional half-out
+  partial exit); they never change the odds or the size. A short plan.json goes
+  to /trader-budget and /trader-risk; trader-entry, trader-exit and
+  trader-timemachine plan longs only (docs/design/shorts-zones.md).
 - Times are IST, money is rupees with Indian grouping, symbols `.NS`.
 - Always end with the disclaimer.
 
@@ -223,7 +262,7 @@ session NSE is closed.
 ## Safety
 
 - Education and tooling, not financial advice. Not a SEBI-registered adviser.
-- Data is delayed and unofficial (Moneycontrol, NSE archives; Yahoo when it answers).
+- Data is delayed and unofficial (Moneycontrol, then NSE archives; Yahoo only when named in NSETRADER_PROVIDERS).
 - Paper trading by default (`"paper": true`). Nothing here places an order; only trader-broker can,
   and only after trader-risk passes that exact order, the user types an explicit yes for it, and the
   user clicks Allow once on Claude's own approval card.
