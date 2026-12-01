@@ -15,10 +15,12 @@ Series
   counted back from today (as of now) for live data and from the last bar for fixtures, so fixtures
   keep working however long after the capture date the tests run.
 
-Providers (order: providers=..., else $NSETRADER_PROVIDERS, else "yahoo,moneycontrol"; for daily
-bars "nse-bhavcopy" is appended as the last resort unless the list was given explicitly or contains
-"fixture". When $NSETRADER_FIXTURES is set and $NSETRADER_PROVIDERS is not, the default list is
-"fixture" alone, so offline tests never touch the network.)
+Providers (order: providers=..., else $NSETRADER_PROVIDERS, else "moneycontrol" (changed 2026-12-01; it
+was "yahoo,moneycontrol": Yahoo answers HTTP 429 from this network, so it is used only when named, in
+providers= or $NSETRADER_PROVIDERS); for daily bars "nse-bhavcopy" is appended as the last resort unless
+the list was given explicitly or contains "fixture". When $NSETRADER_FIXTURES is set and
+$NSETRADER_PROVIDERS is not, the default list is "fixture" alone, so offline tests never touch the
+network. All sources are free and keyless.)
 
   yahoo         query1.finance.yahoo.com/v8/finance/chart/<SYM>.NS, OHLC split-adjusted
                 (adjusted=True). From this network it answers HTTP 429 (verified 2026-11-24), which
@@ -58,8 +60,29 @@ bars "nse-bhavcopy" is appended as the last resort unless the list was given exp
                     session's gap): the weekend Union Budget sessions (Sat 2025-02-01, Sun 2026-02-01)
                     and the Muhurat session (Sun 2026-11-08). The latest session can be missing for
                     hours after the close (at 01:00 on 24 Nov the last daily bar was 20 Nov although
-                    23 Nov was a full session); up to 3 missing sessions are filled from the NSE
-                    bhavcopy when its previous close matches (noted in `notes`).
+                    23 Nov was a full session; on 1-Dec it had the session at 17:05, equal to the
+                    bhavcopy); up to 3 missing sessions are filled from the NSE bhavcopy when its
+                    previous close matches (noted in `notes`).
+                  * interior gaps (added 2026-12-01): on 1-Dec-2026 the NIFTY 50 1D series had 25-Nov and
+                    1-Dec but not 26, 27 or 30 Nov (stocks were complete). Sessions missing inside the
+                    last GAP_FILL_DAYS = 30 calendar days (up to 5) are inserted from NSE's own daily
+                    file (bhavcopy; ind_close_all for an index) when its previous close matches the bar
+                    before within 0.5%; filled and unfilled sessions are noted.
+                  * TODAY's daily bar (added 2026-12-01): when the 1D series and the bhavcopy still lack
+                    today (a trading day, now >= 09:15) and the series ends on the previous session,
+                    today's bar is built from the session's 1-minute bars (one more request): open =
+                    the first 1-minute open, high/low = their extremes, volume = their sum (continuous
+                    trading only: for a CAS stock it leaves out the closing auction), close = the last
+                    1-minute close while the session runs (last_bar_complete False, "still forming,
+                    as of HH:MM IST"), and after 15:30 the official close from the closing-price bar
+                    (the 1-minute bar stamped 15:31, or 15:58/15:59 for some stocks; its close equals
+                    the bhavcopy CLOSE: RELIANCE 1369.10, M&M 3422.00, BAJAJ-AUTO 10234.00, IRCTC
+                    457.55 on 1-Dec), then last_bar_complete True. Before that bar exists the close is
+                    the last continuous trade and the bar stays incomplete. Each case is noted.
+                    Verified 1-Dec: built highs/lows within 0.04% of the bhavcopy (BAJAJ-AUTO low
+                    10101 vs 10097, RELIANCE 1368.0 vs 1367.7); the
+                    Moneycontrol 09:15 open is not NSE's official open (M&M 3484.10 vs 3499.90);
+                    volume 93.5% of the bhavcopy for RELIANCE (auction left out), 99.99% for IRCTC.
                   * split/bonus ADJUSTED, daily and intraday, prices and volumes: HDFCBANK (1:1 bonus,
                     ex 26-Aug-2025) daily close 994.10 on 20-Aug-2025 vs bhavcopy 1988.20, volume
                     9,950,228 vs 4,975,114; BAJFINANCE (split 1:2 + bonus 4:1, ex 16-Jun-2025) 933.10
@@ -89,15 +112,18 @@ later processes: the state is kept in .cache/provider_state.json). DataError nam
 tried and why. provider_health() reports "ok" | "rate_limited" | "error" | "unknown" per provider.
 
 Disk cache (.cache/series/<interval>/<SYMBOL>.json.gz): daily bars stay fresh until the next session
-open or close passes (re-checked every 30 min while the latest session is still missing); intraday bars
-for 60 s during market hours and until the next open otherwise.
+open or close passes (re-checked every 30 min while the latest session is still missing or its bar is
+incomplete; during market hours every DAILY_FORMING_FRESH_S = 300 s while today's bar is forming or
+missing); intraday bars for 60 s during market hours and until the next open otherwise. A bar stored as
+incomplete stays incomplete when read back.
 
 index_series("NIFTY 50") tries the same provider list with index codes (Yahoo ^NSEI; Moneycontrol
 "in;NSX" (verified), "in;nbx" for NIFTY BANK) and then, for daily bars, NSE's
 archives.nseindia.com/content/indices/ind_close_all_DDMMYYYY.csv (every index's OHLC for one session,
-verified; cached per day). Index series have v=0 from Moneycontrol and adjusted=True.
+verified; cached per day). Index series have v=0 from Moneycontrol and adjusted=True. A missing
+today's index bar is built from the index's 1-minute bars like a stock's (no auction-volume note).
 
-quote() uses Yahoo, then Moneycontrol 1-minute bars (the closing-price bar included) with the previous
+quote() uses the provider list (default Moneycontrol, then the NSE bhavcopy): Yahoo when named, Moneycontrol 1-minute bars (the closing-price bar included) with the previous
 close from the daily series, then the latest bhavcopy. NSE's /api/quote-equity answers 403 from here.
 corporate_events() reads NSE's /api/event-calendar, /api/corporate-board-meetings and
 /api/corporates-corporateActions for one symbol (all verified 200 on 2026-11-24) and keeps dates from
@@ -133,7 +159,8 @@ _ALIASES = {"1d": "1d", "d": "1d", "day": "1d", "daily": "1d", "1day": "1d",
 _FINER = {"1d": ["60m", "15m", "5m", "1m"], "60m": ["15m", "5m", "1m"], "15m": ["5m", "1m"], "5m": ["1m"], "1m": []}
 
 BREAKER_S = 900
-DEFAULT_PROVIDERS = ("yahoo", "moneycontrol")
+DEFAULT_PROVIDERS = ("moneycontrol",)   # 2026-12-01: was ("yahoo", "moneycontrol"); Yahoo 429s here
+DAILY_FORMING_FRESH_S = 300          # a cached daily series with today's forming (or missing) bar, in session
 _PRICE_DP = 4
 
 
@@ -882,6 +909,121 @@ def _bhav_row(code):
     return get
 
 
+GAP_FILL_DAYS = 30          # interior gaps this recent (calendar days) are filled from NSE's daily files
+GAP_FILL_MAX = 5
+
+
+def _fill_recent_gaps(s, now, row_for_day, source):
+    """Insert trading sessions missing INSIDE the last GAP_FILL_DAYS of a daily series (Moneycontrol's
+    NIFTY 50 1D series on 1-Dec-2026 had 25-Nov and 1-Dec but not 26, 27 and 30 Nov) from NSE's own
+    daily file for that session, when its previous close matches the bar before (within 0.5%)."""
+    if s.interval != "1d" or len(s) < 2:
+        return s
+    have = {s.date(i) for i in range(len(s))}
+    first = max(s.date(0), now.date() - datetime.timedelta(days=GAP_FILL_DAYS))
+    missing = [d for d in market.trading_days(first, s.date(len(s) - 1)) if d not in have]
+    if not missing:
+        return s
+    rows = {s.t[i]: (s.o[i], s.h[i], s.l[i], s.c[i], s.v[i]) for i in range(len(s))}
+    added, skipped = [], []
+    for d in missing[:GAP_FILL_MAX]:
+        try:
+            row = row_for_day(d)
+        except Exception:
+            row = None
+        if not row or row.get("close") is None:
+            skipped.append(d.isoformat())
+            continue
+        before = [t for t in rows if t < _daily_stamp(d)]
+        prev = rows[max(before)][3] if before else None
+        pc = row.get("prev_close")
+        if pc and prev and abs(pc / prev - 1) > 0.005:
+            skipped.append(d.isoformat())
+            continue
+        c = row["close"]
+        rows[_daily_stamp(d)] = (_r(row.get("open") or c), _r(row.get("high") or c), _r(row.get("low") or c),
+                                 _r(c), int(row.get("volume") or 0))
+        added.append(d.isoformat())
+    if added:
+        complete = s.last_bar_complete
+        ts = sorted(rows)
+        s.t = ts
+        s.o, s.h, s.l, s.c, s.v = ([rows[t][k] for t in ts] for k in range(5))
+        s.last_bar_complete = complete
+        s.notes.append("%s missing inside %s's daily series; filled from %s" % (", ".join(added), s.provider, source))
+    left = skipped + [d.isoformat() for d in missing[GAP_FILL_MAX:]]
+    if left:
+        s.notes.append("%d recent session(s) missing from %s's daily series and not filled: %s"
+                       % (len(left), s.provider, ", ".join(left)))
+    return s
+
+
+def _today_from_intraday(s, now, code, kind="stock"):
+    """Append TODAY's daily bar built from Moneycontrol 1-minute bars when the 1D series (and the
+    bhavcopy) do not have it yet: during the session it is forming (last_bar_complete False, close = the
+    last 1-minute close); after the close its close is the official closing price from the 1-minute bar
+    stamped at/after 15:30 (complete), or, before that bar exists, the last continuous trade (still
+    marked incomplete). Volume is the sum of the session's continuous 1-minute bars (for a CAS stock on
+    2026-08-03 .. 2026-12-04 that leaves out the closing auction). Every case is noted."""
+    today = now.date()
+    if s.interval != "1d" or not s.t or not market.is_trading_day(today) or now < market.session_open(today):
+        return s
+    last = s.date(len(s) - 1)
+    if last >= today:
+        return s
+    if last != market.prev_trading_day(today):
+        s.notes.append("today's daily bar was not built: the daily bars stop at %s, before the previous session"
+                       % last.isoformat())
+        return s
+    try:
+        j = _mc_raw(code, "1m", 1, now, kind)
+        raw = _mc_to_series(j, s.symbol, "1m")
+    except (net.NetError, NoData) as e:
+        s.notes.append("today's daily bar is missing (Moneycontrol's daily series lags) and its 1-minute bars "
+                       "failed: %s" % e)
+        return s
+    now_e = int(now.timestamp())
+    close_e = int(market.session_close(today).timestamp())
+    official = None
+    for i, t in enumerate(raw.t):       # the closing-price bar: stamped 15:30 or later (15:31, 15:58/15:59)
+        if t is not None and close_e <= t <= now_e and _ist_date(t) == today and raw.c[i] is not None:
+            official = raw.c[i]
+    m1 = _finish(raw, now, 1)
+    idx = [i for i in range(len(m1)) if m1.date(i) == today]
+    if not idx:
+        s.notes.append("today's daily bar is missing (Moneycontrol's daily series lags) and there are no "
+                       "1-minute bars for today yet")
+        return s
+    o, h = m1.o[idx[0]], max(m1.h[i] for i in idx)
+    lo, c = min(m1.l[i] for i in idx), m1.c[idx[-1]]
+    v = sum(m1.v[i] for i in idx)
+    as_of = market.to_ist(min(now_e, m1.bar_end(idx[-1]))).strftime("%H:%M")
+    if now_e >= close_e and official is not None:
+        c, complete = official, True
+        how = "the official close %s from its closing-price bar" % ("%.2f" % official)
+    elif now_e >= close_e:
+        complete = False
+        how = ("the last continuous trade at %s; the official close is not out yet, so the bar counts as "
+               "incomplete" % as_of)
+    else:
+        complete = False
+        how = "still forming, as of %s IST" % as_of
+    h, lo = max(h, c), min(lo, c)
+    s.t.append(_daily_stamp(today))
+    s.o.append(_r(o))
+    s.h.append(_r(h))
+    s.l.append(_r(lo))
+    s.c.append(_r(c))
+    s.v.append(int(v))
+    s.last_bar_complete = complete
+    vol_note = ""
+    if kind == "stock" and market.CAS_START <= today < market.CAS_REVISED and symbols.is_fo(s.symbol):
+        vol_note = "; volume leaves out the closing auction"
+    s.notes.append("today's daily bar was built from %d Moneycontrol 1-minute bars (its daily series had not "
+                   "published %s yet): %s%s" % (len(idx), today.isoformat(), how, vol_note))
+    return s
+
+
 # ------------------------------------------------------------------ fixtures
 
 def fixture_dirs():
@@ -1004,7 +1146,9 @@ def _run_moneycontrol(sym, iv, lb, now):
     if not done:
         s = _finish(s, now, lb)
     if iv == "1d":
+        s = _fill_recent_gaps(s, now, _bhav_row(symbols.nse_code(sym)), "the NSE bhavcopy")
         s = _patch_daily(s, now, _bhav_row(symbols.nse_code(sym)), "NSE bhavcopy")
+        s = _today_from_intraday(s, now, symbols.provider_code(sym, "moneycontrol"))
     return s
 
 
@@ -1104,8 +1248,12 @@ def _fresh(meta, s, now):
     if s.interval == "1d":
         if _boundaries_crossed(as_of, now):
             return False
-        if s.t and s.date(len(s) - 1) < market.last_completed_session(now):
-            return (now - as_of).total_seconds() < 1800
+        age = (now - as_of).total_seconds()
+        last = s.date(len(s) - 1) if s.t else None
+        if last is not None and _in_session(now) and (last < now.date() or not s.last_bar_complete):
+            return age < DAILY_FORMING_FRESH_S      # today's daily bar is forming (or missing): re-check
+        if last is not None and (last < market.last_completed_session(now) or not s.last_bar_complete):
+            return age < 1800
         return True
     if (now - as_of).total_seconds() <= 60:
         return True
@@ -1128,8 +1276,11 @@ def _cache_get(sym, iv, lookback_days, names, now):
     out = _finish(s, now, lookback_days)
     if not out.t:
         return None
-    # a bar still forming when the copy was stored stays incomplete, even if it has ended since
-    out.last_bar_complete = out.bar_end(len(out) - 1) <= min(int(now.timestamp()), int(meta["as_of"]))
+    # a bar still forming when the copy was stored stays incomplete, even if it has ended since; so does a
+    # daily bar stored as incomplete after its end (today's bar built before the official close was out)
+    stored_complete = bool(s.last_bar_complete) or s.t[-1] != out.t[-1]
+    out.last_bar_complete = stored_complete and \
+        out.bar_end(len(out) - 1) <= min(int(now.timestamp()), int(meta["as_of"]))
     return out
 
 
@@ -1339,7 +1490,10 @@ def index_series(name="NIFTY 50", interval="1d", lookback_days=400, *, providers
         if not done:
             s = _finish(s, now, lb)
         if iv == "1d" and codes.get("nse"):
+            s = _fill_recent_gaps(s, now, _index_row(codes["nse"]), "NSE's daily index file")
             s = _patch_daily(s, now, _index_row(codes["nse"]), "NSE daily index file")
+        if iv == "1d":
+            s = _today_from_intraday(s, now, codes["moneycontrol"], "index")
         return s
 
     def archives():
