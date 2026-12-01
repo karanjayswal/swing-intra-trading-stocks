@@ -31,3 +31,11 @@ entry on the first 5-minute close above the range high, stop at the range midpoi
 ```
 NSETRADER_FIXTURES=tests/fixtures/market python3 -m nsetrader pick --capital 500000 --pct 2 --period 1w --risk 30000 --symbols 'M&M.NS,BAJAJ-AUTO.NS' --now "2026-11-19 16:40" --quiet --write-plan /tmp/plan.json
 ```
+
+`plan-short-mm.json` is a trader-pick intraday SHORT plan (MIS, `direction` short, `side` sell,
+docs/design/shorts-zones.md) worked out by hand from the M&M.NS 5-minute bars of Wed 18-Nov-2026 the
+same way, mirrored: opening range ₹3,388.30-₹3,422.80; the 09:55 bar closed ₹3,387.70, below the range
+low (the entry, `entry_time` 10:00); stop at the range midpoint ₹3,405.55 rounded UP to the ₹0.10 tick,
+₹3,405.60; target 2R below, ₹3,351.90; `entry_limit` ₹3,384.30 and `stop_limit` ₹3,414.20 from
+`costs.order_prices(3387.7, 3405.6, side="short")`; flat by 15:05. What happened: target. No close
+reached the stop; the 12:20 bar closed ₹3,352.50 and the 12:25 bar ₹3,345.00, at or below the target.
