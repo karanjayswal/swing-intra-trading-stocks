@@ -52,7 +52,7 @@ Bar words come from `BAR_WORDS` (`5m` 5-minute, `1m` 1-minute, `1d` daily, ...):
 | flat-by at/before 09:15 | refused only at/after the close | refused ("at or before the 09:15 open") |
 | entry window | none | warning (not a refusal) when the entry time is outside `no_entries_before` / `no_entries_after` from the config (default 09:30 / 14:30, half-open: 14:25 ok, 14:30 flagged); an orb entry at or before 09:30 is flagged as inside the opening range. trader-risk blocks such entries |
 | closed days | NYSE holidays | refused with the reason for weekends and NSE holidays (e.g. 24-Nov-2026 Prakash Gurpurb Sri Guru Nanak Dev, 15-Jan-2026 Municipal Corporation Election - Maharashtra) and the next session; a year without NSE's list adds "NSE has not published the <year> holiday list yet" |
-| shorts | "v2 plans longs only" | "this pack plans longs only (no short selling on NSE here)" |
+| shorts | "v2 plans longs only" | "this pack plans longs only"; since 2026-12-01 `exit.py show` refuses an intraday SHORT plan from /trader-pick (`"direction": "short"`) in plain words and points to /trader-budget and /trader-risk, which handle it (docs/design/shorts-zones.md §8) |
 | min risk | 0.05 % of the price | unchanged |
 | min_reward_risk | 1.0, warning only | unchanged |
 
