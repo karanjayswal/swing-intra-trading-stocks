@@ -26,6 +26,11 @@ UTC = datetime.timezone.utc
 GN = {"Reliance Industries": "gn_RELIANCE_target.xml", "Tata Consultancy Services": "gn_TCS_brokerage.xml",
       "Mahindra & Mahindra": "gn_MM_target.xml", "HDFC Bank": "gn_HDFCBANK_target.xml",
       "Sula Vineyards": "gn_SULA.xml"}
+# since 2026-12-01 the broker-call search is one source, The Economic Times ('"<company>" target price
+# site:economictimes.indiatimes.com when:30d'); captures of that query on 01-Dec-2026 in tests/fixtures/news/
+ETNEWS = os.path.join(ROOT, "tests", "fixtures", "news")
+GN_ET = {"Reliance Industries": "gn-et-target-RELIANCE.xml", "Tata Consultancy Services": "gn-et-target-TCS.xml",
+         "Mahindra & Mahindra": "gn-et-target-M&M.xml", "Bajaj Auto": "gn-et-target-BAJAJ-AUTO.xml"}
 EMPTY = b'{"acqNameList": [], "data": []}'
 SH = {"as_of": "2026-09-30", "promoter": 50.44, "fii": 16.67, "dii": 21.72, "mf": 10.31, "retail": 7.24,
       "pledged_pct": 0.0, "history": [], "qoq": {"fii": 0.4, "dii": -0.2, "promoter": -0.04, "mf": 0.3}}
@@ -64,6 +69,11 @@ class FakeNet(object):
         u = urllib.parse.unquote_plus(url)
         q = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)
         if "news.google.com" in url:
+            if "site:economictimes.indiatimes.com" in u:
+                for name, f in GN_ET.items():
+                    if '"%s"' % name in u:
+                        return raw(ETNEWS, f)
+                return b"<rss><channel></channel></rss>"
             for name, f in GN.items():
                 if '"%s"' % name in u:
                     return raw(STOCK, "google-news", f)
@@ -375,21 +385,25 @@ class Holdings(unittest.TestCase):
 
 class Pillar(Base):
     def test_reliance_end_to_end(self):
+        # Since 2026-12-01 the broker-call search reads one source, The Economic Times. Its site search for
+        # '"Reliance Industries" target price' (captured 01-Dec, clock 24-Nov) holds ET hub and quote pages but no
+        # broker call on RIL, so A is absent and the shareholding change alone speaks. (With the multi-outlet
+        # Google capture this test had 10 calls, median target 1685.5, Macquarie's downgrade first.) Broker calls
+        # still come from the news block's ET headlines: test_news_items_are_scanned.
         fake = self.stub()
         r = bigmoney.big_money("RELIANCE", shareholding=SH, daily=daily("RELIANCE.NS"))
         self.assertTrue(r["available"])
         self.assertEqual(r["symbol"], "RELIANCE.NS")
-        A, D = r["components"]["broker_calls"]["value"], r["components"]["holdings"]["value"]
-        self.assertEqual(r["score"], int(round(50 + 50 * (0.35 * A + 0.25 * D) / 0.6)))
+        D = r["components"]["holdings"]["value"]
+        self.assertEqual(r["score"], int(round(50 + 50 * D)))
         self.assertEqual(r["label"], "Supportive")
-        self.assertEqual(r["coverage"]["components"], 2)
-        self.assertEqual(r["consensus"]["median_target"], 1685.5)
+        self.assertEqual(r["coverage"]["components"], 1)
+        self.assertEqual((r["consensus"]["n"], r["consensus"]["median_target"], r["broker_calls"]), (0, None, []))
         self.assertEqual(r["last_price"], 1351.0)
-        call = r["broker_calls"][0]
-        for k in ("broker", "rating", "stance", "target", "upside_pct", "date", "title", "url", "source"):
-            self.assertIn(k, call)
-        self.assertEqual((call["broker"], call["rating"], call["date"]), ("Macquarie", "Downgrade", "2026-11-23"))
-        self.assertTrue(any("not a full analyst consensus" in x for x in r["reasons"]))
+        self.assertEqual(r["sources"][0]["name"], "The Economic Times (target price search)")
+        self.assertTrue(r["sources"][0]["ok"])
+        self.assertTrue(any("not from The Economic Times or not news" in n for n in r["notes"]))
+        self.assertTrue(any("No broker calls on Reliance Industries" in x for x in r["reasons"]))
         self.assertTrue(any("not evidence of none" in x for x in r["reasons"]))
         self.assertEqual(r["fii_dii_market"]["fii_net_cr"], 5672.99)
         self.assertEqual(len(r["insider"]), 6)
@@ -397,7 +411,8 @@ class Pillar(Base):
         hosts = {urllib.parse.urlsplit(u).hostname for u in fake.urls}
         self.assertTrue(hosts <= {"news.google.com", "archives.nseindia.com", "www.nseindia.com"}, hosts)
         self.assertFalse(any("moneycontrol" in u for u in fake.urls))   # no new Moneycontrol endpoint (DESIGN §10.1)
-        self.assertIn('q=%22Reliance+Industries%22+target+price+when%3A30d', "".join(fake.urls))
+        self.assertIn('q=%22Reliance+Industries%22+target+price+site%3Aeconomictimes.indiatimes.com+when%3A30d',
+                      "".join(fake.urls))
         json.loads(json.dumps(r))                                    # plain JSON for the API
 
     def test_news_items_are_scanned(self):
@@ -409,7 +424,11 @@ class Pillar(Base):
         r = bigmoney.big_money("RELIANCE.NS", news_items=items, daily=daily("RELIANCE.NS"))
         jef = next(c for c in r["broker_calls"] if c["broker"] == "Jefferies")
         self.assertEqual((jef["target"], jef["action"], jef["stance"], jef["date"]), (1800.0, "upgrade", "buy", "2026-11-23"))
-        self.assertEqual(r["consensus"]["targets_n"], 3)
+        for k in ("broker", "rating", "stance", "target", "upside_pct", "date", "title", "url", "source"):
+            self.assertIn(k, jef)
+        # 1 since 2026-12-01: the ET target-price search adds none (it was 3 with the multi-outlet Google capture)
+        self.assertEqual(r["consensus"]["targets_n"], 1)
+        self.assertTrue(any("not a full analyst consensus" in x for x in r["reasons"]))
 
     def test_no_signal_and_fail_soft(self):
         self.stub()
