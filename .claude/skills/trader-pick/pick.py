@@ -10,7 +10,7 @@ holds nsetrader/) on sys.path and runs `python3 -m nsetrader pick` with the same
 
 Flags (all of nsetrader.cli's pick): --capital, --pct, --period (intraday, 2d, 1w, 2w, 1m, 3m, Nd),
 --risk (rupees: 30000, 30k, "Rs 30,000", "₹30,000"; or "1%" of capital), --risk-pct, --universe
-(nifty50/100/200/500, all), --symbols, --top, --json, --write-plan [PATH] (default trader/plan.json in
+(nifty50/100/200/500, all), --symbols, --top, --no-live-check, --no-news, --json, --write-plan [PATH] (default trader/plan.json in
 the current folder), --now "YYYY-MM-DD HH:MM" (IST), --quiet. Exit 0 = a result (with or without a
 pick), 1 = bad input or no data. Not investment advice.
 """
