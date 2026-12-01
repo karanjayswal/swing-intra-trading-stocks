@@ -10,7 +10,7 @@ description: >-
   5-minute bars with the 09:15-09:30 IST range, says how many charts came
   back and which data provider served them, then writes
   trader/watchlist.json for trader-news and trader-entry. Delayed, free data
-  through nsetrader (Yahoo, then Moneycontrol, then the NSE bhavcopy), bar by
+  through nsetrader (Moneycontrol, then the NSE bhavcopy), bar by
   bar, NSE holidays and IST built in. Use when the user says "scan the
   market", "scan NIFTY", "find me setups", "what is breaking out", "opening
   range breakouts", "ORB scan", "scan for bull flags", "oversold stocks",
@@ -89,9 +89,10 @@ list or a file.
 ## The daily scan (before the open)
 
 About 2 years of daily bars (730 calendar days) for every symbol, through
-`nsetrader.data.get_many` with a progress line. On this network Yahoo answers
-HTTP 429, so Moneycontrol serves the bars and the scan says so; the NSE
-bhavcopy is the last resort (unadjusted, 120 days). Live on 2026-11-24 at
+`nsetrader.data.get_many` with a progress line. Moneycontrol serves the bars
+(Yahoo is not used by default: it answers HTTP 429 from this network; name it
+with `--providers yahoo,moneycontrol` to try it); the NSE bhavcopy is the last
+resort (unadjusted, 120 days). Live on 2026-11-24 at
 01:59 IST, the NIFTY 200 took 72 seconds on a cold cache, with 200 of 200
 charts back (coverage 100%), all from Moneycontrol. Daily bars stay cached
 until the next session.
