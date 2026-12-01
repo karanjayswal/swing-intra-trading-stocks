@@ -11,6 +11,32 @@ Deleted: the SEC EDGAR feed, `company_tickers.json` CIK lookup and 8-K item tabl
 requirement, the Yahoo chart endpoint, the New York / DST clock (`eastern_offset`, `to_eastern`),
 `yahoo_symbol` (`BRK.B` -> `BRK-B`).
 
+## 2026-12-01: one news source, The Economic Times
+
+The default sources are now `et,nse`: headlines from **The Economic Times only** plus the company's NSE
+corporate announcements, shown as `NSE filing` (official disclosures, not news). The multi-outlet Google
+News search is still there as the opt-in `google` source; it was dropped from the defaults because
+dozens of outlets (and aggregator / SEO sites) carried the same story. The ET code lives in
+`nsetrader/newsfeed.py` (shared with the app); the contract is [docs/design/news.md](../design/news.md).
+
+| source | what | verified 2026-12-01 |
+| --- | --- | --- |
+| `et` section feeds | `https://economictimes.indiatimes.com` + `/markets/stocks/news/rssfeeds/2146843.cms`, `/markets/stocks/rssfeeds/2146842.cms`, `/markets/rssfeeds/1977021501.cms`, `/news/company/rssfeeds/2143429.cms`, `/industry/rssfeeds/13352306.cms`; read once per run (cache 15 min), kept when the title names the company | 200, 50 items each, 0.2-0.7 s |
+| `et` per company | `https://news.google.com/rss/search?q="<Name>"+OR+"<alias>"+site:economictimes.indiatimes.com+when:<days>d&hl=en-IN&gl=IN&ceid=IN:en`, one per symbol (cache 30 min); only ET hosts kept (`<source url>` checked); ET tag / keyword / quote pages and items outside the window (Google returns some years old) dropped | 200, 6-100 items, all from ET hosts, 0.3-1.2 s |
+| `nse` | unchanged; text label `NSE filing` (JSON keeps `source: "NSE"` and adds `label: "NSE filing"`) | |
+| `google` | the old default, opt-in | |
+
+Changed: `--sources` default `et,nse` (`et, nse, google, yahoo` accepted); `--offline` takes several
+folders joined by `:` and reads `gn-et-<CODE>.xml` (ET site search) and `et-<feed>.xml` (ET section
+feeds) besides the old files; text output shows `ET` (`via ET Auto` for an ET section) and
+`NSE filing`; the footer names the source. The seen-state (`trader/state/news.json`, same format) now
+stores `nsetrader.newsfeed.item_keys(item)` per item: the canonical URL (`et:<msid>` for an ET article),
+the normalized title (headlines only) and the old sha1 of the id, so an old state file keeps working and
+a story ET posts in two sections shows once. Filings still dedupe by their id only. Notes say how many
+items were skipped as ET tag / keyword / quote pages, off-topic results and duplicate copies. Tests:
+`tests/skills/test_news.py` pins `--sources google,nse` in the `Check` class (the 24-Nov multi-outlet
+captures) and adds `EconomicTimes` (default sources on `tests/fixtures/news/`, never repeating).
+
 ## Sources probed from this network (2026-11-24)
 
 | source | result | use |
