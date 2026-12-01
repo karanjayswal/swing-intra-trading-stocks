@@ -2700,234 +2700,713 @@
  },
  "news": {
   "available": true,
-  "score": 56,
-  "label": "Mildly positive",
-  "stories": 11,
-  "items_count": 15,
-  "days": 30,
+  "symbol": "RELIANCE.NS",
+  "name": "Reliance Industries",
+  "score": 51,
+  "label": "Neutral",
+  "stories": 6,
+  "weighted_sentiment": 0.118,
   "items": [
    {
-    "title": "Reliance Industries stock faces Macquarie downgrade and target cut",
-    "source": "ad-hoc-news.de",
-    "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxObHBGOFRta2RRb0kxYVVxbVlITTJwS2d4TmkyNTBrMUQ2T1VhT2t3a2R6MWU2WHhsTnc3R2NNb1ZpOWJoYlRIR2FiOENnblM3RzVXcUtpaXZsN050U0NCU0hWem5ERGxfQTZxT1dMUHkwaWpaaDJSVl9CMU5KczBRQ0RTTU5IRWoxMW10dUdXMU1DUWZMSzBidWlrck1sclZ6VlZZMjgtaUtURHRCdDNMZHZaSm1WWnNoZjNHNVhSWDRjcjQydzZmSg?oc=5",
-    "published": "2026-11-23T21:19:41+05:30",
-    "sentiment": -2.0,
-    "label": "negative",
-    "tags": [
-     "analyst",
-     "rating"
-    ],
-    "story": 1,
-    "why": "“downgrade” and “target cut” (analyst, -2)",
-    "source_weight": 0.5
-   },
-   {
-    "title": "Weekly Recap: Biogas investment and Andhra Pradesh manufacturing plans",
-    "source": "TradingView",
-    "url": "https://news.google.com/rss/articles/CBMiywFBVV95cUxNaVNBVUFmSEdWZmhNSklTNlZxS1JSV0NOLUtoM19yM3FkeFJ5UXc2YWxpMmMydEZ2eGp5Z1ZZMURlU1dDZ2pOSmxoRGNMbUFnYXdteG5NRENVQ2E1N0pDTjdPUGNvMFhxTDVFWWlIbWtKNFNxWmdxbnctY1lCN2QwdXZTM0JZVXJYSnpRQ3huMXlMMHRlRTl2VnZQTzVQaWxtVkZkd082MERXWGRPZ2V2Sno5cFlfcEx2MWc0cHNKY1ZBc2RxMERMZzBKOA?oc=5",
-    "published": "2026-11-23T06:30:00+05:30",
-    "sentiment": 0.0,
-    "label": "neutral",
-    "tags": [
-     "deal"
-    ],
-    "story": 3,
-    "why": "no stated price reaction",
-    "source_weight": 0.5
-   },
-   {
-    "title": "Reliance (NSEI:RELIANCE) Stock Seems Overvalued After Its $1.6B Biogas Bet",
-    "source": "Simply Wall St",
-    "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxQYVZCeExONWtZeDF3TG1zYUxRSTBmYVVzcHd3NlZNNjZwbnZ3cnpDZl96QVhPdU42NDAwU3lNLS1BWE8wdEt4ajhkN2VvRVFfZXUyR1hRbHJnZDVhNUxLYTFvRWh3Rk1wb1dmOEtlaXRQTldKWmxFYUlrU1AxTjJfLVpHdEtQOTZVYWt5SzRyektwcUFRVF9DN3AtUlRDS3p2SV9ydlJHNkFSMWtmRnFNM3ZWWHFmU2dTdkhvb1lpem1yS2dwdlc5ekwyampWRjJSMEM0MmszajBkMENjbzczWnJR0gHiAUFVX3lxTFBhVkJ4TE41a1l4MXdMbXNhTFFJMGZhVXNwd3c2Vk02NnBudndyekNmX3pBWE91TjY0MDBTeU0tLUFYTzB0S3hqOGQ3ZW9FUV9ldTJHWFFscmdkNWE1TEthMW9FaHdGTXBvV2Y4S2VpdFBOV0pabEVhSWtTUDFOMl8tWkd0S1A5NlVha3lLNHJ6S3BxQVFUX0M3cC1SVENLenZJX3J2Ukc2QVIxa2ZGcU0zdlZYcWZTZ1N2SG9vWWl6bXJLZ3B2Vzl6TDJqalZGMlIwQzQyazNqMGQwQ2NvNzNaclE?oc=5",
-    "published": "2026-11-21T10:42:33+05:30",
-    "sentiment": -1.5,
-    "label": "negative",
-    "tags": [
-     "analyst"
-    ],
-    "story": 2,
-    "why": "“overvalued” (-1.5); aggregator, half weight",
-    "source_weight": 0.5
-   },
-   {
-    "title": "Reliance Industries Promoters Buy 4.26 Lakh Shares as Stock Rebounds Nearly 14% in a Month",
-    "source": "Kotak Neo",
-    "url": "https://news.google.com/rss/articles/CBMijgFBVV95cUxQQnhERFRHTmt4bVAwRDlDUTYtMWVIeFRkekNMWmpGbjRWWWE1Nng1RVhPM1p2czRoam04WnZNenJqc1F0UFJSdU9NdXFVdXV3Mk1JNG05aDFVbGNkR215OEZ1czlGV09xVmpZTkg1eUM4WmE0SWtfSEdqbDVyczRUYXl5WE9ydU04Wk9pOFpR?oc=5",
-    "published": "2026-11-20T17:26:34+05:30",
-    "sentiment": 3.1,
-    "label": "positive",
-    "tags": [
-     "people",
-     "ownership"
-    ],
-    "story": 4,
-    "why": "same story, second outlet",
-    "outlets": 2
-   },
-   {
-    "title": "Reliance Industries promoters buy 4.26 lakh shares from open market; stock up 14% in 1 month",
+    "title": "Reliance, Indian Oil, other Indian refiners race to secure oil tankers as freight costs rise",
     "source": "The Economic Times",
-    "url": "https://news.google.com/rss/articles/CBMi9wFBVV95cUxOS1BjYXBOQUROVGphWFhGRkhKRC1rbWxaUml1TWdHVk16MmdTeHJ6eHJUZWRrWTFUanQ2cGdxcEV1R1ZhajlOOXBGaFIyZXBzQUhPUGxaNTVzZWk3M0txRmpRZ3dONWN2Nmp0M19HWHY3dkV4U0podl9rNEZpb3dSWXBYZElmT0ltZ3ZEWUFvamVsaktOSkYzTjd1X1hyQy1JQTc5U1pjYXFNSTl2R2lNcEhtMVJiY1lSbDN3bEFzdk1tb21PZ1NkMzZjNXpYcVFBU01USG5RMXgyVWhVazE0QzNlUmFJSEdwd1lYSHVFOVg2Y1VIeU1F0gH8AUFVX3lxTE8yQXczWEhycU9mYWZkZ09udnZLOU9YMVl6eGcyekcwdjMtbnpydEgtWk8wRENldHREdmt5QjdGSmZURExsSGFPNmFaMkxEWWsxeVB1XzA4Z29lSVlYMDEtUTg0Z3dISUwwdi13d3hsYmdndGM4RDZUWEdRT2pySUlpZFAxc1NIYWQ5dmk1WlN6bUF3eV8zOHh0ZUp2bFlGZVM2dlRIT2FKbmdOMXlBLUlqSWxNQlpUb2p4U09vV25waGxfQlZBUU1LdHpHbmJsVTI2TW9fcnRMOHpzUzR0U3dmNE9wSGpiNEUwc0ZsSHdleHJyVE1Bd3FoYS1neA?oc=5",
-    "published": "2026-11-20T16:20:28+05:30",
-    "sentiment": 3.1,
-    "label": "positive",
-    "tags": [
-     "people",
-     "ownership"
+    "publisher": "ET EnergyWorld",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxPTlFfRVRBYnc4TmNob1owdEl0R0NFNnAwNC1UNnI5d3kxdmphaEFzVkhCNW5WbkZVSHZLTW1XRWhFckxsX1JHN3ZIakVWSExSZWowWG1CSUpsTlV5WUNfVmZSOHplSVY1UDdQMS15cVRWRUY5dlR3WHFjOS14a0Q4QVZtYlhyTTdaYkxNT0NjcmliTkE1b29QM1VMYUd6MGt5Z3owWHRrcnN1WEZzMnk1SGVQRWgzVU8tVzNSMXBfeVBmbFVLY1dGZ2U3QzdVZGo1em9yNXVPMGpTcnc0QjFwUk9PRkt3UVBiMlVGRFJGUHN2aWM?oc=5",
+    "published": "2026-11-20T19:44:50+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.5,
+    "tone": "neutral",
+    "tags": [],
+    "story": 18,
+    "counted": true,
+    "weight": 0.436,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [
+     {
+      "text": "rise",
+      "weight": 0.5,
+      "why": "term"
+     }
     ],
-    "story": 4,
-    "why": "“promoters buy” (+2), “stock up 14%” (+1.5, second clause)",
-    "outlets": 2
+    "gemini": null
    },
    {
-    "title": "RIL Target Price Rs 1,696: Why Religare Sees 47% Upside",
-    "source": "Univest",
-    "url": "https://news.google.com/rss/articles/CBMi-wFBVV95cUxOUW12eHNhRU5IWGgwM08wdG1xcHV5UGRORHlZTzZYTDhWX0FmZW5UUHRjT01UVmdQREhvWFlRck00V2E1N0JwNTl4Wjg4NXp3UmdId0dfWGE4MlI3WFRUUV9qVW9mQzhUWmF5d1dTNUdfRDliMWxRZ2RyZmowazlqY1ZrSGFRQVY2bGU4cXk4UFF0Vm9LWV9jQm1teGNNM18yQUJFVjFUWGwyMlBFVjZYV0t6SFJMMDk1ckJaREp5aUJKYk42bnBvQUhxVjZfWndyWm5GZlA3bU1Mc1l1c2Y4di10M0drNmxpTGJIb0VaZWZkS0RlZW5PWkhHRQ?oc=5",
-    "published": "2026-11-20T13:30:00+05:30",
-    "sentiment": 1.5,
-    "label": "positive",
-    "tags": [
-     "analyst"
-    ],
-    "story": 5,
-    "why": "“47% upside” (analyst, +1.5)",
-    "source_weight": 0.5
-   },
-   {
-    "title": "Reliance Share Price Target: JPMorgan Rs 1,675, 23% Upside",
-    "source": "Univest",
-    "url": "https://news.google.com/rss/articles/CBMiwAFBVV95cUxNSzdJZ2w2MXQ0T21wS3BJbFhzSExCV09KQjItUVZ6QXBfVVUxNUxEMndzUXVKaWtILW1HMFNZcUk4bHcyTDJTQTIxZGxjT2ZDdG5xekgyOFVpZFk0bWF6T3VmUVlQb1EyenU4QkFNTVc0T2Jid1o4YVp5cVZreEFwaEhySmVQdW1fMERwV0tDZ2k2OVhHclpIVVA5TVVTXzZMeUUxczVrV3Y0RVEteXJRRnBBTVlfemxpRDZnRDd5T3k?oc=5",
-    "published": "2026-11-19T20:37:42+05:30",
-    "sentiment": 1.5,
-    "label": "positive",
-    "tags": [
-     "analyst"
-    ],
-    "story": 6,
-    "why": "same story",
-    "source_weight": 0.5,
-    "outlets": 3
-   },
-   {
-    "title": "Reliance Industries share rebound is not over yet, says JPMorgan. Target price set at Rs 1,675",
-    "source": "The Economic Times",
-    "url": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxPb1A5RUMzWGVEVThVXzYwY2ZKUHZtLUEtdW5wN284NC1qWVRnbndHcmRjT3RZY0RYZXRVb01DNlZhQXBERHRGZFc5dGFOUjVPOHVtTUJiOGdVaXJrbDZwUFhEUmxJbktySzFKanRsQXBlaWFJTW9vN0tMQXZCUmEyZUNvT1R0elFvUmM3Skh2MzhyVjlOd3U2Y1huVWp3R202emFoMTNOYXJ1UzVmcVM1Y0h3aURIVHkwU1hyNlFJX2ROT1JFM1ZaWHVIYmh0RTRHZzFTSUxNNjZuc2I4b3VnS09XU2JINUJfaUI3ZUk2WGJqQ29qUF9fUtIB_gFBVV95cUxPVjVoVUhQWk9JN0NCeXdLTzdsX2dkZmxzOF9fdnJXZ2kyRW4xYW9UYnZqdkVIbDJra0ZnVnFaamk1OGJfcXJMX19mWFp4TUtmZVdOX2dyYUs0elJKY3cxWmFDTnJBU2xnSEt1Vy1TMVFhMHNyeFNNQkI4OWJEbjR5eVZtVkxRNWFfYkdBcTdOUHhNZzZmemJoVnN5azRDMkFubjVhbkw5cnl6bU5uVFc1SXdJTzBjLXFCU0g1ZlJHN0tlVFQzbU9NN1llbFctZjg0RzFsci1oQjFDaXFNSHg5MkprSU5CRVQzcGZ2WXlybkt1M2h1NVFSaTVnWXNpUQ?oc=5",
-    "published": "2026-11-19T15:09:00+05:30",
-    "sentiment": 1.5,
-    "label": "positive",
-    "tags": [
-     "analyst"
-    ],
-    "story": 6,
-    "why": "target ₹1,675 named by JPMorgan (+1.5)",
-    "outlets": 3
-   },
-   {
-    "title": "Reliance Industries shares: After 13% surge in 1 month, JPMorgan sees another 23% upside in Mukesh Ambani stock | Target",
-    "source": "Livemint",
-    "url": "https://news.google.com/rss/articles/CBMikgJBVV95cUxOVGNLYl9YWkJIaHRmYzZYUW1PZnctMzBmOHFjTWlMQlROcUkzeHRNTEFGU3NacDJSU2U4TW1CeG5pT2xSblFCV2dyTHp4RE4xQmc0UVZ2T191cFJJZWtsajRQNm1iektqQk1GWkVXeVRTNUN3V3YzcVVON2lyb25odTVUd3ZfcURIV2NEcmNuNXdNbjM0LXM1ZHpFVGRjMjhydGQxOWlLYk53Q25mLVFvSzFQMW9GTHRycFpXSHpWOE8tdGN4WWR3WXJqSGNYZnBOdWU5S3BnbXRKbVh0d2ItY3RnRmdid3E1ZW1YT0w1ZGRuSVc1ZFJDVWlUSm1DU3FTMWJkT2F5VXd6MHVrYTBtbFJn0gGXAkFVX3lxTE1TM1B2MlpkN1V0ZGVmeURJWXc4MjBhOHY1RlIzX00wWEJlUkhMOWRGOUY4czJoSzRzYm5iRlFxWkFmRUNhWG9qTHIyMWItMDVWaG1nVWRkTTN3QkZUem1oci1rclU1OVRQeGpGcVpndEQwUllPTXhCNHpVaFMydHYzU0VUNlNnalIyQmdsTE1ybWRSU0x6YmVMUkVfQ2J0Rl9vUnhCcy1MOG1YZDd2UktCaF9FMFVqZ24yckJ4eENubUZyQm5rQk5SS05Ia2gyRnVCVDd4UWF0d1l3bkdIX0JNVUMzYlJ6ejdOcThnOXUtTHUzOFdzeDljcjkxem45c1JWcnliYmtmNmlNVFotTEh3UW1xTEkwYw?oc=5",
-    "published": "2026-11-19T12:39:29+05:30",
-    "sentiment": 1.5,
-    "label": "positive",
-    "tags": [
-     "analyst"
-    ],
-    "story": 6,
-    "why": "same story",
-    "outlets": 3
-   },
-   {
-    "title": "Reliance Industries on course for longest winning streak in 19 years",
-    "source": "Moneycontrol.com",
-    "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxOdjItdmxaMnZXaUFOMnhBZFFzNzd3Ni1UU3FiQlh6emFoMVd0bUtkODNsVXRjLVotOUp5OXRVNjVFOEx3MDRQcHdKUVZ6ZjNIS2tkNGZ1MFMyNTAxVmNlX0lUZUE2Z0xrenBBTGVXRUtyTG4wRUIweVhiRTNlTEY3ZGNBVUZhampBam0zUFBlbnVRWWduY19vOW9HT1FSdGg5VDJfU2hYaVdiTTdNdHphS3RoQjhqX3Z0YUVEVlhYeUF5RjTSAcgBQVVfeXFMUFI3emhsRHAyS19IMl9mdUZJWFJHTlZic3dla3VXQllKV3RtMjZPVWE3WlphcUlZejViMWV0cWpOV3ZGNnNIWkl0TVFfZ3BYdXBCUVNISW1Jam1vSEFHM2M2VUpoRkxQSVJvUXVWdG14cGR0REw4eFgyQlB4UmlwQndqS096eWJYTjJuMlFiNDdBZ2ppLU15UXQ2UnBzbnR0SlpvMHdldENXZWl3TWZxb19wTEdlMkRmWjBYdGIySWQwOGVGQmNOcEs?oc=5",
-    "published": "2026-11-18T13:59:50+05:30",
-    "sentiment": 1.5,
-    "label": "positive",
-    "tags": [
-     "price"
-    ],
-    "story": 7,
-    "why": "“winning streak” (+1.5); narrates the price move, so weight 0.3"
-   },
-   {
-    "title": "Reliance Industries NSE:RELIANCE JM Financial Conference Update",
-    "source": "Kalkine India",
-    "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxPVXhEUHNZZEJ4Qzh0SXNKem5CVUVmbWtzaWU1Ym9COFBQOXpEa2JKQWRvOXpWVFR5Rnl5dk5pMWlmaGlWaDdMYzllaFVyODlYc1plMmdCY1R1WkRiZlE5ZnlTUWFrMzI0bnNiYmhoU2w2U2FFZjE1LUE4RzlIYzJlUWVIMzRVZ2V1ZWtYNmNuTjhZQnUxQThLemV0bHA5RTZLaHRtM2Z5WDNVakNsdFAtMkpaSWxkQTRzS3FmTE50cmFURjNqaGlFRG9fc3BOeUdHcjVPQlRKNXVnWF82dFVpWHlnWm1MNWpsUS1N?oc=5",
-    "published": "2026-11-17T18:47:00+05:30",
+    "title": "Updates: This is further to the disclosure dated November 13, 2026 made by the Company. We wish to inform you that the Company executives participated in the Institutional Investors' Meeting - Morgan Stanley 25th Annu...",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/kavinavora_19112026183441_SE_19112026.pdf",
+    "published": "2026-11-19T18:35:25+05:30",
+    "kind": "filing",
+    "category": "Updates",
     "sentiment": 0.0,
-    "label": "neutral",
+    "tone": "neutral",
     "tags": [
-     "analyst meet"
+     "procedural"
+    ],
+    "story": 15,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "RIL sets up R&D unit for consumer goods business",
+    "source": "The Economic Times",
+    "publisher": "ET Manufacturing",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMiugFBVV95cUxOY3JGbzdwbkN6VjhzN0NIRjBDN0lmSlg0eUlJVHZlc1VfeENReWpwSDA2OXk1TlZya19JaFgzU1Q5dW5GYzRtT2FyaW42QVhuVEw3U090R2hXQTlvUFNUTEEzYnFwaW5yMS1JZERnYS1DZzJjWi1MUVhjOWJ6SEVhLWg3TWo0MlBRUW9ZMXRzcVlQQmJTcnJfWXBaZXZqVXlMQXNXcVR6ZTU4eFJXNV9vdzhMQVd6ZXZUNFHSAb4BQVVfeXFMT3FTb1Q2T3d3T3BKU1R0NWZBeWtJVUEwYndYT0xwV0RydEtrUERnbkFFTHNoY1NmeWxoV3l4VlFob2p3dUg3YmJndkl1eHYtVDczeGxlUUljaDB2dnlmQXlUeF9EcjJNUjI1SjhXNzlPbnhETllkclFyODd4d1pEMjlrU0M1cUwxM3UxZHZTcmxCSnNKYTlYLTF3OGVhVUhYaGtib1hFaHV2Z0kwQXQ1enlneWNBZkJTYVJMdUJQQQ?oc=5",
+    "published": "2026-11-19T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 17,
+    "counted": true,
+    "weight": 0.326,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Updates: This is further to the disclosure dated November 12, 2026 made by the Company. We wish to inform you that the Company executives participated in the Institutional Investors' Meeting - JM Financial India Confe...",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/kavinavora_17112026184407_SE_17112026.pdf",
+    "published": "2026-11-17T18:47:04+05:30",
+    "kind": "filing",
+    "category": "Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 15,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Reliance plans ₹1,600 crore Campa cola plant in Vijayapura, eyes 2,000 jobs",
+    "source": "The Economic Times",
+    "publisher": "ET Food",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi1AFBVV95cUxPMldJXzdoN1VDUWl0Z3ZKQjQ3NmQyOEppYjczaWpVSVlJbzlYNS10TGRJc1lYNk4yRnI0S2NfNmd3V0QwYklOUWtvSzZEVVlpa29wSFNmNXhtdG9Yb3E1b1ZXUVEtdFZxUlY4Vk9oY3RVc3JTejdsN2l2MHJCYi1PS3RWdlZwSzRhMGdDSEMwN2VNdzFXd05qeHM0VFVIdzJ4cUVuSE9wNFhaZUNYLVVQODdFS19JcVR2LXUxb3FmdHVTamJXendYYVFLMDl1WDhWaDRWTA?oc=5",
+    "published": "2026-11-17T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 16,
+    "counted": true,
+    "weight": 0.205,
+    "important": false,
+    "unconfirmed": true,
+    "event": null,
+    "note": "unconfirmed (hedged wording)",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Reliance to invest Rs 1,600 cr in Campa Cola plant in Vijayapura, generating 2,000 direct jobs",
+    "source": "The Economic Times",
+    "publisher": "ET Retail",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMiqwJBVV95cUxOd2txTUZKcEFxM3BLcXhPRkhVU1lKZWN1QkZ2V1hJMGFvdGtSR2xNSW5HbVBUUlRkOGxzYkthNXJvd1A1LWZaSlhrOGtrbTlRQWxWbFB1a1Y2R3F0aGxrR25aQ0pTckQwbjMtQ3NydHFsOFJROGl6WFhqMWJzR2JBLVAydkZ2Zl9tdlBOTGpaT2Q2Zmk5NE9abDhMa0RXUHhRQlRUbXVJZElSSElLdzVHa1lzYWlmTG9pTkk1YVQyY1hydVZCVTVWNF9rdkk0UXJaTl9HY20wN3hQdHVLS2hWVGMzNGtpZDliYVNSUUhuOWZRcXYxblJ0ODdYc3ZIak5zYmp6TVZFSFdEeVg5c2tsY2g0dDVYLUhQSjY3cEFiOEJTZjBaOGhnYXpCc9IBsAJBVV95cUxQb1dOelhYNGh1RzBiU3R2M3NneDB2V2VQZ2hkbHdWVEpUNVJpSk1wQ3NCZWNfcjNEVDNESjJEdVFhZFVEWW9ITkZRRGtZbTdqQkdpaGVsVUlwdkl3YUluaTdKeDM3NnZ6VGN0dFNUTWVZQzRhM0MteE9KVmc0enZKNUYyZVl5N1pZcXVLR3lWdTctWFo2TUxWMy1waUxDMHMwamhvR1dOTTlzUFdGWXUzUFZfYkJzdHlCN284WkVGZDRIT0ZDWDZDaXhmdl9vZW9wNmo4QkQyN0E3a3ZVaTBIRjZ5dXpndjI1bXRfeVVuME5aNU1JZlE0MkdFYmI2UXRTSHdKaTFUVkoxZ1FmX3hjMi1uX3dSbmZvZWFiWHU2dE9nM2hjWHNOZXQyVTZvWDFt?oc=5",
+    "published": "2026-11-17T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 16,
+    "counted": true,
+    "weight": 0.205,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Updates: This is further to the disclosure dated November 6, 2026 made by the Company. We wish to inform you that the Company executives participated in the Institutional Investors' Meeting - CLSA India Forum and no u...",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/kavinavora_16112026192449_SE_16112026__1_.pdf",
+    "published": "2026-11-16T19:26:15+05:30",
+    "kind": "filing",
+    "category": "Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 15,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "RIL, Vikram Solar among 22 bidders for 10 GWh battery storage capacity under PLI scheme",
+    "source": "The Economic Times",
+    "publisher": "ET Auto",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxQZGZfbnBUZHhQOURqTVNpSjVyUkFfMW9MUDU4ZzZjWFBIZ0p1V1U2cHl1WHUxWmx0THZyNDh5VTV1TXl4eVp3TGhJZ3haQ3NmOXRPZWFqbUc3TnZVRFNrVGUtX21FS1k0VEFwNWdEa3owc1UzZlEwQkRoVEFBcVlfbGpzN1BGWEN1SEE2M3RRSTJfd211eGpCZkQ3alNwcVRpTGRjNjl6TVNUaXdJMnBIOTl4cktWQWVVMHpxX1NESFFxUGNqMnNrTHU2eUsxZDNOZkhRMlhOVEgzSGhVVy0yZVR5S3k3NTVqQldoa2FobVPSAfYBQVVfeXFMTlZSaGZCQWhic2lHUWRGYUFhUEtNTFRvY1JmcUo2TUx1aFFITXZzQUZMOWxwWHo0aXZIWE9QREE4TEJCTnNxblFIU3otX0RVTF9jQTZ2RVJVNU9mZ250MXpleThUdjlzOXFSTWRDUlFySDgyZjJDX1VPaUFtVE5MbXpwQm5qZnctQnhQOU96WkF5U0hGQVdPTmhVdVNsSnUtMllYOWpUc0JBTDA4cmRLSzBvWGNnYXM5TWJRdXdvd041UGF4emVJczcwX0dUclpUcVNjZnByd2FTOFJUSjNycXJIT0RXN0xiOUhVbC1taFFBbkl0Nk5n?oc=5",
+    "published": "2026-11-14T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 14,
+    "counted": true,
+    "weight": 0.103,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Analysts/Institutional Investor Meet/Con. Call Updates: Please note that the Company executives will be participating in the Institutional Investors' Meeting - Morgan Stanley 25th Annual Asia-Pacific Summit, scheduled...",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/kavinavora_13112026182446_SE_13112026.pdf",
+    "published": "2026-11-13T18:25:01+05:30",
+    "kind": "filing",
+    "category": "Analysts/Institutional Investor Meet/Con. Call Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 12,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Trishakti Industries wins work order from Reliance Industries",
+    "source": "The Economic Times",
+    "publisher": "ET Manufacturing",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxObVp4NC1jWVRxbk5lejljZUotb29HTjFaaTk5bFhDdTFEdFE1UGtoOUZEOGljUU5CekEtSG9CY0tHNTltdDlJeV9QSG9lQ3ZpeS1ocWNQYXgtbnUxUEwzeDBvNzJXT2JyYVpIU0ZXcVFVS1dNVDJ2OTd2azRhckZrMlVmaGVfU2FvNmlKUnB2cnJzN0pGRWY0ay1JRTlRX3g5Z3lRZzNTdzVEajE3TWFXSlhLZG1md1IyWWlEd1M0X1RrWDJjZDJHRnd1WFBHeW5vMGZRMFF3TWx2VHfSAdYBQVVfeXFMTkdEM1Y1aUVLM0VkOUJCTzdjVlVmc3F4dzVtLTd6Z3dKcUVSUkh3U1dlRkhTZjhwVVVUSjhFd0s2NU5qYzRETjAtMWd2S00yMVlsY3U2OXVUaXVpUnEwb0ZUU2pUd2sxR2Y1a1BrZnlxY0JOSnNvMFFCUW1SaEtBeUMwSGpoUHhUTXFWTmNFak1xdzZaTkN1Z3lZRkpmMWQxczNVMWo2YjN0NHlNVV9maU93NzBoeVFYdkdfUVY0blh5eEFiN1A3MVdIWWwyNWw1c1BUWWVKdw?oc=5",
+    "published": "2026-11-13T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 2.0,
+    "tone": "positive",
+    "tags": [
+     "order win"
+    ],
+    "story": 13,
+    "counted": true,
+    "weight": 0.081,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [
+     {
+      "text": "wins work order",
+      "weight": 2.0,
+      "why": "order win"
+     }
+    ],
+    "gemini": null
+   },
+   {
+    "title": "Analysts/Institutional Investor Meet/Con. Call Updates: Please note that the Company executives will be participating in the Institutional Investors' Meeting - JM Financial India Conference, scheduled to be held on No...",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/kavinavora_12112026202324_SE_12112026.pdf",
+    "published": "2026-11-12T20:23:38+05:30",
+    "kind": "filing",
+    "category": "Analysts/Institutional Investor Meet/Con. Call Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 12,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Reliance plans ₹43,000 cr coal gasification project in Andhra Pradesh, document shows",
+    "source": "The Economic Times",
+    "publisher": "ET EnergyWorld",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxPRDJ3eDMxVlJoTHRsbjk4d1pXdFZBY2xwNEN1cllOZ0Nob0hWLUNJRDlCVkxHcXdMSE1nOUdUQ3pTVW5za21HekpQRGJESHhsTUZmS3UzSm1jRlgwNzRTWFdMbmNINGlHTG1HWWFKTWlpYnNHVFpuVjVVRkNOQjctekt3MmxpMFdmelJvd3pwUUVhZWtQaUstbVd2WFRhai1lTWU1OFhyYzA2YU5qaHV2MHpyRFBTdlJoQVdoNWRWdEx4UENrd3NLTmxwX2dBaTV6Z3RaVHZxX0VqVHN0RGpv0gHkAUFVX3lxTE5OTWJhYXlYbE4wb0NzMUtDUFRyQV9Wdkp0Y1had0JPaTNOTnlpZ2J6S0p5RWFzWXhTaGZZc1NRZnFhQVR4d0h6dDc4cmNqSDh6YnZNajNkMEotQ09uaEk2cXJ0UXVyRmJuX1BLRG9qM1ZLQXlNOXY0UElLNERma0RXVnh5M2l5Sy1GbXp0ZTJmaU9iWVlxTlBrYlFmREtEb2cyWExlQ0NQQkc5RHBKZWpXc3MxTVRTS0FoNk1Mc25kWm1wdWdiVmM1X3g2MktfOUNQbjRnY1FORWQ1Y1FFTmowLXB3Rw?oc=5",
+    "published": "2026-11-12T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 11,
+    "counted": true,
+    "weight": 0.065,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "RIL, ONGC and BP weigh shared offshore hub to cut deepwater costs",
+    "source": "The Economic Times",
+    "publisher": "ET Chemicals",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi3wFBVV95cUxQc09IM0xXbGszazVHS0dQTTFrVVdvYThlZ1JSV0o2cnRKNkRzR1M2OHJISTU0LVcwQUxWNGtYQjJlMFR0VExDRFpxaDltbC14VkhtdlhNWENNTnBtOEhldmxvcVJBRDlJQllVVmJtMUJadmFMYmxsY2FMLWFPTEJua0YwREdZSTZhVXM5RnhTU1FYUk14WUxjZnV1QkZlcG52MkNzbUFzaXVLLS1FaHpyQllOOWhzRlVPRERlalEzZDc0OFZnZ2dtSGJkak1senJFX05LRHpaZmNtOEdsZ2Rv0gHkAUFVX3lxTE5IWVJwM0ZBOFI5SzBSRUlMdHRBOE1sS3VHSENSWEtpTDRLVmJrUjByWk81V2VSaERZVHdFS003bUtIbDVwNzU1TDduOGtoR0szODdNWUxGTjd5YmFoSzNWcU5KU3diMlVGZGFWSTZCOS03eXhXeHgwQnhRaWxmX0dITUZySFlWOE0tODlNaUNFRjVGaTRDZndSZUU3U3d2dnZIUXkzdTR5VTBDU05VOWRNbW9wb3pWdDJBcFVLaFpYVXpxQzdqdjNPM3ZWT2Z2SkNXVGk1LTRwdWNpdGtSeUlHakNoMA?oc=5",
+    "published": "2026-11-11T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": -0.5,
+    "tone": "neutral",
+    "tags": [],
+    "story": 10,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [
+     {
+      "text": "cut",
+      "weight": -0.5,
+      "why": "term"
+     }
+    ],
+    "gemini": null
+   },
+   {
+    "title": "Britannia sees a tougher road for Reliance in biscuits than in cola",
+    "source": "The Economic Times",
+    "publisher": "ET Food",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxPMUo0VGVmRVpBWHFXQWhldnJFZWt1b1hzek9kS0Zrd1pvQ2xvTzdFVTJYSjRrWWt6Qk5VQ0l6QjBxQ2doXzZYSzlqQ0o4TTdOZXRCdmdGSWJrU3BHd19US0pjRS1Td2JtUEZiMTI3dk05OFotc0YxOXh1SFNEMlM2VUxJb1M5bW8wY1VVdnduNHRtNEZRVXFBUmdkWW04OUZ2TXp1em5adFY0VEp3anhpZ1VqY1JYQ0RORjgtdExnR0pFQVlNUEhoZg?oc=5",
+    "published": "2026-11-10T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 8,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Reliance may find it difficult to replicate cola disruption in biscuits: Britannia CEO & MD",
+    "source": "The Economic Times",
+    "publisher": "ET BrandEquity",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMigAJBVV95cUxNZzNNVUZtTkxKNU9SbnJwWXFpZ0xjOU5pcExwN0IyU2kzZkVCQjNlLVJMSUlxT0tiY0Jfb1ZnTjA1blRrMEZ4VU9SMHprRi0xU1B1bmF1cF9MS1RqS2pmSi1MQmpjb1hLNERoQUp6ZEpYVkd2ZG1kYUxENmZtVmsxaU1tb0ZwbjVuclZsZi1YdGN1c1Fla29vNzdsOFQzTTBOa0tXSkhlWE5CNzU3bV90c1pYeDhyN085cklBV1UzemtCQUJGbTRlWVloMFVtTzVPWFVyT3FDSGE5dHBKZi05LWJJcWZFYW51QjJ5WTNsTzc4S2FRTEw2Z2RER3AzNl9E0gGGAkFVX3lxTE0wTlVBeWJ2WkVvQ0FtLXBCOWRDYm5GWHBrTWR1QThiTWpfXzkzZV9DbzZfN2lIMnhyazlMRDBWb01ydHZ2NUF6VDBPWXEzMXlBUWh1RnRXc3BEbHJqSjZ2Y1QwR2hKV0hWc21Ua2g0MFZ0MEpYeW0wUWFneGxyUU1VNjJrS2I3Sl9vTnlnQkdPRlJQS0tEWGNFQzVjRzNZS0V4R3dvNW5rV3pZVTlzVUkxa3F0M2xNeHlwSkhnYVRzSV9LdjIzSEhkR0xsWnJUWmNEZmhDMlJFUzRXME1PUS1IZWdxS2dYLS1aUzlQLU0tYmRUTjluaW1vd2g4eEVJZWcyZTZ1SEE?oc=5",
+    "published": "2026-11-10T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "people"
     ],
     "story": 9,
-    "why": "procedural (investor meeting)",
-    "source_weight": 0.5
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": true,
+    "event": null,
+    "note": "unconfirmed (hedged wording)",
+    "why": [],
+    "gemini": null
    },
    {
-    "title": "AstraZeneca Pharma India Signs Healthcare LoI With Reliance's Strand Life Sciences",
-    "source": "Kotak Neo",
-    "url": "https://news.google.com/rss/articles/CBMiuwFBVV95cUxPTWZRdXYwOS0tM1FpMUg2VGQ2ZWZyUXpJRFR6Tlk0ZENKWDNhQzgxWkpDVUY2eDdlUHdWV0E5NzNhOVRuWkNaUTRrdmUwbk9YRW41X2ZWM2FINXFIbWIza0JyNHB1dmJMdnNfOWxBSzd6YjI3U195QlMwNWxodThfTmpURVJCVVdtM0E4alRsOGZlaGFidEF1dU84MzEzQUxVYzdYbFpwYXJwODczdUp0TFRfamhuMi1WT1Bj?oc=5",
-    "published": "2026-11-17T16:42:32+05:30",
-    "sentiment": 1.0,
-    "label": "positive",
+    "title": "Reliance may find it difficult to replicate cola disruption in biscuits: Britannia CEO & MD Rakshit Hargave",
+    "source": "The Economic Times",
+    "publisher": "ET Manufacturing",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMihAJBVV95cUxQSVJyYlBQTlpBTEI0UzJPTTlvOUk5Qkx5RW95cEJMVTZtWUNKNVZjSXBLbHN5MHd6VEVWcEFCeVBaUEVHakhkOUtxcVpxenZGZHVpRTk1TUpKS3AzSUNtakMzNHNCOWVIekJvR2F2TlNtV20ta1lOaXRoMEp4MUJzbDlNS1FlTGotT3B6TXJ0MjcyVzQzMlJpTnBrZWJIc0YxaC01QnpUcjNYOGdqSEhiWmZzbkt2RkF6MXd5R1V0UXVPdFJzUXRRTURjb2Uzai0td3EwVks5bW9zWlZpaUpCNmlrMTZObTFkWEdlUk1IdlRFbzRFWFpOcFNsMjA2VklsZUpCOQ?oc=5",
+    "published": "2026-11-10T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
     "tags": [
-     "deal"
+     "people"
     ],
-    "story": 8,
-    "why": "“LoI” (+1, partner deal)"
+    "story": 9,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": true,
+    "event": null,
+    "note": "unconfirmed (hedged wording)",
+    "why": [],
+    "gemini": null
    },
    {
-    "title": "RIL shares jump 6%, add Rs 86,400 crore in m-cap; Goldman Sachs sets highest target, sees 58% upside",
-    "source": "Business Today",
-    "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQQlVsNDRxYzc1VHZUSHNOaGdDUzBKWC01SV8xcndsbnk5eXlERWM3RkF0blNIcFB4dVNhZ1IxZ1RjVWpTS0RMZlY5UDVEUGJkYUNqY3RxX1NPRjhUb2VZWGRhdk9OS25SWTc4WDhzYVBrOWxqNTd2Ny1fZzZPc2VxU0JQUFhkVnBmZVZGeDF5VGxQU1JGbW1YcmdPaklGR0pGRTJFdkFVYTl2VWUxazZkaVYwZm9RNnBPcmlCLW5QLXc3NVM0dXB4cGt1aWV4Z21iaXJaTEdPa1lHeUZyNERPbW40dDF1bjQ5UUl3MFpJLXJuWm9q0gH6AUFVX3lxTE01dnQ3SVh3dm1fcXpfYjgzU0FxamlidWRmeFRGZXBmQnZ1NEgyel9ZRjFkYXFkOU81cXlWUjJyUDQzRzJYOUY5NlEyMDBqLS1LSHVjVTZvZnliS3FicHJuZzBhUnhWdVVkR25Nc1JTSktmeE42Q2lpZFFPQk9mRjZWUmNNc0FBbWtwY2FaNmF2NDBiQmRkVkd0TzI3a0V4V1g4TjRIektMRkgtRkE3bWpRR01pdVh1cjBGZTFTY29xWVU5bHptQS1TMUsyVjBXYjRzRmVBVjNMa1dxa21ZaEg0dE9HNWdKMjViWmkzeFRBa3REZ3MwcFdIR3c?oc=5",
-    "published": "2026-11-02T13:30:00+05:30",
+    "title": "Gas Hunt: RIL, ONGC, BP may share $1-billion infra facility",
+    "source": "The Economic Times",
+    "publisher": "ET EnergyWorld",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxOTE5NSTVvQlB2NTVNZW03Q0NTR2phWXFQQlNHMDRTRFkwMmRRdXVVQVVWR0c5X2pQa1czaGtwZzhPYThObmM5SkZjNkVGVEFNUnZfdS05Z3duSWpsTDROVTNISmpPRFZNNXdOX3pQa3hlQlQxVklrVkQ3TEltY0cxcW1XMUIzX1BjRlN1VWdMVTFJSUdQZEcxZTRfMlduVmJaS2gxRFF6ZV9DTnRoVEhLOE03V0k1X1pQdUprXy1kdXoxUTEy0gHKAUFVX3lxTFBaYlFzMmVGd192U2c1RWNJOUpPcG8xN0pnUlZEaFFRM0pJODJMMjNyYk9NTVRnaEY5YWo4dUZaNmdqTXNxVDRvcWtzUUNPRXU3TEE0SVYwelp1c0dla01Yc3E2aWVjc2I0cnhIREtpLWM2SnRHXzYtWFMxQ2J6NEtJNHFwOWFJdk5WbnVpelQ3dTFVT0lvb2ZqMHNFcFZURlBMaGt1V0tMclJBaWhDTUpUd1k1Qkc4QTVEdVJEOG1DbGxHSmoycFZsN2c?oc=5",
+    "published": "2026-11-09T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 7,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": true,
+    "event": null,
+    "note": "unconfirmed (hedged wording)",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Ambani's Reliance may not get Campa moment in biscuit market, Britannia CEO says",
+    "source": "The Economic Times",
+    "publisher": "ET Retail",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMimgJBVV95cUxPajgtX2hMXzlYR3ZDbVlpQTFvODZaamRmOUl4V2hzTzB3dGoxSF9KU0lEcWs1bjVlVEVZanV1Y1JZMGthMGxXZ0NESmdfV211N1JxdWh0cFgyUllJT3hXa3o0cmhadjNUQlpLaFZUMkxVbnlvV2NiUU1SM29QMUg5WU82N3lnWUFlSk85cS1JYUk0dktSTVdhVEFaMkliSERUb3RoMmRWSmtfX3pyazNRZU05aGRjOEpMUXlKU1pBc1BmRV95VThvZFRsWUNqSVVQTFNGUU9rUWNlUHBzSVRvbEp4ek5zX2I1RmR6SEpNQk56NjRMSGlGUGtPWGhfNW1IRi0tVWl5eVA4c2cyT0pKYVlKcnd5cmVvQUHSAZ8CQVVfeXFMT0h3MGw5TzIwSTFXR2EyTVo5alotWlBiVTZReEs0aTNDektzc0IyTVAtcm5MMkk4N3A2cy1rczVtZUZTc1l3azBLYWkyZWhaR1FfUXhPX3k0bDNJeVIwbDVNTk94b2x1cWVjU25PZnZlTHUtWWhSeElmUG9Yc2hkdUNTSll1OE1ReW40TnZsN2FZLU9XTnoxTjdKTUJ1M3NBWHp6UGhWR0xTS1owTTB3VjYzVjQwajcwdUViSUttYW5iMGlCby1scGdQTHFVYVE3TTdOZ25fZG92cFVPaWtMSlBiTzdGMmxQQ3lJWnF2QWQtUFBUbl9oUTY2S3VqOFkwclZoYjVVSTlnWU82eVRfUnR3ZV9vTjFUMGFEVllvakk?oc=5",
+    "published": "2026-11-06T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "people"
+    ],
+    "story": 6,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": true,
+    "event": null,
+    "note": "unconfirmed (hedged wording)",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "West Asia conflict drives Reliance’s oil-to-chemicals earnings to a record high; opportunities for Indian ..",
+    "source": "The Economic Times",
+    "publisher": "Indiatimes",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMiqAJBVV95cUxOb3drdnM2eGI2SDk2TkZJSFZVeFJpYUljQUc0MEFmR1BsbTV2bENQalBLVUs1WnY2SWdBSGdndjRCM2Z5a21VS2FYcHZuaW5WbWFNcG9fSUsxTkRaRjNZMU1obHRCWWdYNmxQY0dNemNNVkgzUTJvRVRNZkZDTlZoa0piZkRYTnJUa0hBc1RlTFlXNlpYd09nYklEaENkcFJPVTh0YU0wZk93U19uSzhSZ1pzZS1EbU5haE9BS1FqMFFQSkFieEttR0lsb0k2cU9JU0NDelZnYlhUWHZiN0p6OGhia1A3ZTdxbkVPUTRqQTJySlZVUjRNeVNOWkFzdUlmbVRVVGJFT3NBdlFtdGpoTlpCWjZvdWRQUFk5R1RyTWNqN0VTUzBmSNIBrAJBVV95cUxQcnRPS3ZEWS1ya3pGUEktQkF6RmJoNFJkb1dETVUtNkZyczZ0SGpVajMxQXd6bHNpbEN3bmRJWUx2ZHotTWFWYlptOWNQdG00TkFCOURiNTcycUJGVVhOR2dsOVdoLXEwRWhPV28tUWctVjRsOVVDTXNvd2hEM0NHZFFVRGVDTERyS0dqTW9qUXBXNXVfbTV6YnZQNEdQbzBVTGUwblBWb3loT1NGZkhrYk9sNWJZZ05HbDI2VGFxMzFyY3pUZHhiMXVXVVBEM09iLVhMMDZKRVRkNXoyM005dmZfN3Q3WTZiMXdZNU4yaVJVUGFCXzd1cWd1SlRESE52ZmpIeUJESGVMTFdSWlhRV1MzWTN4bnBFQ08tY2FlNl9yU05FTnQtel96bWs?oc=5",
+    "published": "2026-11-04T15:06:48+05:30",
+    "kind": "headline",
+    "category": null,
     "sentiment": 2.0,
-    "label": "positive",
+    "tone": "positive",
     "tags": [
-     "analyst",
-     "price"
+     "results"
     ],
-    "story": 10,
-    "why": "“jump 6%” (+1.5), “58% upside” (+2)",
-    "outlets": 2
+    "story": 5,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [
+     {
+      "text": "record high",
+      "weight": 2.0,
+      "why": "record"
+     }
+    ],
+    "gemini": null
    },
    {
-    "title": "RIL shares surge 8%: Why Jefferies sees 47% upside but Nomura cuts target by 7%",
-    "source": "The Financial Express",
-    "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNZDdEcFlyYm85ZGMwTTQ1RVNJVjZtYUtiSUEzQ2ptMFN0TzIwU0lvdGsyQnF4V3NZV3ZwUUY0dm1hdE12RXFIWTAyMF83MFYwdi1WaUppZmNuYjRRaVl1MVljQmpQX0RDNUZSZmRUTkVvU2FwUjZGVkhiaFpXMWc1YkdjVDE2b0s4cnR1WVlOOGRja1pOME5yTkdtQk1SWjJXYUluUHplQ2U5SnNtMGl3aEd4OHRnMTBwREREdENR0gHEAUFVX3lxTE9sazJvb3l5cEZxa2NJTWdoS0NFTW0wSjFSRjRyTTFQbi1PNm1NRWZHREFScUZfcTNfYzh1OTFBWWRWM0M3aERzTEVfaVhuYzl6WVlURWF3clUzRUZDR2FVUU5VN19Cckt3MHEwdGw4anczM2ZKeVZvRnRNdDRXanA1QmVyeHMzbElXOVhYT1JSbTdQYVg5RkllcURGWEJTWWRJcnIyYWJNVXh3djRBTjkwUmstWm9BbTB4MnpRTllvUXpWeWE?oc=5",
+    "title": "S&P affirms Reliance Industries' 'A-' credit rating, cites Jio listing, stronger earnings",
+    "source": "The Economic Times",
+    "publisher": "ET Telecom",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxNOFBVdHVIU3hKNUZXTjBtakEzb0Z1WXhIclM4bmVuQ2RIOWVWSEZGaEdfSXBsOVFoRGdCb2czNnJJa29VWl95YW1YNjk1VFR2OXZhUFZVc2NjT2pZcTVzdXpFZnA0ZEpRZnN0OHZadUxkVUJkTHg4YU80VDY3Y3pJMnJ4UG02ekI2VFoyYl81OW9WRzd4eTNTWTR2Q2pZUzhvNFlTTDJkUDNabHV5TmhtMG5nV1l5RThlRzVHTVBacTd2S1pDR0d5LTA0aFJzMnIwMXowdjNvcFh4VUtnVWpsRmZRbVQwUdIB6wFBVV95cUxQOVMwaElrWnZ1NFZWcC0xQXpReXFjcElvdDRKcTJ4Y3lHdTA2V2hVWTBKSEw1aDZxWkVMX1JScGJ0Uk9rOTFDU1E5OWV5Z2trOUNQUjBzd3o1YTU0NnFJVzkzNXk1SHFXQUh1bnJvX0E5bHk4SDBZNE0zUzNQdm9rVVE4azc1TXJHa05qeWVnS2k0NFNEc3VWUm9LenQyOEhza0dGQTZRei13OGlMNTI1enBjV2htYXJmSXByNnczZnQyUUgzcEp6aVBfR2thOWl1blBsMm92RzltVWxRTU4tN0JYd1d1aU1ORjVj?oc=5",
+    "published": "2026-11-04T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "results",
+     "rating"
+    ],
+    "story": 4,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Reliance and AM Green drive a record green hydrogen push",
+    "source": "The Economic Times",
+    "publisher": "ET Sustainability",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPdkRES0VSTUZ6Q0ctdFV5X2hfZFlfU0tYNGwybk1xbzcxV1Rmb0VPYjZNeHp6VEFibkN3ZzJBcXBvOFlZdVRmeXZOWDk5Nl92NXZqRXozUWotcDlOb0VhRl9oWnRiWkNYTnhhMXpWdUdPSi1la2NwUHVjdWdwdmhmQV8yY3AxaFRxT1IzdlJNb1NSd2hCVXlUanVXN3JxUlFuUjJicTRoSzZMX2tKLTFjWGFtWER0UTZndXZaVjk5bjZSem5OSnVJUkwyU0JmcGUwSlHSAdcBQVVfeXFMTi1QYW1oM1V3Q05FUTM5N2Z4Q1YwaFdldmtuYWJfbjlGYVFVSVFoNEhqT2EwMGN2RVg3LUdFam8xYk9md1BOLXNUdENmVDFocnlSYVFaQVQ5TUtSQUNlc1VDb1NIcG15dXJTRHkzN3I4VGluLUZ0VFFLc3Njd01ObXNVdnpYVkJQUlVJcFRsYzRScDVhWkRpa0puOWhVVjNCSkNzeWs1cTNqVEE3ZG02cnRGcGZ3ZC03aVd1bzBNMHFvcDRWMTJWVHBLcDFWVzVlQzBHY2NlZXM?oc=5",
+    "published": "2026-11-03T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 1.0,
+    "tone": "positive",
+    "tags": [],
+    "story": 2,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [
+     {
+      "text": "record",
+      "weight": 1.0,
+      "why": "term"
+     }
+    ],
+    "gemini": null
+   },
+   {
+    "title": "Reliance’s profit beat powers market surge as investors cheer oil-to-chemicals rebound",
+    "source": "The Economic Times",
+    "publisher": "ET Rajasthan",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi6wFBVV95cUxOMVh1Z2FNZUQwak9PbFVCMFI1ZEtVU2Y3TnIxMWRNZlhJQmt3NHFWM2g2b29RMGJfQTdTblVRZFNCYkktTDZUUzhhY2E2cGVoZTNvVHQ1Rjk5WWVLcEx0SzM1NUtVNXlzdm4wcGlzZlNpRE1PYllDTGdYZkY0bEZnMWstUkR2QWR1bF9KUjUzcTl6bHpiWkdoOThvQVZ6X0xTcXRUYVZaUUFiRjhyRFFYRzZGWEJXRGtiOHpCOFBxZlhscW9EaFYzX3c2WHJUcGMyWXRPenVhdUUwZGxOOURyY3AxX1dUQnYwbFpF0gHwAUFVX3lxTE1TZ2VOWVVocHBGUElYbEdIdnQ3TUx6UDNObzVKa2RHdE1CUEl3QUZGZjRDUXltdHFnUkpsVjJEc1lVbVBBcC13ZUgweWR0YV9McUpNaUFYUzA4Ty1LNzdxb3Jrd2ZFa0FZakFjYVB1RmN5cFRUSHhGQUN6Rms0MnVQWkZlN3NXcXVtRXVVV1lHTWRlbWF4clJrSHJaM0dLN0puTWV4b3haNHA1MHdNSWdNQjJwM3NLU1lhVTd0NmdGNVNVV1F0NmI2SDA2aHltWTQ0YmF0OXhFSG1fQVBQYVZyeTdQMUNxajJRLTFnSGlfUQ?oc=5",
+    "published": "2026-11-03T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 4.0,
+    "tone": "positive",
+    "tags": [],
+    "story": 3,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [
+     {
+      "text": "profit beat",
+      "weight": 2.0,
+      "why": "results up"
+     },
+     {
+      "text": "surge",
+      "weight": 1.5,
+      "why": "term"
+     },
+     {
+      "text": "rebound",
+      "weight": 1.0,
+      "why": "term"
+     }
+    ],
+    "gemini": null
+   },
+   {
+    "title": "Reliance Industries shares surge most in 9 months, add over ₹1 lakh crore to market cap after Q2 results",
+    "source": "The Economic Times",
+    "publisher": "ET EnergyWorld",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMigwJBVV95cUxQdllTUGpuUDg0T3pSdDNDMWM2UUdEa0F2MnJrVVJXZ3FlUW1RTjc3Z25XQy1wSDFqX3NXdXpQRTFJeFhpOUh2cG9jdFFUQmJhSlNLWFM5eTNtVmI2S3ducFdjR1NBMGNMUDJ4c1lhUzhZUUI1eW9QdVZOcHo4aUNVaWF1VnBvRjJLYjBrMG1zcjZndGlEaEdmUHBMS0U5RXAwVWFZTlJwS1NaZGVJT0RoQ1NiZzVLbGRSaXNndGswaTJjNEFnR3NDUjhvNGlyWEFsamMwWVU2a3FUVWc4aUxjdlktZVpnMmhNb29nWGJnYVlhTnpENUNqRUc4RmhIdDJWVVFJ0gGIAkFVX3lxTE15c3VCYUZnZ2xDMmQzcHpDOG14dlFCWjJNdUR3TXJNa0EzNkw3S0pMYTVza3BENE4xVWlnQzBTT3dnRVNFT1k1UDdhR3lBWmFCWHlaQmdWbmJSRVdXelYzdWFvMXlZT1IxTThFLWR5ejhSTkJJZDM2bEd2VGY0UjZTZDltNE5vbEI5U3RjYThMV2FyeHctWWt5UWNsaTdWdURRTVA2aWtUbjhEbTJaSFlKeEZ3QkdkNW4zTHVzbDJrcHJxcXhyYU11QXI2Qzd2WU95dDRUX010TEU1UFpFenlBYmxhU3JOcDBmTWtMMzVFclhuNkRDRTJfTWNKcnhxSkZRYXZXUnZsTw?oc=5",
     "published": "2026-11-02T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
     "sentiment": 1.5,
-    "label": "positive",
+    "tone": "positive",
     "tags": [
-     "analyst",
-     "price"
+     "results"
     ],
-    "story": 10,
-    "why": "“surge 8%”, “47% upside”; “Nomura cuts target” in the second clause",
-    "outlets": 2
+    "story": 1,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [
+     {
+      "text": "shares surge",
+      "weight": 1.5,
+      "why": "stock rose"
+     }
+    ],
+    "gemini": null
+   }
+  ],
+  "items_total": 23,
+  "drivers": [
+   {
+    "story": 18,
+    "title": "Reliance, Indian Oil, other Indian refiners race to secure oil tankers as freight costs rise",
+    "score": 0.5,
+    "weight": 0.436,
+    "items": 1,
+    "outlets": 1,
+    "first_seen": "2026-11-20T19:44:50+05:30",
+    "url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxPTlFfRVRBYnc4TmNob1owdEl0R0NFNnAwNC1UNnI5d3kxdmphaEFzVkhCNW5WbkZVSHZLTW1XRWhFckxsX1JHN3ZIakVWSExSZWowWG1CSUpsTlV5WUNfVmZSOHplSVY1UDdQMS15cVRWRUY5dlR3WHFjOS14a0Q4QVZtYlhyTTdaYkxNT0NjcmliTkE1b29QM1VMYUd6MGt5Z3owWHRrcnN1WEZzMnk1SGVQRWgzVU8tVzNSMXBfeVBmbFVLY1dGZ2U3QzdVZGo1em9yNXVPMGpTcnc0QjFwUk9PRkt3UVBiMlVGRFJGUHN2aWM?oc=5",
+    "source": "The Economic Times",
+    "kind": "headline",
+    "why": [
+     {
+      "text": "rise",
+      "weight": 0.5,
+      "why": "term"
+     }
+    ]
    },
    {
-    "title": "RIL share price: Can Mukesh Ambani's Reliance Industries deliver 46% returns? Nuvama retains BUY rating, revises target price",
-    "source": "ET Now",
-    "url": "https://news.google.com/rss/articles/CBMiggJBVV95cUxNRk10dERraHhza05obDlfNHVUbWNNYk9GM18wR0dGY1cyYXFuMV9jSWNMY2VOSktOV1dBVk94Q0hkcVRYWC16YWRYTWRkRU95TE4ySndPQ2pMQjFRdlFxTURUMll0c2NKSUQ0cjFmX0lQTFQzRWFhR1NVdGdISi1jZTFIVkFPQU9mM2I1enFObWY4NHN2UmFsUHBMaEExZjZZc2hfT3NGMzZaQTJBNTFHdTVOUHVHbGRYeTd0YXVZYzc5SDR1REFaZmk2NDktZjNibTJISWNqd2xiZWdrVFI2WHgxeDZncnVIakpmc0RJUFl1NDJPWjBHZmVlN29BM3BobVHSAYcCQVVfeXFMTUo5bW15WG5OakhWRTBNRXUxX1NoeHRYeG5HZzNaMkEwWFhzSi10Ri1HNGRKRnFqUVczT01XaFpJSFlOYnIxZnNzSkl5SDREQU85NUVJdV9pWVpOZVluQmVuLVZyMmVQVGlnUTl2b1J5X3Vna1Z3aU5acEtYUGs2S1AzSFBUN2tNcWxPb0NDVkxvU2wtQUZPOFZ4SEZDTG5JQWtxVnZwZUViTnJ4bnM5TkU1QkZrNnlKLTJIR0RZX3I0VlgtZVdBOFJ6RTU4ZDBOWUljVjFZMUU3akRNNFhhT2E0eHBoSHFpb1ROV2p0TkVvLVZBYjlveVBTaWYtcmdPWUxVQ19rZE0?oc=5",
-    "published": "2026-11-01T12:30:00+05:30",
-    "sentiment": 0.75,
-    "label": "neutral",
-    "tags": [
-     "analyst"
-    ],
-    "story": 11,
-    "why": "“retains BUY” (+1.5), halved: a question headline"
+    "story": 13,
+    "title": "Trishakti Industries wins work order from Reliance Industries",
+    "score": 2.0,
+    "weight": 0.081,
+    "items": 1,
+    "outlets": 1,
+    "first_seen": "2026-11-13T13:30:00+05:30",
+    "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxObVp4NC1jWVRxbk5lejljZUotb29HTjFaaTk5bFhDdTFEdFE1UGtoOUZEOGljUU5CekEtSG9CY0tHNTltdDlJeV9QSG9lQ3ZpeS1ocWNQYXgtbnUxUEwzeDBvNzJXT2JyYVpIU0ZXcVFVS1dNVDJ2OTd2azRhckZrMlVmaGVfU2FvNmlKUnB2cnJzN0pGRWY0ay1JRTlRX3g5Z3lRZzNTdzVEajE3TWFXSlhLZG1md1IyWWlEd1M0X1RrWDJjZDJHRnd1WFBHeW5vMGZRMFF3TWx2VHfSAdYBQVVfeXFMTkdEM1Y1aUVLM0VkOUJCTzdjVlVmc3F4dzVtLTd6Z3dKcUVSUkh3U1dlRkhTZjhwVVVUSjhFd0s2NU5qYzRETjAtMWd2S00yMVlsY3U2OXVUaXVpUnEwb0ZUU2pUd2sxR2Y1a1BrZnlxY0JOSnNvMFFCUW1SaEtBeUMwSGpoUHhUTXFWTmNFak1xdzZaTkN1Z3lZRkpmMWQxczNVMWo2YjN0NHlNVV9maU93NzBoeVFYdkdfUVY0blh5eEFiN1A3MVdIWWwyNWw1c1BUWWVKdw?oc=5",
+    "source": "The Economic Times",
+    "kind": "headline",
+    "why": [
+     {
+      "text": "wins work order",
+      "weight": 2.0,
+      "why": "order win"
+     }
+    ]
    }
   ],
   "upcoming": [],
-  "upcoming_note": "No board meeting or results date filed with NSE yet.",
-  "summary": "11 stories in the last 30 days, mildly positive: the promoters bought 4.26 lakh shares on the open market (Fri 20 Nov) and JPMorgan and Religare published targets above ₹1,670; against that, Macquarie downgraded the stock (Mon 23 Nov) and one valuation piece calls it overvalued.",
+  "summary": "6 stories in the last 12 days (18 Economic Times headlines and 5 NSE filings in 30 days; 5 procedural filings listed, not scored): neutral (51/100). Biggest driver: \"Reliance, Indian Oil, other Indian refiners race to secure oil tankers as freight costs rise\" (+0.5). Headlines are leads, not facts: open the story or the NSE filing before acting.",
+  "coverage": {
+   "headlines": 18,
+   "filings": 5,
+   "procedural": 5,
+   "clusters": 18,
+   "scored_stories": 6,
+   "listed_days": 30,
+   "window_days": 12.0,
+   "half_life_h": 72.0,
+   "news_source": "The Economic Times"
+  },
+  "horizon": "1w",
+  "source": "The Economic Times",
+  "pillar_engine": "lexicon",
+  "engine": "lexicon",
+  "engine_reason": "no GEMINI_API_KEY set",
+  "gemini": {
+   "engine": "lexicon",
+   "reason": "no GEMINI_API_KEY set",
+   "model": null,
+   "calls": 0,
+   "cached": false,
+   "mean_sentiment": null,
+   "bullish": 0,
+   "bearish": 0,
+   "neutral": 0,
+   "note": "news sentiment read by Gemini from headlines, not a forecast; it never changes a probability"
+  },
+  "method": "headlines from one source (The Economic Times) plus the company's NSE filings; explainable lexicon on each headline, NSE filings by category, several articles on one story merged within 48 h, recency-weighted; 50 + 12.5 x weighted score (method doc §3). Gemini's reading is shown per headline when a key is set and never changes the score",
+  "scale": "item sentiment from -4 (very negative) to +4 (very positive); 0 = neutral",
   "sources": [
-   "Google News (India)",
-   "NSE corporate announcements"
+   {
+    "name": "The Economic Times section feeds",
+    "ok": true,
+    "items": 0,
+    "feeds": [
+     "stocks-news",
+     "stocks",
+     "markets",
+     "company",
+     "industry"
+    ],
+    "error": null
+   },
+   {
+    "name": "The Economic Times (Google News site search)",
+    "ok": true,
+    "items": 36,
+    "kept": 18,
+    "error": null,
+    "query": "\"Reliance Industries\" OR \"RIL\" OR \"Reliance\" site:economictimes.indiatimes.com when:30d"
+   },
+   {
+    "name": "NSE announcements (official filings)",
+    "ok": true,
+    "items": 5,
+    "error": null
+   },
+   {
+    "name": "NSE event calendar",
+    "ok": true,
+    "items": 0,
+    "error": null,
+    "note": "best effort: an empty list may also mean NSE did not answer"
+   }
   ],
-  "note": "Headlines are leads, not facts: open the story before acting on it. Price-narration headlines count less."
+  "notes": [
+   "skipped 3 ET tag, keyword or quote pages",
+   "skipped 15 older than 30 days (or after the clock)"
+  ],
+  "warnings": [],
+  "evidence_note": "News describes the stock; it does not change the probabilities. Headline tone is not the market's verdict, and there is no archive yet to show that it adds to price history.",
+  "as_of": "2026-11-24T10:00:00+05:30"
  },
  "big_money": {
   "available": true,
@@ -3101,9 +3580,9 @@
  "verdict": {
   "label": "Bullish",
   "lean": null,
-  "overall": 68.2,
-  "agreement": 36,
-  "agreement_label": "Medium",
+  "overall": 67.2,
+  "agreement": 31,
+  "agreement_label": "Low",
   "horizon": "1w",
   "pillars": {
    "technical": {
@@ -3112,7 +3591,7 @@
     "weight_used": 0.55
    },
    "news": {
-    "score": 56,
+    "score": 51,
     "weight": 0.2,
     "weight_used": 0.2
    },
@@ -3127,7 +3606,7 @@
     "weight_used": 0.1
    }
   },
-  "text": "Overall: Bullish · agreement Medium (36/100). Weighted for 1 week: technical 55%, news 20%, big money 15%, fundamentals 10%.",
+  "text": "Overall: Bullish · agreement Low (31/100). Weighted for 1 week: technical 55%, news 20%, big money 15%, fundamentals 10%.",
   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
@@ -3146,7 +3625,7 @@
   "notes": [
    "Sample analysis from real data captured on 24 Nov 2026 (NSE holiday); last session Mon 23 Nov.",
    "Daily, 60-minute and 15-minute bars from Moneycontrol (60m and 15m built from 5-minute bars).",
-   "Results, shareholding, insider and deal data from NSE; headlines from Google News (India)."
+   "Results, shareholding, insider and deal data from NSE; headlines from The Economic Times, filings from NSE."
   ],
   "timings_s": {
    "search": 0.01,
