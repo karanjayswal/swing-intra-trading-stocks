@@ -212,7 +212,8 @@ class SchemaMixin:
         # k1 eligibility: ev_r_net > 0 (after charges), reward:risk >= min_rr, p_hit >= MIN_P_HIT
         min_rr = res["inputs"]["min_rr"]
         ok = (p["scores"]["ev_r_net"] > 0 and p["reward_risk"] >= min_rr - 0.005
-              and p["probability"]["target_first_overall"] >= picker.MIN_P_HIT - 0.00005)
+              and p["probability"]["target_first_overall"] >= picker.MIN_P_HIT - 0.00005
+              and (p.get("live_check") or {}).get("verdict") != "invalidated")   # live check: today's prices
         self.assertIsInstance(p["eligible"], bool)
         self.assertEqual(p["eligible"], ok, w)
         if p["eligible"]:
@@ -967,6 +968,259 @@ class ChargesAndTextTest(unittest.TestCase):
     def test_docstring_rank_formula(self):
         self.assertNotIn("rank_score = p_hit +", picker.__doc__)
         self.assertIn("p_hit x (0.75 + 0.25 x p_fill)", picker.__doc__)
+
+
+# ------------------------------------------------------------------ live check and news per pick (phase 2)
+
+_PINNED = ("probability", "scores", "duration", "position", "entry", "stop", "target", "setup", "orders",
+           "reward_risk", "smc")
+
+
+def _same_numbers(test, a, b, syms=None):
+    a = {p["symbol"]: p for p in picks_of(a)}
+    b = {p["symbol"]: p for p in picks_of(b)}
+    for sym in syms or (set(a) & set(b)):
+        for k in _PINNED:
+            test.assertEqual(json.dumps(a[sym][k], sort_keys=True), json.dumps(b[sym][k], sort_keys=True), (sym, k))
+
+
+def _forced(verdicts):
+    """A check_many that runs the real check, then forces the verdict of the named symbols (mechanism tests)."""
+    from nsetrader import livecheck
+    real = livecheck.check_many
+
+    def fake(items, **kw):
+        out = real(items, **kw)
+        for sym, v in verdicts.items():
+            if sym in out:
+                out[sym] = dict(out[sym], verdict=v, verdict_label=v.title(),
+                                reason="the stop ₹1.00 traded at ₹0.90 (forced in the test)",
+                                badge={"label": "Live: " + v, "tone": "bad", "title": "forced"})
+        return out
+    return fake
+
+
+class LiveCheckTest(SchemaMixin, unittest.TestCase):
+    """pick(live_check=...) on the fixture series (docs/design/livecheck.md §6): off by default under fixtures;
+    on, it never changes a probability, a score, a level or a quantity; an invalidated pick loses the best spot."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.kw = dict(capital=200000, target_pct=0.8, period="intraday", risk_amount=5000, symbols=M5_NAMES)
+        cls.off = run_pick(LIVE_NOW, **cls.kw)
+        cls.on = run_pick(LIVE_NOW, live_check=True, **cls.kw)
+
+    def test_off_by_default_under_fixtures(self):
+        self.assertEqual(self.off["live_check"]["enabled"], False)
+        self.assertIn("fixtures", self.off["live_check"]["reason"])
+        self.assertFalse(self.off["inputs"]["live_check"])
+        self.assertFalse(self.off["news"]["enabled"])
+        for p in picks_of(self.off):
+            self.assertIsNone(p["live_check"])
+            self.assertIsNone(p["news"])
+        with mock.patch.dict(os.environ, {"NSETRADER_LIVECHECK": "0", "NSETRADER_PICK_NEWS": "off"}):
+            self.assertEqual(picker._switch(None, "NSETRADER_LIVECHECK"), False)
+            self.assertEqual(picker._switch(None, "NSETRADER_PICK_NEWS"), False)
+            self.assertEqual(picker._switch(True, "NSETRADER_LIVECHECK"), True)
+            self.assertEqual(picker.live_check_enabled()[0], False)
+        with mock.patch.dict(os.environ, {"NSETRADER_FIXTURES": ""}):
+            os.environ.pop("NSETRADER_LIVECHECK", None)
+            self.assertEqual(picker._switch(None, "NSETRADER_LIVECHECK"), True)
+            self.assertEqual(picker.live_check_enabled(), (True, None))
+
+    def test_on_confirms_the_live_pick_and_changes_no_number(self):
+        r = self.on
+        self.check_result(r)
+        self.assertTrue(r["inputs"]["live_check"])
+        self.assertEqual(r["best"]["symbol"], self.off["best"]["symbol"])
+        self.assertEqual([p["symbol"] for p in picks_of(r)], [p["symbol"] for p in picks_of(self.off)])
+        _same_numbers(self, self.off, r)
+        lc = r["best"]["live_check"]
+        self.assertEqual(lc["verdict"], "confirmed", lc["reason"])
+        self.assertEqual(lc["session_state"], "live")
+        self.assertEqual(lc["as_of"], "2026-11-17T10:15:00+05:30")
+        self.assertEqual(lc["provider"], "fixture")
+        for k in ("verdict", "verdict_label", "reason", "score", "signals", "badge", "note", "last_price", "levels"):
+            self.assertIn(k, lc)
+        blk = r["live_check"]
+        self.assertTrue(blk["enabled"])
+        self.assertGreaterEqual(blk["checked"], 1)
+        self.assertEqual(blk["invalidated"], 0)
+        self.assertEqual(blk["session_state"], "live")
+        self.assertLessEqual(blk["seconds"], blk["budget_s"] + 5)
+        self.assertTrue(any(n.startswith("Live check: ") for n in r["data"]["notes"]))
+        self.assertIn("Live check   CONFIRMED", picker.format_text(r))
+
+    def test_holiday_swing_is_judged_on_the_last_session(self):
+        r = run_pick(SWING_NOW, capital=500000, target_pct=SWING_BEST_PCT, period=SWING_BEST_PERIOD,
+                     risk_amount=30000, universe="nifty50", live_check=True)
+        base = run_pick(SWING_NOW, capital=500000, target_pct=SWING_BEST_PCT, period=SWING_BEST_PERIOD,
+                        risk_amount=30000, universe="nifty50")
+        self.check_result(r)
+        self.assertEqual(r["best"]["symbol"], base["best"]["symbol"])
+        _same_numbers(self, base, r)
+        self.assertEqual(r["live_check"]["session_state"], "holiday")
+        for p in picks_of(r):
+            self.assertNotEqual(p["live_check"]["verdict"], "invalidated")
+            self.assertFalse(any(w.startswith("Live check") for w in p["warnings"]), p["warnings"])
+
+    def test_invalidated_best_is_replaced_or_leaves_no_pick(self):
+        best = self.off["best"]["symbol"]
+        from nsetrader import livecheck
+        with mock.patch.object(livecheck, "check_many", _forced({best: "invalidated"})):
+            r = run_pick(LIVE_NOW, live_check=True, **self.kw)
+        self.check_result(r)
+        _same_numbers(self, self.off, r)
+        moved = next(p for p in picks_of(r) if p["symbol"] == best)
+        self.assertFalse(moved["eligible"])
+        self.assertIn("today's prices invalidated it: the stop", moved["ineligible_reason"])
+        self.assertEqual(moved["warnings"][0], moved["ineligible_reason"])
+        self.assertEqual(r["live_check"]["invalidated"], 1)
+        others = [p for p in picks_of(self.off) if p["eligible"] and p["symbol"] != best]
+        if others:
+            self.assertEqual(r["best"]["symbol"], others[0]["symbol"])
+        else:
+            self.assertIsNone(r["best"])
+            self.assertTrue(r["no_pick_reason"].startswith("No pick right now: today's prices invalidated the "
+                                                           "candidate that qualified"), r["no_pick_reason"])
+            self.assertIn(best, r["no_pick_reason"])
+
+    def test_caution_and_no_live_data_warn_only(self):
+        best = self.off["best"]["symbol"]
+        from nsetrader import livecheck
+        for verdict, start in (("caution", "Live check (as of 10:15 IST"), ("no_live_data", "Live check skipped: ")):
+            with mock.patch.object(livecheck, "check_many", _forced({best: verdict})):
+                r = run_pick(LIVE_NOW, live_check=True, **self.kw)
+            self.assertEqual(r["best"]["symbol"], best, verdict)
+            self.assertTrue(r["best"]["eligible"])
+            self.assertTrue(any(w.startswith(start) for w in r["best"]["warnings"]), (verdict, r["best"]["warnings"]))
+            _same_numbers(self, self.off, r)
+
+    def test_replacement_and_second_round_unit(self):
+        """_live_check on bare candidates: invalidated leaders leave the eligible list in order, a second round
+        checks the eligible ones the first round did not reach, the rest keep their order."""
+        from nsetrader import livecheck
+
+        class St:
+            score = 50
+
+        def cand(sym, rank, ev, eligible=True):
+            return {"symbol": sym, "eligible": eligible, "ineligible_reason": None if eligible else
+                    "Not eligible for the best pick: reward:risk 0.50 is below the 1.0 minimum.",
+                    "rank_score": rank, "ev_r_net": ev, "setup": St(), "liquidity_cr": 100.0}
+        elig = [cand("A%d.NS" % k, 0.9 - k / 100.0, 0.5) for k in range(6)]
+        inel = [cand("Z.NS", 0.2, -0.1, eligible=False)]
+        seen = []
+
+        def fake_many(items, **kw):
+            seen.append([it["symbol"] for it in items])
+            return {it["symbol"]: dict(livecheck._failed(it["symbol"], None, market.now_ist(), "x"),
+                                       verdict="invalidated" if it["symbol"] in ("A0.NS", "A1.NS", "A2.NS", "A3.NS")
+                                       else "confirmed", reason="its target traded") for it in items}
+        ctx = {"mode": "swing"}
+        with mock.patch.object(picker, "_plan_for_check", lambda c, ctx, hz: {"symbol": c["symbol"]}), \
+                mock.patch.object(livecheck, "check_many", fake_many):
+            e2, i2, blk, inv = picker._live_check(list(elig), list(inel), 1, ctx, {}, picker._Progress(None),
+                                                  _time_now())
+        self.assertEqual(seen[0], ["A0.NS", "A1.NS", "A2.NS", "A3.NS", "Z.NS"])      # top 1 + 3 spares + 1 ineligible
+        self.assertEqual(seen[1], ["A4.NS"])                                          # the new leader, unchecked
+        self.assertEqual([c["symbol"] for c in e2], ["A4.NS", "A5.NS"])
+        self.assertEqual([c["symbol"] for c in i2][:1], ["A0.NS"])
+        self.assertEqual(blk["rounds"], 2)
+        self.assertEqual(blk["invalidated"], 4)
+        self.assertEqual([s for s, _w in inv], ["A0.NS", "A1.NS", "A2.NS", "A3.NS"])
+        self.assertTrue(all("today's prices invalidated it: its target traded." in c["ineligible_reason"]
+                            for c in i2 if c["symbol"].startswith("A")))
+
+    def test_hosted_budget(self):
+        with mock.patch.dict(os.environ, {"VERCEL": "1"}):
+            self.assertEqual(picker._time_left_budget(_time_now(), 25, 20), 20.0)
+            self.assertEqual(picker._time_left_budget(_time_now() - 275, 25, 20), 0.0)
+        os.environ.pop("VERCEL", None)
+        self.assertEqual(picker._time_left_budget(_time_now() - 1000, 25, 20), 25.0)
+
+
+def _time_now():
+    import time
+    return time.time()
+
+
+class NewsPerPickTest(unittest.TestCase):
+    """pick(news=True) with the ET fixtures (tests/fixtures/news) and Gemini off: one block per pick, a bearish
+    warning only for clearly bearish news, never a change to a number or the order."""
+
+    def _run(self, fake_scores=None):
+        from nsetrader import gemini, newsfeed
+        fix = os.path.join(ROOT, "tests", "fixtures", "news")
+
+        def fetch(url):
+            for name, (path, _label) in newsfeed.FEEDS.items():
+                if path in url:
+                    fn = os.path.join(fix, "et-%s.xml" % name)
+                    if os.path.isfile(fn):
+                        with open(fn, "rb") as f:
+                            return f.read()
+            return b"<rss><channel></channel></rss>"
+        real_market = newsfeed.market_items
+        real_company = newsfeed.company_news
+
+        news_now = "2026-12-01 18:00"            # the ET fixtures were captured on 1 Dec; the picks use 24 Nov bars
+
+        def market_items(feeds, **kw):
+            kw.update(fetch=fetch, now=news_now)
+            return real_market(feeds, **kw)
+
+        def company_news(sym, **kw):
+            kw.update(fetch=fetch, now=news_now, google=False)
+            return real_company(sym, **kw)
+        patches = [mock.patch.object(newsfeed, "market_items", market_items),
+                   mock.patch.object(newsfeed, "company_news", company_news),
+                   mock.patch.dict(os.environ, {"NSETRADER_GEMINI": "0"})]
+        if fake_scores is not None:
+            patches.append(mock.patch.object(gemini, "lexicon_scores", fake_scores))
+        for pt in patches:
+            pt.start()
+        try:
+            # HDFCBANK.NS is the live intraday pick here and the ET fixtures name it three times
+            kw = dict(capital=200000, target_pct=0.8, period="intraday", risk_amount=5000, symbols=M5_NAMES)
+            return run_pick(LIVE_NOW, news=True, **kw), run_pick(LIVE_NOW, **kw)
+        finally:
+            for pt in reversed(patches):
+                pt.stop()
+
+    def test_news_blocks(self):
+        r, base = self._run()
+        self.assertTrue(r["news"]["enabled"])
+        self.assertEqual(r["news"]["engine"], "lexicon")
+        _same_numbers(self, base, r)
+        self.assertEqual([p["symbol"] for p in picks_of(r)], [p["symbol"] for p in picks_of(base)])
+        for p in picks_of(r):
+            nb = p["news"]
+            self.assertEqual(nb["source"], "The Economic Times")
+            if not nb["available"]:
+                continue
+            self.assertLessEqual(len(nb["latest"]), picker.NEWS_LATEST)
+            self.assertEqual(nb["engine"], "lexicon")
+            self.assertIn("Gemini not used", nb["note"])
+            for row in nb["latest"]:
+                self.assertTrue(row["url"].startswith("https://economictimes.indiatimes.com/"), row["url"])
+                self.assertIn(row["label"], ("bullish", "bearish", "neutral"))
+        self.assertTrue(any(p["news"]["available"] and p["news"]["count"] for p in picks_of(r)))
+        self.assertTrue(any(n.startswith("News: Economic Times headlines") for n in r["data"]["notes"]))
+
+    def test_bearish_news_warns(self):
+        def all_bearish(items, reason, company=None):
+            return {"engine": "lexicon", "reason": reason, "model": None, "calls": 0, "cached": False,
+                    "items": [{"i": k + 1, "id": it.get("id"), "sentiment": -0.6, "label": "bearish",
+                               "relevance": None, "reason": "lexicon: test", "engine": "lexicon"}
+                              for k, it in enumerate(items)]}
+        r, base = self._run(all_bearish)
+        _same_numbers(self, base, r)
+        hit = [p for p in picks_of(r) if p["news"]["available"] and p["news"].get("scored", 0) >= 2]
+        self.assertTrue(hit)
+        for p in hit:
+            self.assertTrue(any(w.startswith("News check: ") and "never changes the odds" in w for w in p["warnings"]))
+        self.assertEqual(r["news"]["bearish"], len(hit))
 
 
 @unittest.skipUnless(os.environ.get("NSETRADER_LIVE") == "1", "live network test (NSETRADER_LIVE=1)")
