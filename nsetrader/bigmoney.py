@@ -6,9 +6,10 @@ Components (each fails soft; the pillar uses the ones that have something to say
 
   A. Broker calls from headlines (extract_calls, a port of the research extractor: 60 houses, rating map,
      rupee targets with Indian grouping, nearest-broker attribution per clause, purchases / sell-offs /
-     questions / earnings upgrades rejected, target sanity 0.5-2.0 x the last price). Headlines come from a
-     dedicated Google News query ('"<company>" target price when:30d') plus the news items passed in, and
-     must name the company. Syndicated copies (same broker within 3 days) merge. Consensus of the extracted
+     questions / earnings upgrades rejected, target sanity 0.5-2.0 x the last price). Headlines come from
+     one source, The Economic Times: a site-restricted Google News query ('"<company>" target price
+     site:economictimes.indiatimes.com when:30d', ET hosts only, nsetrader.newsfeed) plus the news items
+     passed in (the news block, also ET only), and must name the company. Syndicated copies (same broker within 3 days) merge. Consensus of the extracted
      calls: one call per broker (its latest), counts, median target and implied upside (2+ targets),
      A = recency-weighted mean of buy +1 / hold 0 / sell -1 (+-0.5 upgrade / downgrade, +-0.25 target raised /
      cut; half-life 45 days; unnamed brokerages x0.5; lists, rating sites and TV tips x0.25). The pillar
@@ -41,9 +42,10 @@ import math
 import os
 import re
 import statistics
+import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 
-from nsetrader import data, market, net, newsscore, symbols
+from nsetrader import data, market, net, newsfeed, newsscore, symbols
 
 __all__ = ["big_money", "extract_calls", "consensus", "parse_deals_csv", "parse_largedeal", "parse_pit",
            "parse_sast", "parse_fiidii", "holdings_change", "log_deals", "read_deal_log", "CONSENSUS_NOTE"]
@@ -900,6 +902,26 @@ def _as_now(now):
     return newsscore._as_now(now)
 
 
+ET_TARGET_SOURCE = "The Economic Times (target price search)"
+
+
+def et_target_query(name):
+    """'"<company>" target price site:economictimes.indiatimes.com when:30d' (one source: ET)."""
+    return '"%s" target price site:%s when:30d' % (name, newsfeed.ET_SITE)
+
+
+def _et_target_search(name):
+    url = newsfeed.GOOGLE % urllib.parse.quote_plus(et_target_query(name))
+    try:
+        return newsfeed.fetch_cached(url, newsfeed._key("bigmoney/et-target", url), newsfeed.GOOGLE_TTL_S)
+    except net.RateLimited as exc:
+        raise newsscore.NewsError("%s: HTTP 429 (rate limited) from %s" % (ET_TARGET_SOURCE, exc.host or "the server"))
+    except (net.NetError, ValueError) as exc:
+        raise newsscore.NewsError("%s: %s" % (ET_TARGET_SOURCE, exc))
+    except Exception as exc:  # ET.ParseError from the RSS check
+        raise newsscore.NewsError("%s: %s" % (ET_TARGET_SOURCE, exc))
+
+
 def _items_to_headlines(news_items):
     if isinstance(news_items, dict):
         news_items = news_items.get("items") or []
@@ -950,7 +972,7 @@ def big_money(symbol, *, news_items=None, shareholding=None, now=None, last_pric
             notes.append("price history unavailable (%s): targets are not checked against the price" % _why(exc))
 
     jobs = {
-        "google": lambda: newsscore.fetch_google('"%s" target price when:30d' % name, "Google News (target price)"),
+        "google": lambda: _et_target_search(name),
         "bulk": lambda: _archive_csv(BULK_URL, "bulk"),
         "block": lambda: _archive_csv(BLOCK_URL, "block"),
         "pit": lambda: _nse_json(PIT_PATH % q, NSE_DAY_TTL_S),
@@ -972,14 +994,20 @@ def big_money(symbol, *, news_items=None, shareholding=None, now=None, last_pric
     headlines = []
     if "google" in got:
         try:
-            for it in newsscore.parse_rss(got["google"], sym, "Google News"):
+            n_other = 0
+            for it in newsfeed.parse_feed(got["google"], origin="google-site", ticker=sym):
+                if not it["host_ok"] or newsfeed.is_junk(it["title"]):
+                    n_other += 1
+                    continue
                 headlines.append({"title": it["title"], "url": it["link"], "source": it.get("publisher"),
                                   "time": it["time"]})
-            sources.append({"name": "Google News (target price)", "ok": True, "items": len(headlines)})
+            sources.append({"name": ET_TARGET_SOURCE, "ok": True, "items": len(headlines)})
+            if n_other:
+                notes.append("skipped %d target-price result(s) not from The Economic Times or not news" % n_other)
         except newsscore.NewsError as exc:
             errs["google"] = str(exc)
     if "google" in errs:
-        sources.append({"name": "Google News (target price)", "ok": False, "error": errs["google"]})
+        sources.append({"name": ET_TARGET_SOURCE, "ok": False, "error": errs["google"]})
         notes.append("broker-call headlines could not be read: %s" % errs["google"])
     extra = _items_to_headlines(news_items)
     calls = collect_calls(headlines + extra, matcher, last_price=last_price, now=now_utc)
