@@ -46,6 +46,15 @@ around the one moment that matters, your yes:
 
 Everything is written to trader/state/broker.json (append only). Dates are IST
 dates; --now "2026-11-19 09:36" pins the clock (IST).
+
+Intraday shorts (2026-12-01, docs/design/shorts-zones.md). An order whose plan says "direction": "short"
+(trader-budget writes it from a short plan) is a SHORT SALE entry: a SELL first (MIS only), then ONE SL BUY
+stop right after the sale fills, modified into a LIMIT buy at the target or a marketable LIMIT buy at the
+flat-by. The ticket says "short sale"; a yes may say "short" / "sell" (not "buy"); it is an entry (the
+expiry rules apply); paper trading sells first and buys back (a stop or target touch on the same bar
+counts as the stop; a gap through the SL buy's limit is taken at the bar's high). protect / target /
+flatten see a short (negative shares in trader/portfolio.json, or a short entry placed today) and write
+the BUY side. Swing (CNC) shorts never reach here: trader-risk blocks them.
 """
 
 import argparse
@@ -78,7 +87,7 @@ KITE_FIELDS = ("tool", "legacy_tool", "mode", "variety", "exchange", "tradingsym
 FINGERPRINT_FIELDS = COMPAT_FIELDS + KITE_FIELDS + ("legs", "flat_by", "style")
 # the keys of order["plan"] trader-risk reads (the rest of "plan" and "why" are notes)
 PLAN_FINGERPRINT_KEYS = ("entry", "stop", "target", "flat_by", "product", "date", "valid_until", "hold_until",
-                         "mode", "provisional", "next_session_plan", "budget")
+                         "mode", "provisional", "next_session_plan", "budget", "direction")
 ARG_ORDER = ("mode", "variety", "exchange", "tradingsymbol", "transaction_type", "quantity", "product",
              "order_type", "price", "trigger_price", "validity", "validity_ttl", "disclosed_quantity", "tag",
              "market_protection", "order_id", "trigger_id", "trigger_type", "last_price",
@@ -380,6 +389,16 @@ def leg(order, role):
     return None
 
 
+def is_short(order):
+    """A short-sale ENTRY (its plan says direction short): SELL first, an SL BUY stop after the fill."""
+    if not isinstance(order, dict):
+        return False
+    plan = order.get("plan") if isinstance(order.get("plan"), dict) else {}
+    side = str(order.get("side") or order.get("transaction_type") or "").lower()
+    return side == "sell" and (str(plan.get("direction") or "").lower() == "short"
+                               or str(order.get("position_side") or "").lower() == "short")
+
+
 def product_of(order):
     return str(order.get("product") or (order.get("plan") or {}).get("product") or "").upper() or None
 
@@ -419,13 +438,17 @@ def max_loss(order):
         return g, (round(n, 2) if n is not None else None), stop
     else:
         entry = _f(plan.get("entry"))
-    if not entry or str(order.get("side", "buy")).lower() != "buy":
+    short = is_short(order)
+    if not entry or (str(order.get("side", "buy")).lower() != "buy" and not short):
         return None, None, stop
     gross = round(q * int(round(abs(entry - stop_worst) * 100)) / 100.0, 2)
     prod = product_of(order)
     net = None
     if prod in ("MIS", "CNC"):
-        net = round(gross + costs.charges(q * entry, q * stop_worst, prod)["total"], 2)
+        if short:       # the sale is the sell leg, the buy-back at the stop's limit the buy leg
+            net = round(gross + costs.charges(q * stop_worst, q * entry, prod)["total"], 2)
+        else:
+            net = round(gross + costs.charges(q * entry, q * stop_worst, prod)["total"], 2)
     return gross, net, stop
 
 
@@ -444,7 +467,9 @@ def plain_parts(order):
     if args.get("mode") == "modify":
         what = "MODIFY order %s into a %s at %s" % (args.get("order_id"), KITE_WORDS.get(args.get("order_type"), "?"),
                                                    rupees(args["price"]) if _f(args.get("price")) else args.get("price"))
-        return ["%s: SELL %s %s (NSE:%s), %s" % (what, _str_num(qty_of(order)), sym, symbols.nse_code(sym) if sym.endswith(".NS") else "?", pw)]
+        mside = "BUY (cover the short)" if str(order.get("side") or "").lower() == "buy" else "SELL"
+        return ["%s: %s %s %s (NSE:%s), %s" % (what, mside, _str_num(qty_of(order)), sym,
+                                               symbols.nse_code(sym) if sym.endswith(".NS") else "?", pw)]
     side = str(args.get("transaction_type") or order.get("side") or "").upper()
     q = qty_of(order)
     kt = args.get("order_type", "?")
@@ -458,18 +483,23 @@ def plain_parts(order):
         how = "market"
     tif = VALIDITY_WORDS.get(args.get("validity", "DAY"), args.get("validity"))
     amo = ", AMO (after-market order)" if args.get("variety") == "amo" else ""
-    parts = ["%s %s %s (NSE:%s), %s, %s, %s%s" % (side, _str_num(q), sym, args.get("tradingsymbol", "?"), pw, how,
-                                                  tif, amo)]
+    short = is_short(order)
+    parts = ["%s%s %s %s (NSE:%s), %s, %s, %s%s" % ("SHORT SALE: " if short else "", side, _str_num(q), sym,
+                                                    args.get("tradingsymbol", "?"), pw, how, tif, amo)]
+    if short:
+        parts.append("a short sale: you sell shares you do not hold and must buy them back the same day (MIS); it "
+                     "profits if the price falls")
     if is_bracket(order):
         st = leg(order, "stop")
         gl = leg(order, "gtt_oco")
         if st:
             a = st["args"]
+            sw = "buy" if str(a.get("transaction_type") or "").upper() == "BUY" else "sell"
             if a.get("order_type") == "SL-M":
-                parts.append("stop-loss after the fill: SL-M sell, trigger %s" % rupees(a["trigger_price"]))
+                parts.append("stop-loss after the fill: SL-M %s, trigger %s" % (sw, rupees(a["trigger_price"])))
             else:
-                parts.append("stop-loss after the fill: SL sell, trigger %s, limit %s"
-                             % (rupees(a["trigger_price"]), rupees(a["price"])))
+                parts.append("stop-loss after the fill: SL %s, trigger %s, limit %s"
+                             % (sw, rupees(a["trigger_price"]), rupees(a["price"])))
         elif order.get("stop_loss_stop_price") is not None and not gl:
             leg_txt = "stop-loss %s" % rupees(order["stop_loss_stop_price"])
             if order.get("stop_loss_limit_price") is not None:
@@ -481,13 +511,13 @@ def plain_parts(order):
                          % (rupees(a["lower_trigger_value"]), rupees(a["lower_limit_price"]),
                             rupees(a["upper_trigger_value"]), rupees(a["upper_limit_price"])))
         elif order.get("take_profit_limit_price") is not None:
-            parts.append("target %s: the stop is modified into a limit sell there"
-                         % rupees(order["take_profit_limit_price"]))
+            parts.append("target %s: the stop is modified into a limit %s there"
+                         % (rupees(order["take_profit_limit_price"]), "buy (cover)" if short else "sell"))
         fb = order.get("flat_by") or (order.get("plan") or {}).get("flat_by")
         if prod == "MIS" and fb:
             day = day_of((order.get("plan") or {}).get("date")) or market.now_ist().date()
-            parts.append("flat by %s IST: whatever is still open is sold before then"
-                         % flat_by_for(day, fb).strftime("%H:%M"))
+            parts.append("flat by %s IST: whatever is still open is %s before then"
+                         % (flat_by_for(day, fb).strftime("%H:%M"), "bought back" if short else "sold"))
         gross, net, stop = max_loss(order)
         if gross is not None:
             sw = (_f(order.get("stop_loss_limit_price")) or stop)
@@ -571,12 +601,13 @@ def _contradiction(words, order):
     kt = str(args.get("order_type") or "").upper()
     ws = set(words)
     bad = []
-    if ws & SHORT_WORDS:
-        bad.append("short selling (this pack is long only)")
+    short = is_short(order)
+    if ws & SHORT_WORDS and not short:
+        bad.append("short selling, but this order is not a planned intraday short")
     if side == "buy" and ws & (SELL_WORDS - SHORT_WORDS):
         bad.append("sell, but this order is a BUY")
     if side == "sell" and ws & BUY_WORDS:
-        bad.append("buy, but this order is a SELL")
+        bad.append("buy, but this order is a SELL%s" % (" (a short sale)" if short else ""))
     if ws & NEVER_WORDS:
         bad.append("%s (this pack uses no F&O, margin or leverage)" % "/".join(sorted(ws & NEVER_WORDS)))
     if prod == "MIS" and ws & NOT_MIS:
@@ -684,7 +715,7 @@ def entry_expired(order, now, cfg=None):
     """Why an entry that passed trader-risk earlier can no longer go in now, or None: an intraday order for
     another session, past the plan's valid_until or the intraday entry window, a swing order (or an AMO) that
     would reach NSE after the plan's valid_until / hold_until."""
-    if str(order.get("side") or order.get("transaction_type") or "").lower() != "buy":
+    if str(order.get("side") or order.get("transaction_type") or "").lower() != "buy" and not is_short(order):
         return None
     if str(order.get("mode") or "").lower() == "modify":
         return None
@@ -745,6 +776,8 @@ def kind_of(order, rv):
     """entry or exit, as trader-risk saw it (older checks: a buy is an entry)."""
     if rv and rv.get("kind"):
         return rv["kind"]
+    if is_short(order):
+        return "entry"
     return "entry" if str(order.get("side", order.get("transaction_type", ""))).lower() == "buy" else "exit"
 
 
@@ -844,10 +877,12 @@ def _new_account_note(portfolio_path, cfg, budget):
             "trader/config.json; copy config.example.json there to set your own)." % money(start)]
 
 
-def apply_fill(portfolio_path, cfg, symbol, side, qty, price, date, product=None, charges=None, budget=None):
+def apply_fill(portfolio_path, cfg, symbol, side, qty, price, date, product=None, charges=None, budget=None,
+               short=False):
     """Record a filled order in trader/portfolio.json: cash and shares (rupees), with a cost-basis lot
     per buy (oldest lots are relieved first on a sell). A missing portfolio starts with the config's
-    budget, else `budget` (the order's plan budget, as trader-risk counts it)."""
+    budget, else `budget` (the order's plan budget, as trader-risk counts it). short=True: an intraday short
+    sale (a sell into negative shares, "short": true on the position) or its buy-back."""
     pf = read_json(portfolio_path, "portfolio", required=False)
     if pf is None:
         start, _src = start_budget(portfolio_path, cfg, budget)
@@ -864,7 +899,28 @@ def apply_fill(portfolio_path, cfg, symbol, side, qty, price, date, product=None
     for p in pf.setdefault("positions", []):
         if norm_or_raw(p.get("ticker") or p.get("symbol")) == symbol:
             pos = p
-    if side == "buy":
+    if short or (pos is not None and float(pos.get("shares", 0)) < -1e-9):
+        if side == "sell":
+            if pos is None:
+                pos = {"ticker": symbol, "shares": 0.0, "lots": [], "exchange": "NSE", "short": True}
+                pf["positions"].append(pos)
+            pos["short"] = True
+            if product:
+                pos["product"] = product
+            pos.setdefault("lots", []).append({"id": "%s-s%d" % (symbol, len(pos["lots"]) + 1), "date": date,
+                                               "shares": -qty, "cost": -cost})
+            pos["shares"] = round(float(pos.get("shares", 0)) - qty, 6)
+            pf["cash"] = round(float(pf.get("cash", 0)) + cost, 2)
+        else:
+            if pos is None or float(pos.get("shares", 0)) - 1e-9 > -qty:
+                raise TicketError("cannot record buying back %s %s: the portfolio is short %s"
+                                  % (_str_num(qty), symbol, -float(pos.get("shares", 0)) if pos else 0))
+            pos["shares"] = round(float(pos["shares"]) + qty, 6)
+            pos["lots"] = [] if abs(pos["shares"]) <= 1e-9 else pos.get("lots", [])
+            if abs(pos["shares"]) <= 1e-9:
+                pf["positions"].remove(pos)
+            pf["cash"] = round(float(pf.get("cash", 0)) - cost, 2)
+    elif side == "buy":
         if pos is None:
             pos = {"ticker": symbol, "shares": 0.0, "lots": [], "exchange": "NSE"}
             pf["positions"].append(pos)
@@ -1143,11 +1199,11 @@ def _last_entry(state, sym, today):
     return found
 
 
-def _filled_qty(state, sym, today, tag=None):
+def _filled_qty(state, sym, today, tag=None, side="buy"):
     q = 0.0
     for r in state.get("orders", []):
         if r.get("status") == "filled" and norm_or_raw(r.get("symbol")) == sym and rec_day(r) == today \
-                and r.get("side") == "buy" and (tag is None or r.get("tag") in (None, tag)):
+                and r.get("side") == side and (tag is None or r.get("tag") in (None, tag)):
             q += _f(r.get("qty")) or 0
     return int(round(q))
 
@@ -1161,13 +1217,28 @@ def cmd_protect(a):
     if not rec:
         raise TicketError("no entry for %s placed today with its legs in %s; the protective leg comes from the entry "
                           "trader-budget wrote" % (sym, a.state))
-    qty = int(a.qty) if a.qty else (_filled_qty(state, sym, today, rec.get("tag")) or int(_f(rec.get("qty")) or 0))
+    shorted = rec.get("side") == "sell"
+    qty = int(a.qty) if a.qty else (_filled_qty(state, sym, today, rec.get("tag"), "sell" if shorted else "buy")
+                                    or int(_f(rec.get("qty")) or 0))
     if qty <= 0:
         raise TicketError("no filled quantity for %s: record the fill first (ticket.py result ... --filled-qty, or "
                           "ticket.py fill)" % sym)
     legs = {x.get("role"): x for x in rec["legs"]}
     code = symbols.nse_code(sym)
-    if "stop" in legs:
+    if "stop" in legs and shorted:
+        args = dict(legs["stop"]["args"])
+        args["quantity"] = qty
+        order = {"symbol": sym, "side": "buy", "qty": str(qty),
+                 "type": "stop_limit" if args.get("order_type") == "SL" else "stop", "time_in_force": "day",
+                 "stop_price": _p(args["trigger_price"])}
+        if args.get("price") is not None:
+            order["limit_price"] = _p(args["price"])
+        order.update({k: v for k, v in args.items()})
+        order.update({"tool": "orders", "legacy_tool": "place_order",
+                      "why": "the protective SL BUY stop for the %s intraday short, right after the sale filled (%d "
+                             "shares)" % (sym, qty)})
+        what = "SL buy"
+    elif "stop" in legs:
         args = dict(legs["stop"]["args"])
         args["quantity"] = qty
         order = {"symbol": sym, "side": "sell", "qty": str(qty),
@@ -1222,6 +1293,8 @@ def cmd_target(a):
     state = load_state(a.state)
     rec = _last_entry(state, sym, today)
     held, prod = _held(a.portfolio, sym)
+    if held < -1e-9 or (rec or {}).get("side") == "sell":
+        return _target_short(a, cfg, now, today, sym, rec, held, prod)
     qty = int(a.qty) if a.qty else int(round(held))
     if qty <= 0:
         raise TicketError("no %s shares in %s; pass --qty if you hold some" % (sym, a.portfolio))
@@ -1242,6 +1315,32 @@ def cmd_target(a):
                                  if replaced else ""))
     print("If Kite rejects the modify, cancel the stop (orders mode=cancel) and place a SELL LIMIT at %s: the "
           "position is unprotected for those seconds, so say so." % rupees(tgt))
+    return 0
+
+
+def _target_short(a, cfg, now, today, sym, rec, held, prod):
+    """target for an intraday short: modify the SL BUY stop into a LIMIT BUY at the target (rounded UP)."""
+    qty = int(a.qty) if a.qty else int(round(-held))
+    if qty <= 0:
+        raise TicketError("no %s short in %s; pass --qty if you are short" % (sym, a.portfolio))
+    tgt = _f(a.price) if a.price else (rec or {}).get("target")
+    if not tgt:
+        raise TicketError("no target for %s today: pass --price" % sym)
+    tgt = market.round_to_tick(tgt, "up")
+    order = {"symbol": sym, "side": "buy", "qty": str(qty), "type": "limit", "time_in_force": "day",
+             "limit_price": _p(tgt), "product": "MIS",
+             "mode": "modify", "variety": "regular", "order_id": a.stop_order_id, "order_type": "LIMIT",
+             "price": round(tgt, 2), "tool": "orders", "legacy_tool": "modify_order",
+             "why": "the short's target %s is here: modify the SL BUY stop %s into a LIMIT buy (cover), so only one "
+                    "exit order exists" % (rupees(tgt), a.stop_order_id)}
+    replaced = _write_ticket(a.orders, order, cfg, now, "ticket.py target %s on %s" % (sym, today),
+                             "Target ticket (cover a short). Nothing is sent until trader-risk passes it and you say "
+                             "yes in the chat.")
+    print("Target %s (short): %s." % (sym, plain(order)))
+    print("Wrote it to %s%s." % (a.orders, " (it replaced %d earlier proposal%s)" % (replaced, "" if replaced == 1 else "s")
+                                 if replaced else ""))
+    print("If Kite rejects the modify, cancel the stop (orders mode=cancel) and place a BUY LIMIT at %s: the short is "
+          "unprotected for those seconds, so say so." % rupees(tgt))
     return 0
 
 
@@ -1266,7 +1365,7 @@ def cmd_flatten(a):
             raise TicketError("--qty wants the whole number of shares you hold, like --qty 23")
         qty = int(round(qty))
     else:
-        qty = int(round(held))
+        qty = int(round(abs(held)))
         source = a.portfolio
         if qty <= 0:
             raise TicketError("nothing to flatten: no %s shares in %s. Check Kite (portfolio mode=positions, the "
@@ -1276,18 +1375,28 @@ def cmd_flatten(a):
     prod = (a.product or held_prod or (plan.get("product") if plan_fb else None) or "MIS").upper()
     fb = flat_by_for(now.date(), plan_fb, cfg.get("flat_by")) if prod == "MIS" else None
     p, when, src = latest_price(sym, now, a.price, a.prices)
-    lim = market.round_to_tick(p * FLATTEN_DISCOUNT, "down")
-    order = {"symbol": sym, "side": "sell", "qty": str(qty), "type": "limit", "time_in_force": "day",
+    cover = held < -1e-9 and a.qty is None or (held < -1e-9 and qty <= -held + 1e-9)
+    if cover:
+        # an intraday short: a marketable LIMIT BUY (last x 1.005, rounded up) closes it by the flat-by
+        lim = market.round_to_tick(p * (2 - FLATTEN_DISCOUNT), "up")
+    else:
+        lim = market.round_to_tick(p * FLATTEN_DISCOUNT, "down")
+    order = {"symbol": sym, "side": "buy" if cover else "sell", "qty": str(qty), "type": "limit", "time_in_force": "day",
              "limit_price": _p(lim), "product": prod}
     if a.stop_order_id:
         order.update({"mode": "modify", "variety": "regular", "order_id": a.stop_order_id, "order_type": "LIMIT",
                       "price": round(lim, 2), "tool": "orders", "legacy_tool": "modify_order"})
     else:
         order.update({"mode": "place", "variety": "regular", "exchange": "NSE", "tradingsymbol": symbols.nse_code(sym),
-                      "transaction_type": "SELL", "quantity": qty, "order_type": "LIMIT", "price": round(lim, 2),
+                      "transaction_type": "BUY" if cover else "SELL", "quantity": qty, "order_type": "LIMIT",
+                      "price": round(lim, 2),
                       "validity": "DAY", "tag": _flatten_tag(a.state, sym, now, today),
                       "tool": "orders", "legacy_tool": "place_order"})
-    order["why"] = ("flat by %s IST: closes the %s %s position before then with a marketable LIMIT at %s (last %s "
+    order["why"] = (("flat by %s IST: buys back (covers) the %s intraday short before then with a marketable LIMIT "
+                     "BUY at %s (last %s from %s x 1.005, rounded up to the tick; qty from %s)"
+                     % (fb.strftime("%H:%M") if fb else "the close", sym, rupees(lim), rupees(p), src, source))
+                    if cover else
+                    "flat by %s IST: closes the %s %s position before then with a marketable LIMIT at %s (last %s "
                     "from %s x 0.995, rounded down to the tick; qty from %s)"
                     % (fb.strftime("%H:%M") if fb else "the end of the swing", sym, prod, rupees(lim), rupees(p), src,
                        source)) if prod == "MIS" else (
@@ -1390,8 +1499,53 @@ def _sell_fill(args, price):
     return True, price, "filled at the last price %s" % rupees(price)
 
 
+def _short_entry_fill(args, price):
+    """(filled, fill price, why) for a short SALE at a quote `price` (a LIMIT sell or an SL sell)."""
+    kt = args.get("order_type")
+    lim, trg = _f(args.get("price")), _f(args.get("trigger_price"))
+    if kt == "LIMIT":
+        if price >= lim - 1e-9:
+            return True, max(price, lim), "the last price %s is at or over the sell limit %s" % (rupees(price),
+                                                                                                rupees(lim))
+        return False, None, "the last price %s is under the sell limit %s: the order rests" % (rupees(price), rupees(lim))
+    if kt == "SL":
+        if price > trg + 1e-9:
+            return False, None, "the last price %s is above the trigger %s: TRIGGER PENDING" % (rupees(price), rupees(trg))
+        if price < lim - 1e-9:
+            return False, None, "the last price %s is under the sell limit %s: triggered but not filled" % (
+                rupees(price), rupees(lim))
+        return True, price, "triggered at %s, sold inside the limit %s" % (rupees(price), rupees(lim))
+    return True, price, "a market sale fills at the last price %s" % rupees(price)
+
+
+def _buy_fill(args, price):
+    lim = _f(args.get("price"))
+    if args.get("order_type") == "LIMIT":
+        if price <= lim + 1e-9:
+            return True, min(price, lim), "the last price %s is at or under the limit %s" % (rupees(price), rupees(lim))
+        return False, None, "the last price %s is over the limit %s: the order rests" % (rupees(price), rupees(lim))
+    return True, price, "bought back at the last price %s" % rupees(price)
+
+
 def _close_trade(tr, price, when, reason, doc, a, cfg, now, today):
     q = tr["qty"]
+    if tr.get("direction") == "short":
+        chg = costs.charges(q * price, q * tr["entry_price"], tr["product"])     # buy = the cover, sell = the sale
+        apply_fill(a.portfolio, cfg, tr["symbol"], "buy", q, price, today, tr["product"], charges=chg["total"],
+                   short=True)
+        log_fill(a.state, when, today, tr["symbol"], "buy", q, price,
+                 {"kind": "exit", "product": tr["product"], "paper": True, "broker": "paper", "exit_reason": reason,
+                  "tag": tr.get("tag"), "charges": chg["total"], "short": True})
+        gross = round(q * (tr["entry_price"] - price), 2)
+        tr.update({"state": "closed", "exit_price": round(price, 2), "exit_at": ist_iso(when), "exit_reason": reason,
+                   "pnl": gross, "charges": chg["total"], "pnl_net": round(gross - chg["total"], 2)})
+        for o in doc["orders"]:
+            if o.get("trade") == tr["id"] and o.get("status") in ("OPEN", "TRIGGER PENDING"):
+                o["status"] = "CANCELLED"
+                o["note"] = "cancelled when the short was covered (%s): one exit order per position" % reason
+        return "%s %s: bought back %d at %s (%s IST) to cover the short. P&L %s before charges, %s after %s charges." % (
+            tr["symbol"], reason, q, rupees(price), when.strftime("%H:%M"), money(gross),
+            money(gross - chg["total"]), money(chg["total"]))
     chg = costs.charges(q * tr["entry_price"], q * price, tr["product"])
     apply_fill(a.portfolio, cfg, tr["symbol"], "sell", q, price, today, tr["product"], charges=chg["total"])
     log_fill(a.state, when, today, tr["symbol"], "sell", q, price,
@@ -1432,7 +1586,8 @@ def _arm(doc, tr, order, today):
                                     (order.get("plan") or {}).get("flat_by")).strftime("%H:%M")
     if tr.get("stop"):
         doc["orders"].append({"id": _paper_id(doc), "trade": tr["id"], "role": "gtt_oco" if tr.get("gtt") else "stop",
-                              "symbol": tr["symbol"], "side": "sell", "qty": tr["qty"], "product": tr["product"],
+                              "symbol": tr["symbol"], "side": "buy" if tr.get("direction") == "short" else "sell",
+                              "qty": tr["qty"], "product": tr["product"],
                               "order_type": "GTT" if tr.get("gtt") else ("SL" if tr.get("stop_limit") else "SL-M"),
                               "trigger_price": tr["stop"], "price": tr.get("stop_limit"),
                               "target": tr.get("target"), "status": "TRIGGER PENDING", "placed_at": tr["entry_at"]})
@@ -1451,10 +1606,41 @@ def _bars_after(sym, start, now):
     return out, s.provider
 
 
+def _walk_short(tr, bars):
+    """_walk mirrored for a short: the stop is ABOVE (a high touches it), the target BELOW; a bar touching both is
+    the stop; an SL buy that gaps through its limit is taken at the bar's high (conservative)."""
+    stop, lim, tgt = tr.get("stop"), tr.get("stop_limit"), tr.get("target")
+    fb = hhmm(tr.get("flat_by")) if tr.get("flat_by") else None
+    last = None
+    for st, end, o, h, l, c in bars:
+        if fb is not None and st.time() >= fb:
+            if last is not None:
+                return "flat-by %s" % tr["flat_by"], last[1], last[0]
+            return "flat-by %s" % tr["flat_by"], o, st
+        hit_stop = stop is not None and h >= stop - 1e-9
+        hit_tgt = tgt is not None and l <= tgt + 1e-9
+        if hit_stop:
+            if lim is None:
+                return "stop", max(stop, o), st
+            if o < stop:
+                return "stop", lim, st
+            if o <= lim:
+                return "stop", o, st
+            return "stop", h, st
+        if hit_tgt:
+            return "target", min(tgt, o) if o < tgt else tgt, st
+        last = (end, c)
+        if fb is not None and end.time() >= fb:
+            return "flat-by %s" % tr["flat_by"], c, end
+    return None
+
+
 def _walk(tr, bars):
     """First exit on these bars: (reason, price, time) or None. A bar that touches both the stop and the
     target counts as the stop; a gap through a level fills at the bar's open; a sell SL that gaps through
     its limit is taken at the bar's low (conservative, brokers-india.md §5)."""
+    if tr.get("direction") == "short":
+        return _walk_short(tr, bars)
     stop, lim, tgt = tr.get("stop"), tr.get("stop_limit"), tr.get("target")
     fb = hhmm(tr.get("flat_by")) if tr.get("flat_by") else None
     last = None
@@ -1515,8 +1701,11 @@ def cmd_paper(a):
         pid = _paper_id(doc)
         side = rec["side"]
         plan_budget = order_budget(order)
-        if side == "buy" and not (tool == "gtt" or args.get("mode") == "modify"):
-            # before anything is written: the buy's fill must be able to start the paper account
+        short_entry = is_short(order)
+        open_short = next((t for t in doc["trades"] if t["symbol"] == sym and t["state"] == "open"
+                           and t.get("direction") == "short"), None)
+        if (side == "buy" and not open_short or short_entry) and not (tool == "gtt" or args.get("mode") == "modify"):
+            # before anything is written: the entry's fill must be able to start the paper account
             start_budget(a.portfolio, cfg, plan_budget)
         base = {"id": pid, "symbol": sym, "side": side, "qty": int(_f(rec["qty"]) or 0), "product": rec.get("product"),
                 "order_type": args.get("order_type") or ("GTT" if tool == "gtt" else None),
@@ -1530,7 +1719,9 @@ def cmd_paper(a):
         _carry(rec, placed)
         state.setdefault("orders", []).append(placed)
         write_json(a.state, state)
-        if tool == "gtt" or args.get("mode") == "modify" or args.get("order_type") in ("SL", "SL-M") and side == "sell":
+        if tool == "gtt" or args.get("mode") == "modify" or (args.get("order_type") in ("SL", "SL-M") and side == "sell"
+                                                             and not short_entry) \
+                or (args.get("order_type") in ("SL", "SL-M") and side == "buy" and open_short):
             # a protective order: in paper the open trade's stop / target / GTT is updated
             tr = next((t for t in doc["trades"] if t["symbol"] == sym and t["state"] == "open"), None)
             if not tr:
@@ -1538,14 +1729,63 @@ def cmd_paper(a):
             if args.get("mode") == "modify" and _f(args.get("price")):
                 tr["stop"], tr["stop_limit"] = None, None
                 tr["target"] = _f(args["price"])
-                msgs.append("%s: the paper stop became a LIMIT sell at %s." % (sym, rupees(args["price"])))
-                ok, px, why = _sell_fill({"order_type": "LIMIT", "price": args["price"]}, p)
-                if ok:
-                    msgs.append(_close_trade(tr, px, when, "limit sell", doc, a, cfg, now, today))
+                if tr.get("direction") == "short":
+                    msgs.append("%s: the paper stop became a LIMIT buy at %s." % (sym, rupees(args["price"])))
+                    ok, px, why = _buy_fill({"order_type": "LIMIT", "price": args["price"]}, p)
+                    if ok:
+                        msgs.append(_close_trade(tr, px, when, "limit buy", doc, a, cfg, now, today))
+                else:
+                    msgs.append("%s: the paper stop became a LIMIT sell at %s." % (sym, rupees(args["price"])))
+                    ok, px, why = _sell_fill({"order_type": "LIMIT", "price": args["price"]}, p)
+                    if ok:
+                        msgs.append(_close_trade(tr, px, when, "limit sell", doc, a, cfg, now, today))
             else:
                 msgs.append("%s: protective order armed in the paper journal (%s)." % (sym, plain(order)))
             base["status"] = "TRIGGER PENDING"
             doc["orders"].append(base)
+        elif short_entry:
+            ok, px, why = _short_entry_fill(args, p)
+            base["status"] = "COMPLETE" if ok else ("TRIGGER PENDING" if "TRIGGER" in why else "OPEN")
+            base["note"] = why
+            doc["orders"].append(base)
+            tid = "T%d" % (len(doc["trades"]) + 1)
+            tr = {"id": tid, "symbol": sym, "product": rec.get("product") or "MIS", "qty": base["qty"],
+                  "entry_order": pid, "tag": args.get("tag"), "state": "open" if ok else "pending",
+                  "entry_limit": _f(args.get("price")), "entry_trigger": _f(args.get("trigger_price")),
+                  "placed_at": ist_iso(now), "session": session, "direction": "short"}
+            if plan_budget:
+                tr["budget"] = plan_budget
+            doc["trades"].append(tr)
+            base["trade"] = tid
+            if ok:
+                tr["entry_price"] = round(px, 2)
+                tr["entry_at"] = ist_iso(now)
+                msgs.extend(_new_account_note(a.portfolio, cfg, plan_budget))
+                apply_fill(a.portfolio, cfg, sym, "sell", base["qty"], px, today, tr["product"], budget=plan_budget,
+                           short=True)
+                log_fill(a.state, now, today, sym, "sell", base["qty"], px,
+                         {"kind": "entry", "product": tr["product"], "paper": True, "broker": "paper",
+                          "tag": args.get("tag"), "broker_order_id": pid, "short": True})
+                _arm(doc, tr, order, today)
+                msgs.append("PAPER fill: SHORT SALE, SELL %d %s at %s (%s, %s; %s)." % (
+                    base["qty"], sym, rupees(px), why, src, when.strftime("%H:%M IST")))
+                if tr.get("stop"):
+                    msgs.append("Armed: SL BUY stop %s%s, target %s (a limit buy), bought back by %s IST." % (
+                        rupees(tr["stop"]), (" (limit %s)" % rupees(tr["stop_limit"])) if tr.get("stop_limit") else "",
+                        rupees(tr["target"]) if tr.get("target") else "none", tr.get("flat_by") or "the flat-by"))
+                msgs.append("Check it later with: ticket.py paper (it reads the 5-minute bars since the fill).")
+            else:
+                msgs.append("PAPER: SHORT SALE of %d %s not filled yet: %s. ticket.py paper checks it again on the next "
+                            "bars." % (base["qty"], sym, why))
+        elif side == "buy" and open_short:
+            ok, px, why = _buy_fill(args, p)
+            base["status"] = "COMPLETE" if ok else "OPEN"
+            base["note"] = why
+            doc["orders"].append(base)
+            if ok:
+                msgs.append(_close_trade(open_short, px, when, "bought back by your order", doc, a, cfg, now, today))
+            else:
+                msgs.append("PAPER: BUY %d %s (cover) not filled yet: %s." % (base["qty"], sym, why))
         elif side == "buy":
             if amo:
                 ok, px = False, None
@@ -1629,7 +1869,17 @@ def cmd_paper(a):
                     continue
                 bars = [b for b in bars if b[0].date().isoformat() == session]     # a DAY order: its own session
                 filled = None
+                shorting = tr.get("direction") == "short"
                 for st, end, o, h, l, c in bars:
+                    if shorting:
+                        if tr.get("entry_trigger"):
+                            if l <= tr["entry_trigger"] + 1e-9 and min(o, tr["entry_trigger"]) >= tr["entry_limit"] - 1e-9:
+                                filled = (min(o, tr["entry_trigger"]), st)
+                                break
+                        elif h >= tr["entry_limit"] - 1e-9:
+                            filled = (max(o, tr["entry_limit"]), st)
+                            break
+                        continue
                     if tr.get("entry_trigger"):
                         if h >= tr["entry_trigger"] - 1e-9 and max(o, tr["entry_trigger"]) <= tr["entry_limit"] + 1e-9:
                             filled = (max(o, tr["entry_trigger"]), st)
@@ -1656,9 +1906,10 @@ def cmd_paper(a):
                         o["status"] = "COMPLETE"
                         o["note"] = "filled at %s (%s IST bar)" % (rupees(px), st.strftime("%H:%M"))
                 msgs.extend(_new_account_note(a.portfolio, cfg, tr.get("budget")))
-                apply_fill(a.portfolio, cfg, sym, "buy", tr["qty"], px, st.date().isoformat(), tr["product"],
-                           budget=tr.get("budget"))
-                log_fill(a.state, st, st.date().isoformat(), sym, "buy", tr["qty"], px,
+                eside = "sell" if shorting else "buy"
+                apply_fill(a.portfolio, cfg, sym, eside, tr["qty"], px, st.date().isoformat(), tr["product"],
+                           budget=tr.get("budget"), short=shorting)
+                log_fill(a.state, st, st.date().isoformat(), sym, eside, tr["qty"], px,
                          {"kind": "entry", "product": tr["product"], "paper": True, "broker": "paper"})
                 order = {"legs": [], "stop_loss_stop_price": None}
                 for r in reversed(state.get("orders", [])):
@@ -1667,7 +1918,8 @@ def cmd_paper(a):
                                  "flat_by": r.get("flat_by")}
                         break
                 _arm(doc, tr, order, st.date().isoformat())
-                msgs.append("%s: PAPER fill BUY %d at %s (%s IST)." % (sym, tr["qty"], rupees(px), st.strftime("%H:%M")))
+                msgs.append("%s: PAPER fill %s %d at %s (%s IST)." % (sym, "SHORT SALE, SELL" if shorting else "BUY",
+                                                                     tr["qty"], rupees(px), st.strftime("%H:%M")))
                 bars = [b for b in bars if b[0] > st]
             hit = _walk(tr, bars)
             fbt = hhmm(tr.get("flat_by")) if tr.get("flat_by") else None
