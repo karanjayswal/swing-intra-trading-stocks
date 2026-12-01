@@ -125,6 +125,24 @@ duration_summary(sim, *, p_hit=None, analog=None, series=None, long_sim=None, st
   ETA are given only when the longer simulation reaches the target on at least 20% of its paths
   (LONG_MIN_P); with fewer hits they would just echo the longer horizon's end, so median, eta and
   eta_label are None and the label says the target is not reached in most paths even then.
+
+Intraday short sales (side="short", added 2026-12-01; docs/design/shorts-zones.md)
+  first_passage(..., side="short"), p_fill(..., side="short") and analogs(..., side="short") read the same
+  past bars in the falling direction: the target is BELOW the entry, the stop ABOVE it.
+  first_passage / p_fill walk the reciprocal mirror of the series (mirror_series: o' = K^2/o, h' = K^2/l,
+  l' = K^2/h, c' = K^2/c, so every ratio to the prior close is inverted and a fall becomes a rise of the same
+  log size), with the mirrored levels E^2/stop and E^2/target; the exits are mapped back. So the same rules
+  hold mirrored: a bar that OPENS at or beyond a level exits at the open; a bar that touches both the stop
+  (its high) and the target (its low) counts as the STOP (conservative); the intraday horizon still ends at
+  the session's flat-by; same slots, same blocks, same seeds as the long side. A short on a series gives
+  exactly the odds of the long on its mirror (tests/test_shorts.py). For a short: ev_r and r_at_target are in
+  R = stop - entry; mfe_pct / mfe_grid are the FALL below the entry in % before the stop (positive = in the
+  trade's favour; realistic_target_pct reads them as the realistic fall); close_pct stays the price change
+  from the entry (negative = a gain for the short); the result carries "side". p_fill gives the odds that a
+  SELL-stop at `trigger` trades (a low at or below it; 1.0 when it is at or above the last close).
+  analogs(side="short"): a sell-stop fills when a low reaches the trigger (at the open if it gaps below it),
+  a sell limit when a high reaches it, a market entry at the setup's entry; target = entry x (1 - pct/100)
+  rounded UP to the tick (closer to the entry); a fill bar's high at the stop is the stop.
 """
 
 import datetime
@@ -136,7 +154,7 @@ from datetime import date, time, timedelta
 from nsetrader import market
 
 __all__ = ["first_passage", "p_fill", "analogs", "history_from_detector", "realistic_target_pct",
-           "duration_summary", "seed_for", "format_minutes", "SimulationError",
+           "duration_summary", "seed_for", "format_minutes", "SimulationError", "mirror_series", "SIDES",
            "UNLIKELY_P", "LONG_FACTOR", "LONG_MIN_P", "FILL_SESSIONS"]
 
 DEFAULT_N = 3000
@@ -150,6 +168,8 @@ LONG_MIN_P = 0.2         # ... and gives a typical time / ETA only when it hits 
 FILL_SESSIONS = 2        # a swing buy-stop must trade within this many sessions
 HISTORY_WEIGHT_N = 30    # analog weight = min(n / 30, 0.5)
 MAX_HISTORY_WEIGHT = 0.5
+
+SIDES = ("long", "short")
 
 _IST_OFF = 19800
 _OPEN_MIN = market.OPEN.hour * 60 + market.OPEN.minute
@@ -274,6 +294,46 @@ def _check_levels(entry, stop, target):
     if target <= entry:
         raise SimulationError("the target (%.2f) must be above the entry (%.2f)" % (target, entry))
     return entry, stop, target
+
+
+def _side(side):
+    sd = str(side or "long").strip().lower()
+    if sd not in SIDES:
+        raise SimulationError("side must be long or short, not %r" % (side,))
+    return sd
+
+
+def _check_short_levels(entry, stop, target):
+    entry, stop, target = float(entry), float(stop), float(target)
+    if not (entry > 0 and stop > 0 and target > 0):
+        raise SimulationError("entry, stop and target must be positive prices")
+    if stop <= entry:
+        raise SimulationError("the stop (%.2f) must be above the entry (%.2f) for a short sale" % (stop, entry))
+    if target >= entry:
+        raise SimulationError("the target (%.2f) must be below the entry (%.2f) for a short sale" % (target, entry))
+    return entry, stop, target
+
+
+def mirror_series(series, k=None):
+    """The reciprocal mirror of a Series (a data.Series of the same symbol, interval, times and volumes): open'
+    = k^2/open, high' = k^2/low, low' = k^2/high, close' = k^2/close, k = the last close by default. Every bar's
+    ratios to the prior close are inverted, so a short on `series` is a long on the mirror (levels mirrored the
+    same way). A non-positive price stays 0 (the bar is then skipped, as in the original)."""
+    from nsetrader import data as _data
+    if not len(series):
+        return series
+    if k is None:
+        k = next((x for x in reversed(series.c) if x and x > 0), 1.0)
+    k2 = float(k) * float(k)
+
+    def inv(x):
+        return k2 / x if (x is not None and x > 0) else 0.0
+    return _data.Series(series.symbol, series.interval, getattr(series, "provider", "mirror"), list(series.t),
+                        [inv(x) for x in series.o], [inv(x) for x in series.l], [inv(x) for x in series.h],
+                        [inv(x) for x in series.c], list(series.v), adjusted=getattr(series, "adjusted", False),
+                        fetched_at=getattr(series, "fetched_at", 0),
+                        last_bar_complete=getattr(series, "last_bar_complete", True),
+                        notes=list(getattr(series, "notes", []) or []))
 
 
 def _last_complete(series):
@@ -672,24 +732,40 @@ def _plan(series, horizon_bars, *, block, lookback_bars, slot_aware, flat_by, st
 
 def first_passage(series, entry, stop, target, horizon_bars, *, n=DEFAULT_N, seed=None, block=5,
                   lookback_bars=500, slot_aware=False, flat_by=None, start=None,
-                  lookback_sessions=LOOKBACK_SESSIONS, carry_overnight=False):
-    """Odds of target first / stop first / neither within the horizon; see the module docstring."""
-    entry, stop, target = _check_levels(entry, stop, target)
+                  lookback_sessions=LOOKBACK_SESSIONS, carry_overnight=False, side="long"):
+    """Odds of target first / stop first / neither within the horizon; see the module docstring.
+    side="short": a short sale (stop above, target below), walked on the mirrored series."""
+    side = _side(side)
+    if side == "short":
+        entry, stop, target = _check_short_levels(entry, stop, target)
+        walk_series = mirror_series(series, entry)
+        w_stop, w_target = entry * entry / stop, entry * entry / target
+    else:
+        entry, stop, target = _check_levels(entry, stop, target)
+        walk_series, w_stop, w_target = series, stop, target
     n = int(n)
     if n < 1:
         raise SimulationError("n must be at least 1")
-    plan = _plan(series, horizon_bars, block=block, lookback_bars=lookback_bars, slot_aware=slot_aware,
+    plan = _plan(walk_series, horizon_bars, block=block, lookback_bars=lookback_bars, slot_aware=slot_aware,
                  flat_by=flat_by, start=start, lookback_sessions=lookback_sessions,
                  carry_overnight=carry_overnight)
     if seed is None:
         seed = seed_for(series.symbol, plan["as_of"])
     seed = int(seed)
     horizon = plan["horizon"]
-    n_t, n_s, hist, exits, mfes = _walk(plan["segs"], entry, stop, target, n, seed, horizon)
-    risk = entry - stop
-    r_vals = [(x - entry) / risk for x in exits]
+    n_t, n_s, hist, exits, mfes = _walk(plan["segs"], entry, w_stop, w_target, n, seed, horizon)
+    if side == "short":
+        e2 = entry * entry
+        exits = [e2 / x if x > 0 else x for x in exits]
+        mfes = [e2 / x if x > 0 else x for x in mfes]            # the lowest price before the stop
+        risk = stop - entry
+        r_vals = [(entry - x) / risk for x in exits]
+        mfe_pct = sorted((1.0 - x / entry) * 100.0 for x in mfes)
+    else:
+        risk = entry - stop
+        r_vals = [(x - entry) / risk for x in exits]
+        mfe_pct = sorted((x / entry - 1.0) * 100.0 for x in mfes)
     close_pct = sorted((x / entry - 1.0) * 100.0 for x in exits)
-    mfe_pct = sorted((x / entry - 1.0) * 100.0 for x in mfes)
     bars_to = None
     if n_t:
         hits = []
@@ -717,7 +793,7 @@ def first_passage(series, entry, stop, target, horizon_bars, *, n=DEFAULT_N, see
                       "p95": round(_q(close_pct, 0.95), 3),
                       "mean": round(sum(close_pct) / n, 3)},
         "ev_r": round(sum(r_vals) / n, 4),
-        "r_at_target": round((target - entry) / risk, 4),
+        "r_at_target": round(abs(target - entry) / risk, 4),
         "n": n,
         "seed": seed,
         "mode": plan["mode"],
@@ -728,12 +804,15 @@ def first_passage(series, entry, stop, target, horizon_bars, *, n=DEFAULT_N, see
         "flat_by": plan["flat_by"],
         "bar_minutes": plan["bar_minutes"],
         "pool": plan["pool"],
-        "method": plan["method"].replace("{:,}", "{:,}".format(n)),
+        "method": plan["method"].replace("{:,}", "{:,}".format(n)) + (
+            " (a short sale: the same bars read in the falling direction)" if side == "short" else ""),
+        "side": side,
         "inputs": {"symbol": series.symbol, "entry": entry, "stop": stop, "target": target,
                    "horizon_bars": horizon, "n": n, "seed": seed, "block": block,
                    "lookback_bars": lookback_bars, "slot_aware": bool(slot_aware),
                    "flat_by": plan["flat_by"], "start": plan["start"],
-                   "lookback_sessions": lookback_sessions, "carry_overnight": bool(carry_overnight)},
+                   "lookback_sessions": lookback_sessions, "carry_overnight": bool(carry_overnight),
+                   "side": side},
     }
     if plan["mode"] == "intraday":
         out["session_date"] = plan["session_date"]
@@ -743,11 +822,24 @@ def first_passage(series, entry, stop, target, horizon_bars, *, n=DEFAULT_N, see
 # ------------------------------------------------------------------ buy-stop fill odds
 
 def p_fill(series, trigger, *, horizon_bars=None, n=DEFAULT_N, seed=None, block=5, lookback_bars=500,
-           slot_aware=False, until=None, start=None, lookback_sessions=LOOKBACK_SESSIONS):
-    """Probability that a buy-stop at `trigger` trades in time; see the module docstring."""
+           slot_aware=False, until=None, start=None, lookback_sessions=LOOKBACK_SESSIONS, side="long"):
+    """Probability that a buy-stop at `trigger` trades in time; see the module docstring. side="short": a
+    SELL-stop below the price (a low at or below the trigger), read on the mirrored series."""
     trigger = float(trigger)
     if not len(series):
         raise SimulationError("no bars for %s" % getattr(series, "symbol", "?"))
+    if _side(side) == "short":
+        if trigger <= 0:
+            raise SimulationError("the trigger must be a positive price")
+        last = _last_complete(series)
+        if last < 0:
+            raise SimulationError("no complete bars for %s" % series.symbol)
+        k = series.c[last]
+        if trigger >= k:
+            return 1.0
+        return p_fill(mirror_series(series, k), k * k / trigger, horizon_bars=horizon_bars, n=n, seed=seed,
+                      block=block, lookback_bars=lookback_bars, slot_aware=slot_aware, until=until, start=start,
+                      lookback_sessions=lookback_sessions)
     last = _last_complete(series)
     if last < 0:
         raise SimulationError("no complete bars for %s" % series.symbol)
@@ -834,8 +926,23 @@ def _bar_outcome(o, h, l, stop, target):  # noqa: E741
     return None
 
 
-def analogs(series, setup_id, target_pct, horizon_bars, *, detector=None, history=None, max_events=200):
-    """Past signals of the setup walked forward; see the module docstring."""
+def _bar_outcome_short(o, h, l, stop, target):  # noqa: E741
+    """The mirror of _bar_outcome for a short (stop above, target below)."""
+    if o >= stop:
+        return "stop", o
+    if o <= target:
+        return "target", o
+    if h >= stop:
+        return "stop", stop
+    if l <= target:
+        return "target", target
+    return None
+
+
+def analogs(series, setup_id, target_pct, horizon_bars, *, detector=None, history=None, max_events=200,
+            side="long"):
+    """Past signals of the setup walked forward; see the module docstring (side="short": a short sale)."""
+    short = _side(side) == "short"
     if history is None:
         if detector is None:
             raise ValueError("analogs needs a detector(series, i) or a history(series, setup_id) callable")
@@ -874,11 +981,18 @@ def analogs(series, setup_id, target_pct, horizon_bars, *, detector=None, histor
         entry = float(getattr(s, "entry"))
         stop = float(getattr(s, "stop"))
         etype = getattr(s, "entry_type", None) or "stop"
-        if not (entry > 0 and 0 < stop < entry):
-            continue
-        target = market.round_to_tick(entry * (1.0 + target_pct / 100.0), "down")
-        if target <= entry:
-            continue
+        if short:
+            if not (0 < entry < stop):
+                continue
+            target = market.round_to_tick(entry * (1.0 - target_pct / 100.0), "up")
+            if not 0 < target < entry:
+                continue
+        else:
+            if not (entry > 0 and 0 < stop < entry):
+                continue
+            target = market.round_to_tick(entry * (1.0 + target_pct / 100.0), "down")
+            if target <= entry:
+                continue
         # the bars of the period and the fill window
         if intraday:
             d = day_of[i]
@@ -910,7 +1024,15 @@ def analogs(series, setup_id, target_pct, horizon_bars, *, detector=None, histor
             walk = period
         else:
             for j in fill_bars:
-                if etype == "limit":
+                if short:
+                    if etype == "limit":                 # a sell limit above: a high reaches it
+                        if h[j] >= entry:
+                            f, fill = j, (o[j] if o[j] > entry else entry)
+                            break
+                    elif l[j] <= entry:                  # a sell-stop below: a low reaches it
+                        f, fill = j, (o[j] if o[j] < entry else entry)
+                        break
+                elif etype == "limit":
                     if l[j] <= entry:
                         f, fill = j, (o[j] if o[j] < entry else entry)
                         break
@@ -924,13 +1046,19 @@ def analogs(series, setup_id, target_pct, horizon_bars, *, detector=None, histor
         outcome, exit_px, exit_bar = None, None, None
         if etype != "market":
             # the fill bar itself: a stop touch is the stop; a target touch counts after a buy-stop fill
-            if l[f] <= stop:
+            if short:
+                if h[f] >= stop:
+                    outcome, exit_px, exit_bar = "stop", max(stop, fill), f
+                elif etype == "stop" and l[f] <= target:
+                    outcome, exit_px, exit_bar = "target", min(target, fill), f
+            elif l[f] <= stop:
                 outcome, exit_px, exit_bar = "stop", min(stop, fill), f
             elif etype == "stop" and h[f] >= target:
                 outcome, exit_px, exit_bar = "target", max(target, fill), f
+        bar_rule = _bar_outcome_short if short else _bar_outcome
         if outcome is None:
             for j in walk:
-                res = _bar_outcome(o[j], h[j], l[j], stop, target)
+                res = bar_rule(o[j], h[j], l[j], stop, target)
                 if res:
                     outcome, exit_px = res
                     exit_bar = j
@@ -941,13 +1069,14 @@ def analogs(series, setup_id, target_pct, horizon_bars, *, detector=None, histor
             exit_px = float(c[exit_bar])
         counts[outcome] += 1
         busy_until = exit_bar
-        risk = fill - stop
+        risk = (stop - fill) if short else (fill - stop)
         bar_no = period.index(exit_bar) + 1 if exit_bar in period else 0
         when = (market.to_ist(t[i]).strftime("%Y-%m-%d %H:%M") if intraday else series.date(i).isoformat())
         events.append({"date": when, "i": i, "entry_type": etype, "trigger": entry, "fill": round(fill, 4),
                        "stop": stop, "target": target, "outcome": outcome, "exit": round(exit_px, 4),
                        "bars": bar_no, "exit_i": exit_bar,
-                       "r": round((exit_px - fill) / risk, 3) if risk > 0 else None})
+                       "r": round(((fill - exit_px) if short else (exit_px - fill)) / risk, 3)
+                       if risk > 0 else None})
     n = len(events)
     hits = sorted(e["bars"] for e in events if e["outcome"] == "target")
     rs = [e["r"] for e in events if e["r"] is not None]
@@ -968,6 +1097,7 @@ def analogs(series, setup_id, target_pct, horizon_bars, *, detector=None, histor
         "p_fill": round(n / tried, 4) if tried else None,
         "ev_r": round(sum(rs) / len(rs), 4) if rs else None,
         "unit": "bars" if intraday else "sessions",
+        "side": "short" if short else "long",
         "events": events,
     }
 
@@ -1038,7 +1168,8 @@ def duration_summary(sim, *, p_hit=None, analog=None, series=None, long_sim=None
             inp = dict(sim.get("inputs") or {})
             kw = {"n": inp.get("n", DEFAULT_N), "seed": inp.get("seed"), "block": inp.get("block", 5),
                   "lookback_bars": inp.get("lookback_bars", 500), "slot_aware": inp.get("slot_aware", False),
-                  "lookback_sessions": inp.get("lookback_sessions", LOOKBACK_SESSIONS)}
+                  "lookback_sessions": inp.get("lookback_sessions", LOOKBACK_SESSIONS),
+                  "side": inp.get("side", "long")}
             if intraday:
                 kw.update(flat_by=inp.get("flat_by"), start=datetime.datetime.fromisoformat(inp["start"]),
                           carry_overnight=True)
