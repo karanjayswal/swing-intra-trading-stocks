@@ -1,0 +1,69 @@
+{
+"barData": {
+"priceBars": [
+{
+"open": "352.8650",
+"high": "354.3400",
+"low": "340.5600",
+"close": "342.5600",
+"volume": 80692545,
+"tradeTime": "20261120000000",
+"tradeTimeinMills": 1795150800000
+},
+{
+"open": "347.8700",
+"high": "352.6000",
+"low": "345.4422",
+"close": "349.0800",
+"volume": 58588703,
+"tradeTime": "20261123000000",
+"tradeTimeinMills": 1795410000000
+},
+{
+"open": "348.0600",
+"high": "354.4000",
+"low": "345.8800",
+"close": "354.0700",
+"volume": 41270446,
+"tradeTime": "20261124000000",
+"tradeTimeinMills": 1795496400000
+},
+{
+"open": "353.4750",
+"high": "356.7500",
+"low": "345.1300",
+"close": "355.5800",
+"volume": 54285255,
+"tradeTime": "20261125000000",
+"tradeTimeinMills": 1795582800000
+},
+{
+"open": "358.2100",
+"high": "359.5000",
+"low": "355.6400",
+"close": "358.5400",
+"volume": 22674694,
+"tradeTime": "20261127000000",
+"tradeTimeinMills": 1795755600000
+},
+{
+"open": "359.0450",
+"high": "359.4400",
+"low": "352.1100",
+"close": "354.0000",
+"volume": 62214861,
+"tradeTime": "20261130000000",
+"tradeTimeinMills": 1796014800000
+}
+],
+"symbol": "36276",
+"companyName": "Apple Inc.",
+"exchange": null
+},
+"requestDetails": {
+"symbol": "AAPL",
+"startTime": "20241202000000",
+"endTime": "20261201060540",
+"adjusted": "ADJUSTED"
+}
+}
