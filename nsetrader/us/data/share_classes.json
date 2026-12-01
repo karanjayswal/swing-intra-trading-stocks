@@ -1,0 +1,10 @@
+{
+ "note": "CUSIP to ticker for share classes a name match cannot tell apart. From trader-skill's trader-copycat/share_classes.json (MIT, (c) 2026 Jake Schincariol), each checked there against OpenFIGI on 2026-10-13.",
+ "verified": "2026-10-13",
+ "cusips": {
+  "02079K305": "GOOGL",
+  "02079K107": "GOOG",
+  "084670108": "BRK.A",
+  "084670702": "BRK.B"
+ }
+}
