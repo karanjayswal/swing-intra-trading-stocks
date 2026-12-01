@@ -1125,35 +1125,66 @@
   }
 
   // ------------------------------------------------------------------ news
+  // Headlines come from one source, The Economic Times; NSE announcements are the company's own filings ("NSE filing").
+  // The tone chip is the validated word list (-4..+4) that feeds the 0-100 news score; a Gemini reading, when there is
+  // one, is shown beside it and never blended into the score (docs/design/news.md 6).
   function sentChip(it) {
     const lab = it.label || (it.sentiment >= 1 ? "positive" : it.sentiment <= -1 ? "negative" : "neutral");
     const tone = lab === "positive" ? "up" : lab === "negative" ? "down" : "flat";
-    return h("span", { class: "sent sent--" + tone, title: ok(it.sentiment) ? "Tone score " + signed(it.sentiment, 1) + " (−4 to +4)" + (it.why ? ": " + it.why : "") : null },
+    return h("span", { class: "sent sent--" + tone, title: ok(it.sentiment) ? "Word-list tone " + signed(it.sentiment, 1) + " (−4 to +4)" + (it.why ? ": " + it.why : "") : null },
       icon(tone === "up" ? "up" : tone === "down" ? "down" : "minus"), upFirst(lab) + (it.unconfirmed ? " · unconfirmed" : ""));
   }
+  function geminiChip(g) {
+    if (!g || !ok(g.sentiment)) return null;
+    const lab = g.label || (g.sentiment >= 0.25 ? "bullish" : g.sentiment <= -0.25 ? "bearish" : "neutral");
+    const tone = lab === "bullish" ? "up" : lab === "bearish" ? "down" : "flat";
+    return h("span", { class: "sent sent--ai sent--" + tone, title: ["Gemini's reading, −1 to +1; shown beside the score, never blended into it", g.reason || null,
+      ok(g.relevance) ? "relevance " + nf(2).format(g.relevance) : null, g.horizon && g.horizon !== "unclear" ? "horizon " + g.horizon : null].filter(Boolean).join(" · ") },
+      h("span", { class: "sent__by", text: "Gemini" }), upFirst(lab) + " " + signed(g.sentiment, 2));
+  }
+  function isFiling(it) { return it.official === true || it.kind === "filing" || it.source === "NSE filing"; }
   function newsCard(r) {
     const n = r.news || {};
     if (n.available === false) return card("az-news", "az-news-title", [cardHead("az-news-title", "News"), unavailable(n, "News is")]);
     const items = n.items || [];
     const first = items.slice(0, 7);
-    const row = (it) => h("li", { class: "news-item" },
-      sentChip(it),
-      h("div", { class: "news-item__body" },
-        link(it.url, it.title, "news-item__title"),
-        h("p", { class: "news-item__meta" }, [it.source, it.published ? dayLabel(it.published) + " " + timeLabel(it.published) + " IST" : null].filter(Boolean).join(" · "),
-          (it.tags || []).map((t) => h("span", { class: "tag", text: t })), it.outlets > 1 ? h("span", { class: "tag tag--story", text: it.outlets + " outlets, one story" }) : null)));
+    const row = (it) => {
+      const filing = isFiling(it);
+      const src = filing ? "NSE filing" : (it.source || "The Economic Times");
+      const pub = !filing && it.publisher && it.publisher !== src ? it.publisher : null;
+      return h("li", { class: "news-item" + (filing ? " news-item--filing" : "") },
+        sentChip(it),
+        h("div", { class: "news-item__body" },
+          link(it.url, it.title, "news-item__title"),
+          h("p", { class: "news-item__meta" }, filing ? h("span", { class: "tag tag--filing", text: "NSE filing" }) : null,
+            h("span", { text: [filing ? null : src, pub, it.published ? dayLabel(it.published) + " " + timeLabel(it.published) + " IST" : null].filter(Boolean).join(" · ") }),
+            geminiChip(it.gemini),
+            (it.tags || []).map((t) => h("span", { class: "tag", text: t })),
+            it.outlets > 1 ? h("span", { class: "tag tag--story", text: it.outlets + " articles, one story" }) : null),
+          it.gemini && it.gemini.reason ? h("p", { class: "news-item__why", text: "Gemini: " + it.gemini.reason }) : null));
+    };
     const list = h("ul", { class: "news-list" }, first.map(row));
-    const more = items.length > first.length ? h("button", { type: "button", class: "btn btn--ghost btn--sm", "aria-expanded": "false" }, "Show all " + items.length + " headlines") : null;
+    const more = items.length > first.length ? h("button", { type: "button", class: "btn btn--ghost btn--sm", "aria-expanded": "false" }, "Show all " + items.length + " items") : null;
     if (more) more.addEventListener("click", () => { items.slice(first.length).forEach((it) => list.append(row(it))); more.remove(); });
     const up = n.upcoming || [];
+    const cov = n.coverage || {};
+    const nh = ok(cov.headlines) ? cov.headlines : items.filter((x) => !isFiling(x)).length;
+    const nf_ = ok(cov.filings) ? cov.filings : items.filter(isFiling).length;
+    const counts = plural(nh, (n.source || "Economic Times") === "The Economic Times" || !n.source ? "Economic Times headline" : "headline") + " and " + plural(nf_, "NSE filing") +
+      (ok(n.stories) ? " · " + n.stories + (n.stories === 1 ? " story" : " stories") : "") + " in the last " + (n.days || 30) + " days";
+    const g = n.gemini || {};
+    const engine = n.engine || g.engine || null;
+    const engineLine = engine ? h("div", { class: "az-news__engine" }, A.engineChip ? A.engineChip(engine, n.engine_reason || g.reason, g.model) : null,
+      h("span", { class: "az-small", text: (g.note && engine !== "lexicon" ? upFirst(g.note).replace(/\.?$/, ". ") : "") + "The 0-100 news score stays on the validated word list" + (engine === "lexicon" ? "." : "; Gemini's readings are shown beside the headlines and never change it.") })) : null;
     return card("az-news", "az-news-title", [
-      cardHead("az-news-title", "News", scoreChip(n.score, n.label), (ok(n.stories) ? n.stories + (n.stories === 1 ? " story" : " stories") : "") + (ok(n.items_count) ? " (" + n.items_count + " headlines)" : "") + " in the last " + (n.days || 30) + " days"),
+      cardHead("az-news-title", "News", scoreChip(n.score, n.label), counts),
+      engineLine,
       n.summary ? h("p", { class: "az-lede", text: n.summary }) : null,
-      items.length ? list : h("p", { class: "muted", text: "No headlines about this company in the last " + (n.days || 30) + " days." }),
+      items.length ? list : h("p", { class: "muted", text: "No Economic Times headline or NSE filing about this company in the last " + (n.days || 30) + " days." }),
       more,
       h("div", { class: "az-upcoming" }, h("h3", { class: "az-h3", text: "Upcoming" }),
         up.length ? h("ul", { class: "cal-list" }, up.map((e) => h("li", null, h("b", { text: dayLabel(e.date) }), h("span", { text: e.event })))) : h("p", { class: "muted", text: n.upcoming_note || "No board meeting or results date filed with NSE yet." })),
-      h("p", { class: "az-small", text: n.note || "Headlines are leads, not facts: open the story before acting on it." }),
+      h("p", { class: "az-small", text: (n.note || "Headlines are leads, not facts: open the story before acting on it.") + ((n.sources || []).length ? " Sources: " + n.sources.map((x) => (x && typeof x === "object" ? x.name : x)).filter(Boolean).join(", ") + "." : "") }),
     ]);
   }
 
