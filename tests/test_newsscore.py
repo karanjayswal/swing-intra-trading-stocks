@@ -15,11 +15,12 @@ import tempfile
 import unittest
 import urllib.parse
 
-from nsetrader import net, newsscore
+from nsetrader import net, newsfeed, newsscore
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NEWS = os.path.join(ROOT, "tests", "fixtures", "skills", "trader-news")
 STOCK = os.path.join(ROOT, "tests", "fixtures", "stock")
+ETNEWS = os.path.join(ROOT, "tests", "fixtures", "news")
 UTC = datetime.timezone.utc
 NAMES = {"Reliance Industries": "RELIANCE", "Tata Consultancy Services": "TCS", "Mahindra & Mahindra": "M&M",
          "Bajaj Auto": "BAJAJ-AUTO"}
@@ -52,8 +53,15 @@ class FakeNet(object):
                 return self.google
             for name, code in NAMES.items():
                 if '"%s"' % name in u:
+                    if "site:economictimes.indiatimes.com" in u:      # the ET site search (since 2026-12-01)
+                        return raw(ETNEWS, "gn-et-%s.xml" % code)
                     return raw(NEWS, "google-%s.xml" % code)
             return EMPTY_RSS
+        if "economictimes.indiatimes.com" in url:                         # ET section feeds
+            for feed, (path, _) in newsfeed.FEEDS.items():
+                if url.endswith(path):
+                    p = os.path.join(ETNEWS, "et-%s.xml" % feed)
+                    return raw(p) if os.path.exists(p) else EMPTY_RSS
         if "corporate-announcements" in url:
             code = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query)["symbol"][0]
             p = os.path.join(self.nse_dir, "nse-%s.json" % code)
@@ -70,7 +78,8 @@ class Base(unittest.TestCase):
 
     def setUp(self):
         self.saved = {k: os.environ.get(k) for k in ("NSETRADER_NOW", "NSETRADER_CACHE", "NSETRADER_FIXTURES",
-                                                      "NSETRADER_PROVIDERS")}
+                                                      "NSETRADER_PROVIDERS", "NSETRADER_GEMINI")}
+        os.environ["NSETRADER_GEMINI"] = "0"          # deterministic offline: the lexicon only
         self.cache = tempfile.mkdtemp(prefix="newsscore-")
         os.environ["NSETRADER_CACHE"] = self.cache
         os.environ["NSETRADER_NOW"] = self.NOW
@@ -344,22 +353,35 @@ class Pillar(unittest.TestCase):
 
 class NewsBlock(Base):
     def test_worked_examples(self):
-        # method doc §3.6, as of 24-Nov 10:00 IST, 1 week (half-life 72 h): RELIANCE 56, M&M 50, BAJAJ-AUTO 50
+        # as of 24-Nov 10:00 IST, 1 week (half-life 72 h), headlines from The Economic Times only (since
+        # 2026-12-01; tests/fixtures/news/gn-et-*.xml) + NSE filings. Before the switch the multi-outlet Google
+        # captures gave RELIANCE 56 (10 stories, a promoter-buying story from 2 outlets), M&M 50, BAJAJ-AUTO 50.
         fake = self.stub()
         r = newsscore.news("RELIANCE")
         self.assertTrue(r["available"])
-        self.assertEqual((r["symbol"], r["score"], r["label"]), ("RELIANCE.NS", 56, "Mildly positive"))
-        self.assertEqual(r["stories"], 10)
-        self.assertIn("Promoters Buy 4.26 Lakh Shares", r["drivers"][0]["title"].title())
-        self.assertEqual(r["drivers"][0]["outlets"], 2)
+        self.assertEqual((r["symbol"], r["score"], r["label"]), ("RELIANCE.NS", 51, "Neutral"))
+        self.assertEqual(r["stories"], 6)
+        self.assertEqual((r["coverage"]["headlines"], r["coverage"]["filings"]), (18, 5))
+        self.assertIn("Indian refiners race to secure oil tankers", r["drivers"][0]["title"])
+        self.assertEqual(r["drivers"][0]["outlets"], 1)                         # one source: breadth 1
+        self.assertEqual(r["source"], "The Economic Times")
+        heads = [i for i in r["items"] if i["kind"] == "headline"]
+        self.assertTrue(heads)
+        self.assertEqual({i["source"] for i in heads}, {"The Economic Times"})
+        self.assertEqual({i["source"] for i in r["items"] if i["kind"] == "filing"}, {"NSE filing"})
+        self.assertTrue(all(i["official"] for i in r["items"] if i["kind"] == "filing"))
+        self.assertEqual((r["pillar_engine"], r["engine"]), ("lexicon", "lexicon"))
+        self.assertIn("NSETRADER_GEMINI=0", r["engine_reason"])
         mm = newsscore.news("M&M.NS")
         self.assertEqual((mm["score"], mm["label"]), (50, "Neutral"))
         self.assertEqual(mm["coverage"]["procedural"], 9)
         bj = newsscore.news("BAJAJ-AUTO.NS")
-        self.assertEqual((bj["score"], bj["label"], bj["stories"]), (50, "No recent news", 0))
+        self.assertEqual((bj["score"], bj["label"], bj["stories"]), (53, "Neutral", 4))
         hosts = {urllib.parse.urlsplit(u).hostname for u in fake.urls}
-        self.assertEqual(hosts, {"news.google.com", "www.nseindia.com"})         # no Moneycontrol, no Yahoo
-        self.assertIn("q=%22Mahindra+%26+Mahindra%22+NSE+when%3A30d", "".join(fake.urls))
+        self.assertEqual(hosts, {"news.google.com", "www.nseindia.com",          # no Moneycontrol, no Yahoo
+                                 "economictimes.indiatimes.com"})
+        self.assertIn("q=%22Mahindra+%26+Mahindra%22+OR+%22Mahindra%22+site%3Aeconomictimes.indiatimes.com+when%3A30d",
+                      "".join(fake.urls))
 
     def test_items_shape_ist_and_window(self):
         self.stub()
@@ -410,8 +432,11 @@ class NewsBlock(Base):
         r = newsscore.news("M&M.NS")
         self.assertTrue(r["available"])
         self.assertTrue(any("429" in n for n in r["notes"]))
-        self.assertEqual([s["ok"] for s in r["sources"][:2]], [False, True])
-        self.stub(fail=[("news.google.com", net.NetError("down")), ("nseindia", net.NetError("down"))])
+        ok = {s["name"]: s["ok"] for s in r["sources"]}
+        self.assertEqual((ok["The Economic Times (Google News site search)"], ok["NSE announcements (official filings)"]),
+                         (False, True))
+        self.stub(fail=[("news.google.com", net.NetError("down")), ("nseindia", net.NetError("down")),
+                        ("economictimes", net.NetError("down"))])
         shutil.rmtree(self.cache, ignore_errors=True)
         r = newsscore.news("BAJAJ-AUTO.NS")
         self.assertFalse(r["available"])
@@ -426,11 +451,14 @@ class NewsBlock(Base):
                 return raw(STOCK, "nse-deals", "historical-bulk-deals_region_blocked.html")
             return good(url, session=session, **kw)
         net.fetch = html_then_good
+
+        def nse_ok(r):
+            return next(s["ok"] for s in r["sources"] if s["name"].startswith("NSE announcements"))
         r = newsscore.news("M&M.NS")
-        self.assertEqual(r["sources"][1]["ok"], False)
+        self.assertEqual(nse_ok(r), False)
         net.fetch = good
         r = newsscore.news("M&M.NS")
-        self.assertEqual(r["sources"][1]["ok"], True)            # the HTML page was not kept in the cache
+        self.assertEqual(nse_ok(r), True)                        # the HTML page was not kept in the cache
 
     def test_horizon_half_life(self):
         self.stub()
@@ -461,3 +489,24 @@ class Live(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class EngineNoteTest(unittest.TestCase):
+    """2026-12-01: the "gemini" block's note names the engine that really read the headlines."""
+
+    def test_note_matches_the_engine(self):
+        from unittest import mock
+        from nsetrader import gemini, newsscore
+        with mock.patch.object(gemini, "available", return_value=False), \
+                mock.patch.object(gemini, "status", return_value={"reason": "no GEMINI_API_KEY"}):
+            out = newsscore._gemini_reading([{"id": "1", "title": "Company wins order"}], "Company", "CO")
+        self.assertEqual(out["engine"], "lexicon")
+        self.assertTrue(out["note"].startswith("news sentiment read by the lexicon"), out["note"])
+        self.assertIn("no GEMINI_API_KEY", out["note"])
+        fake = {"items": [{"engine": "gemini", "sentiment": 0.5, "label": "bullish", "relevance": 0.9}],
+                "engine": "gemini", "reason": None, "model": "m", "calls": 1, "cached": False}
+        with mock.patch.object(gemini, "available", return_value=True), \
+                mock.patch.object(gemini, "score_headlines", return_value=fake):
+            out = newsscore._gemini_reading([{"id": "1", "title": "Company wins order"}], "Company", "CO")
+        self.assertEqual(out["engine"], "gemini")
+        self.assertEqual(out["note"], newsscore.GEMINI_NOTE)
