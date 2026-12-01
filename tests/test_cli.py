@@ -151,6 +151,83 @@ class TestCommands(CliCase):
         self.assertEqual(code, 1)
         self.assertIn("FAILED NOPE.NS", out)
 
+    def test_providers_yahoo_not_used_by_default(self):
+        del os.environ["NSETRADER_FIXTURES"]
+        with mock.patch.object(cli, "_probe", side_effect=lambda n: ("ok", "probed " + n, 0.0)) as probe:
+            code, out, _ = self.run_cli("providers", "--check")
+        self.assertEqual(code, 0)
+        self.assertIn("Provider order: moneycontrol", out)
+        self.assertRegex(out, r"yahoo\s+not used\s+not used by default")
+        self.assertNotIn("yahoo", [c.args[0] for c in probe.call_args_list])
+        os.environ["NSETRADER_PROVIDERS"] = "yahoo,moneycontrol"
+        with mock.patch.object(cli, "_probe", side_effect=lambda n: ("ok", "probed " + n, 0.0)) as probe:
+            self.run_cli("providers", "--check")
+        self.assertIn("yahoo", [c.args[0] for c in probe.call_args_list])
+
+    def test_livecheck(self):
+        args = ("livecheck", "HDFCBANK.NS", "--entry", "818.95", "--stop", "812.6", "--target", "827.1", "--mode",
+                "intraday", "--since", "2026-11-17T10:15:00+05:30", "--valid-until", "2026-11-17T10:30:00+05:30",
+                "--now", "2026-11-17 10:16")
+        code, out, err = self.run_cli(*args)
+        self.assertEqual(code, 0, err)
+        self.assertIn("LIVE CHECK HDFCBANK.NS: CONFIRMED", out)
+        self.assertIn("not a forecast", out)
+        code, out, err = self.run_cli(*(args + ("--json",)))
+        self.assertEqual(json.loads(out)["verdict"], "confirmed")
+        plan = json.dumps({"mode": "intraday", "entry": 818.95, "stop": 812.6, "target": 827.1,
+                           "session_date": "2026-11-17", "since": "2026-11-17T10:15:00+05:30",
+                           "valid_until": "2026-11-17T10:30:00+05:30"})
+        code, out, err = self.run_cli("livecheck", "HDFCBANK.NS", "--plan", plan, "--now", "2026-11-17 10:16", "--json")
+        self.assertEqual(json.loads(out)["verdict"], "confirmed")
+        code, _, err = self.run_cli("livecheck", "HDFCBANK.NS", "--entry", "818")
+        self.assertEqual(code, 2)
+        code, _, err = self.run_cli("livecheck", "HDFCBANK.NS", "--entry", "800", "--stop", "810", "--target", "820")
+        self.assertEqual(code, 1)
+        self.assertIn("stop < entry < target", err)
+
+    def test_news_and_news_picks_text(self):
+        from nsetrader import newspicks, picker
+        doc = {"ok": True, "source": "The Economic Times", "hours": 24, "engine": "lexicon",
+               "engine_reason": "no GEMINI_API_KEY set", "macro": {"label": "neutral", "risk_score": 0.0,
+                                                                   "sector_tilts": {}},
+               "world": {"count": 1, "label": "neutral", "sentiment": 0.0,
+                         "items": [{"title": "Oil steadies", "published": "2026-12-01T16:00:00+05:30",
+                                    "label": "neutral", "sentiment": 0.0}]},
+               "india": {"count": 0, "items": []}, "notes": [], "note": newspicks.LEXICON_NOTE % "no key",
+               "disclaimer": "D"}
+        with mock.patch.object(newspicks, "market_news", lambda **kw: doc):
+            code, out, _ = self.run_cli("news", "--quiet")
+        self.assertEqual(code, 0)
+        self.assertIn("read by the lexicon; Gemini not used: no GEMINI_API_KEY set", out)
+        self.assertIn("Oil steadies", out)
+        sug = {"source": "The Economic Times", "universe": "custom", "hours": 48, "engine": "lexicon",
+               "engine_reason": "no key", "symbols": ["TITAN.NS"], "note": "N", "disclaimer": "D",
+               "candidates": [{"symbol": "TITAN.NS", "basis": ["company news"], "rank_score": 0.4, "reason": "R"}]}
+        seen = {}
+
+        def fake_pick(*a, **kw):
+            seen.update(kw)
+            return {"stub": True}
+        with mock.patch.object(newspicks, "suggest", lambda *a, **k: sug), \
+                mock.patch.object(picker, "pick", fake_pick), mock.patch.object(picker, "format_text", lambda r: "PLAN"):
+            code, out, _ = self.run_cli("news-picks", "--symbols", "TITAN.NS", "--capital", "5L", "--pct", "8",
+                                        "--period", "2w", "--risk", "30k", "--quiet")
+        self.assertEqual(code, 0)
+        self.assertIn("TITAN.NS", out)
+        self.assertIn("PLAN", out)
+        self.assertEqual(seen["symbols"], ["TITAN.NS"])
+        self.assertEqual(seen["risk_amount"], 30000.0)
+
+    def test_us_delegates(self):
+        fix = os.path.join(PROJECT_ROOT, "tests", "fixtures", "us")
+        code, out, err = self.run_cli("us", "--offline", fix, "--symbols", "AAPL", "TMO", "--now", "2026-12-01 10:00",
+                                      "--json", "--quiet")
+        self.assertEqual(code, 0, err)
+        self.assertEqual(json.loads(out)["kind"], "us-pick")
+        code, out, _ = self.run_cli("us", "status", "--now", "2026-12-01 10:00")
+        self.assertEqual(code, 0)
+        self.assertIn("NYSE", out)
+
     @unittest.skipIf(importlib.util.find_spec("nsetrader.picker") is not None, "the picker exists now")
     def test_pick_stub(self):
         code, _, err = self.run_cli("pick", "--capital", "100000", "--pct", "3", "--period", "1w")
