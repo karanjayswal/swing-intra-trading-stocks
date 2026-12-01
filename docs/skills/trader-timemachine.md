@@ -23,7 +23,7 @@ host fallback, 429 back-off and chart parser, and the short (sell) side.
 | flag | NSE meaning |
 | --- | --- |
 | `--symbol` | normalized to `.NS` and kept exactly (`m&m` -> `M&M.NS`, `BAJAJ-AUTO.NS`); `.BO` refused |
-| `--side` | still accepts `buy` / `sell`, but `sell` is refused: long only |
+| `--side` | still accepts `buy` / `sell`, but `sell` is refused: the Time Machine replays long day trades only (a short's odds are already in the picker's result) |
 | `--entry-time` | IST, the entry bar's close: `09:35`, `9:35 AM`, `09:35 IST`; bare 1 to 8 o'clock is p.m. |
 | `--until` | IST; on the 5-minute grid, after 09:15 and **no later than `market.flat_by(date)`** (15:15, 15:05 before 2026-12-07); later is refused with the reason |
 | `--now` | IST (`"2026-11-19 09:40"`, `...Z` / `+05:30` accepted); pins `$NSETRADER_NOW` for the data layer while it runs |
@@ -45,7 +45,7 @@ host fallback, 429 back-off and chart parser, and the short (sell) side.
 | closed days | NYSE holidays implied by the data | a plan date that is a weekend or an NSE holiday is refused (e.g. 24-Nov-2026, 15-Jan-2026); bars stamped on such days are dropped and counted |
 | entry window | none | a warning when the entry bar closes outside 09:30-14:30 (trader-risk blocks it) |
 | entry range | closes 9:35 AM to 3:55 PM | closes 09:20 to 5 minutes before the flat-by (15:10, or 15:00) |
-| short plans | mirrored | refused: long only |
+| short plans | mirrored | refused: the Time Machine replays long day trades only (the long opening-range rule). A trader-pick intraday short plan (`direction` short, `side` sell) gets "this is a short plan (side sell): the Time Machine replays long day trades only ... A short's odds of target before stop are already in the picker's result" |
 | swing plans (2026-11-24, k6) | none | a trader-pick swing plan (`product` CNC, `mode` swing, `interval` 1d, or `hold_until` after `date`) is refused in plain words, exit 1, no traceback: "this is a swing plan (... CNC, daily bars, held until ...): the time machine replays day trades only ... trader-pick already simulated this swing on daily bars" (its `probability` and `duration`) |
 | live data | Yahoo only | `data.get_series` (Yahoo, then Moneycontrol; `$NSETRADER_FIXTURES` for fixtures); lookback = calendar days from 63 sessions before the plan's date to now |
 
