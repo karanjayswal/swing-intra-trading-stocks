@@ -10,6 +10,22 @@ stop-out costs no more than your limit (Indian charges included), and the exact 
 When no stock is good enough, it says so plainly ("no pick"), explains why, and shows the closest
 candidates marked **Not recommended**. It never places an order on its own.
 
+Before a pick is shown it is **checked against today's session** (the live check): the stock's own
+5-minute bars and latest price today. If the price has already gone through the plan's stop, its target or
+its buy price, that stock cannot be the best pick and the next one takes its place; if today's action leans
+against it (below VWAP, falling on heavy volume ...), the pick says "caution". Each pick also shows its
+latest **news from The Economic Times** with the sentiment of each headline (read by Google Gemini when
+you give it a key, otherwise by a built-in word list). Neither ever changes the odds.
+
+**News picks** start from the news instead of a chart scan: today's world and India headlines (one
+trusted source, The Economic Times, each story once) point at stocks and sectors, and those stocks go
+through the same picker and live check, so every idea comes out as a real trade plan or with the reason it
+did not qualify.
+
+A **US stocks** tab does the same job for US large caps (the S&P 100 or your own tickers) in dollars, on
+New York time with IST beside it, with SEC fundamentals, what large investors such as Berkshire Hathaway
+held more or less of, and recent headlines next to the odds. It is kept apart from the NSE engine.
+
 A second tab, **Analyze a stock**, takes one company name ("reliance", "tata motors", "m&m") and writes
 one honest page about it: the chance of a move measured from history (with the base rate of a typical
 stock next to it), the chart with Smart Money Concepts, the results NSE has on file, the news and what
@@ -37,6 +53,10 @@ The pictures above are a real run (live Moneycontrol bars to the Mon 23 Nov 2026
 ## Quick start
 
 You need Python 3.9 or newer. Nothing to install: everything is the Python standard library.
+
+Optional: to have Google Gemini read the news sentiment, copy `.env.example` to `.env` and put your key
+in it (`GEMINI_API_KEY=...`, from Google AI Studio). `.env` is in `.gitignore`: never commit it. Without a
+key everything works and the news is read by the built-in word list (the page says so).
 
 ### In the browser
 
@@ -83,10 +103,25 @@ python3 -m nsetrader analyze reliance
 python3 -m nsetrader analyze 'M&M.NS' --pct 3 --horizon 2w        # your own question: +3% within 2 weeks
 python3 -m nsetrader analyze "hdfc bank" --pct 10 --horizon 3m --json
 python3 -m nsetrader analyze "tata motors"                         # two listings: exit code 3, choose one
+
+# today's world and India news from The Economic Times, with each headline's sentiment
+python3 -m nsetrader news
+
+# stocks the news points at, each run through the picker (same inputs as pick) and the live check
+python3 -m nsetrader news-picks --capital 5L --pct 3 --period 1w --risk 30k --universe nifty100
+
+# re-check one plan against today's session: is the setup still valid as written?
+python3 -m nsetrader livecheck HDFCBANK.NS --entry 818.95 --stop 812.6 --target 827.1 --mode intraday
+
+# US stocks: $10,000, +5% in 2 weeks, at most $100 at risk (the S&P 100 by default)
+python3 -m nsetrader us --capital 10000 --pct 5 --horizon 2w --risk 100
+python3 -m nsetrader us status                                     # is NYSE open, in ET and IST
 ```
 
-Other commands: `python3 -m nsetrader status` (is NSE open, next open, flat-by), `holidays`,
-`quote TCS.NS`, `chart RELIANCE.NS`, `universe --name nifty50`, `providers`. Every command has `--help`.
+`pick --no-live-check` skips the check against today's session (`NSETRADER_LIVECHECK=0` does the same),
+`--no-news` the headlines. Other commands: `python3 -m nsetrader status` (is NSE open, next open,
+flat-by), `holidays`, `quote TCS.NS`, `chart RELIANCE.NS`, `universe --name nifty50`, `providers`. Every
+command has `--help`.
 
 ### In Claude Code
 
@@ -134,6 +169,8 @@ you buy. A max loss above 10% of capital is allowed but warned about.
 | **Exit plan** | numbered steps in IST and rupees: the buy, the ONE exit order (intraday: one SL sell placed right after the fill, modified into the target sell or the flat-by sell, never a second sell order, which could open a short; swing: one GTT OCO holding the stop and the target), the breakeven-then-trail rule (+1R, or halfway to the target), and the time exit (intraday: by the flat-by; swing: the close of the last session of the period). |
 | **Realistic %** | the move that has about even odds for this stock in this period, so you can see whether your ask is a stretch. |
 | **Alternatives** | up to 4 more candidates in rank order, each with its own full plan. |
+| **Live check** | a same-day read of the stock's 5-minute bars and latest price: *Confirmed*, *Neutral*, *Caution* (two or more signs against it today), *Invalidated* (the stop, the target or the entry has already traded, or the entry expired: it cannot be the best pick) or *No live data*, with the time it is "as of". It is not a forecast and never changes the odds. |
+| **News** | the latest Economic Times headlines that name the company (last 7 days), each read bullish, bearish or neutral by Gemini (or the word list), and who read them. Clearly bearish news adds a warning; it never changes the odds or the ranking. |
 
 **Why a pick can be "Not recommended".** The best pick must pass three tests: a **positive average
 simulated outcome after charges** (expected value in R, net of brokerage, STT, stamp duty and the rest), **reward:risk of at least 1.0** (change with
@@ -197,7 +234,7 @@ bottom:
 | **Chart** | daily, 60-minute and 15-minute candles with Smart Money Concepts drawn on them: order blocks and fair value gaps as boxes, BOS / CHoCH lines, liquidity pools as dashed lines, sweeps as markers |
 | **Technical + SMC** | trend, momentum, relative strength against NIFTY 50, volume, support and resistance, the picker's chart setups at the last close, and the SMC state on each timeframe |
 | **Fundamentals** | the quarterly results NSE has on file (XBRL), P/E against the sector index, P/B, ROE, debt, dividend yield, shareholding (promoter, FII, DII, mutual funds, retail) with quarter-on-quarter changes and pledges, and a 0-100 score that counts only items the filings answer (no score below 50 points of coverage) |
-| **News** | Google News (India) headlines that name the company and its NSE announcements, scored, merged when several outlets tell the same story, and upcoming results dates |
+| **News** | The Economic Times headlines that name the company (one source, each story once; Gemini reads each headline's sentiment when a key is set) and the company's own NSE filings, scored, merged by story, and upcoming results dates |
 | **Big money** | broker calls and targets found in headlines (shown with their source; "from headlines, not a full analyst consensus"), FII / DII / mutual fund holding changes, bulk and block deals, insider (PIT) and takeover (SAST) filings, and the day's market-wide FII / DII flow as context |
 
 **How to read the odds honestly.** Every probability on the page comes from one method only (method V):
@@ -266,8 +303,15 @@ More: [SMC chips on the candidates](docs/screenshots/find-smc-light-desktop.png)
   ```
 - **Ticks:** prices are rounded to NSE's tick (entry up, stop and target down), using the month's tick
   that NSE fixes from the previous month-end close.
-- **Products:** intraday is MIS (closed the same day), swing is CNC (delivery). Long only. No leverage,
-  no margin, no short selling, no F&O.
+- **Products:** intraday is MIS (closed the same day), swing is CNC (delivery). Long by default; no
+  leverage, no margin, no F&O. **Intraday shorts only when you ask** (`--side short`, or `--side both` to rank
+  longs and shorts together; the same `side` in the app's API): NSE cash shares can be sold short only for the
+  day, so a short is sold first, its stop sits above the entry, your % is the target *fall*, and it is bought
+  back by the flat-by (15:05 IST until 4 Dec 2026, then 15:15). A swing short is refused with the reason (a short
+  not covered goes to NSE's auction with a penalty). Every pick, long or short, also shows its buy (or sell) zone
+  up to the "do not chase" limit and a target zone when the chart's own target is further out, with a suggested
+  half-out partial exit; the stop stays one price. Example: `python3 -m nsetrader pick --capital 2L --pct 0.8
+  --period intraday --risk 5k --side both`. Contract: [docs/design/shorts-zones.md](docs/design/shorts-zones.md).
 - **Symbols** are NSE codes with `.NS` (`RELIANCE.NS`, `M&M.NS`, `BAJAJ-AUTO.NS`); a bare code gets
   `.NS`. Money is shown with Indian grouping (₹1,23,456.70).
 
@@ -282,7 +326,8 @@ trade", "is this safe", "alert me when TCS.NS hits 2,400").
 | `/trader-pick` | the stock picker above; `--write-plan` writes `trader/plan.json` for the rest of the pack |
 | `/trader-analyze` | one stock in depth (the second tab): odds as "about N%" with the base rate, technical + SMC, fundamentals, news, big money, verdict |
 | `/trader-scanner` | scans NIFTY lists for breakouts, flags, oversold bounces and the opening-range breakout |
-| `/trader-news` | Google News (India) headlines and NSE corporate announcements for your watchlist |
+| `/trader-news` | The Economic Times headlines and NSE corporate announcements (official filings) for your watchlist, each item once |
+| `/us-trader-pick` | the US stock pick (S&P 100 or your tickers, dollars, ET), US only |
 | `/trader-entry` | watches a setup bar by bar and says when it triggers (09:15-09:30 opening range, entries until 14:30) |
 | `/trader-exit` | sets the stop and target for a day trade and writes `trader/plan.json` |
 | `/trader-timemachine` | replays a day trade 10,000 times from 5-minute bars, plus every past time the setup fired |
@@ -319,12 +364,15 @@ section 8 and `docs/skills/*.md`.
 
 | source | used for | notes |
 | --- | --- | --- |
-| Moneycontrol chart API | daily, 5-minute and other intraday bars; NIFTY 50 | the main source on this network; split/bonus adjusted; about 1.5 s per request; the latest daily bar can lag by hours after the close, so it is filled from the NSE bhavcopy |
-| Yahoo Finance chart API | daily and intraday bars | tried first, but **answers HTTP 429 (rate-limited) from this network**; after a 429 it is skipped for 15 minutes. It may work elsewhere |
+| Moneycontrol chart API | daily, 5-minute and other intraday bars (today's too); NIFTY 50 | **the price source**, then the NSE bhavcopy; split/bonus adjusted; about 1.5 s per request; the latest daily bar can lag by hours after the close, so it is filled from the NSE bhavcopy, and during the session today's bar is built from today's 1-minute bars |
+| Yahoo Finance chart API | daily and intraday bars | **not used by default**: it answers HTTP 429 (rate-limited) from this network. Name it in `NSETRADER_PROVIDERS=yahoo,moneycontrol` to try it elsewhere |
 | NSE archives | NIFTY 50/100/200/500 lists, the equity list, daily bhavcopy, index closes | no cookies needed |
 | NSE website API | holiday list, market status, corporate events (results, board meetings, ex-dates); for the analysis tab: corporate announcements, corporate actions (dividends), shareholding masters, pledges, insider (PIT) and takeover (SAST) filings, the large-deal snapshot, FII / DII flows, sector-index P/E | best effort, one stock at a time, cached (lists 6 h, shareholding 1 day, news 30 min) |
 | NSE archives (XBRL) | quarterly results and shareholding patterns as filed, bulk and block deal files, `ind_close_all` index P/E | XBRL files are cached for good; the app keeps its own daily log of bulk / block deals in `.cache/deals/` from its first run |
-| Google News RSS (India edition) | headlines that name the company; broker calls and targets quoted in them | headlines are leads, not facts; each item links to its source |
+| The Economic Times (its RSS section feeds, plus a Google News search restricted to economictimes.indiatimes.com) | the only news source: market, world and company headlines; broker calls and targets quoted in them | headlines are leads, not facts; each item links to its ET article; the same story is shown once |
+| Google Gemini API (optional, your key) | reads the sentiment of each headline and a short world / India digest | only public headlines are sent; answers cached 24 h; at most 30 calls an hour by default; without a key a built-in word list answers |
+| Nasdaq and CNBC (US tab) | US daily bars | Nasdaq first, CNBC if it fails |
+| SEC EDGAR (US tab) | US company fundamentals and 13F holdings of large investors | public filings, paced under SEC's limit |
 
 All data is **free, delayed and unofficial**. It is good enough to plan; it is not a live trading feed.
 Check the price in your broker's app before you place anything. Each result lists which provider served
@@ -347,7 +395,7 @@ network point `NSETRADER_CA_BUNDLE` at a bundle that works there. Never disable 
 ## Tests
 
 ```sh
-python3 -m unittest discover -s tests -t .                    # offline, about 3 min (1,026 tests, 26 skipped)
+python3 -m unittest discover -s tests -t .                    # offline, about 4 min (1,223 tests, 32 skipped)
 NSETRADER_LIVE=1 python3 -m unittest discover -s tests -t .   # adds the network checks, about 6 min
 ```
 
@@ -361,27 +409,36 @@ NSETRADER_FIXTURES=tests/fixtures/market NSETRADER_NOW="2026-11-11 10:41" \
   python3 -m nsetrader pick --capital 200000 --pct 1 --period intraday --risk 5000
 ```
 
-## Deploy to Vercel (optional)
+## Deploy on Vercel
 
 The same app runs as one Vercel Python Function (`api/index.py`, configured by `vercel.json`):
 
-1. On vercel.com: **Add New → Project → Import** this GitHub repository. Framework preset: **Other**;
-   leave the build and output settings alone (`vercel.json` sets them).
-2. Before the first deploy, add an environment variable **`NSETRADER_ACCESS_KEY`** with a long random
-   value. A Vercel site is public by default; with the key set, the browser asks for it (any user
-   name, the key as the password). Without it anyone with the URL can run scans.
+1. Push this repository to GitHub. On vercel.com: **Add New → Project → Import** it. Framework preset:
+   **Other**; leave the build and output settings alone (`vercel.json` sets them).
+2. In the project's **Settings → Environment Variables** add:
+
+   | variable | |
+   | --- | --- |
+   | `GEMINI_API_KEY` | **required for Gemini** news sentiment (your Google AI Studio key). Without it the site works and the news is read by the built-in word list |
+   | `GEMINI_MODEL` | optional, default `gemini-flash-lite-latest` |
+   | `GEMINI_MAX_CALLS_PER_HOUR` | optional, default 30 per instance; set it lower to protect your Gemini quota on a public site |
+   | `NSETRADER_ACCESS_KEY` | optional: with it, the browser asks for the key (any user name, the key as the password). Without it the site is public and anyone with the URL can run scans |
+
+   Nothing else is needed: the market data, the news and the US prices are free and need no keys. There
+   is no `.env` on Vercel, and `.env` must never be committed (it is in `.gitignore`).
 3. Deploy. Every push to `main` redeploys.
 
 What is different from running it locally:
 
-- A search or an analysis runs inside one request (no background jobs between requests), so the page
-  shows a progress bar without live stage counts. Vercel's Hobby plan allows 300 s per request; a cold
-  NIFTY 200 scan takes about a minute, a cold analysis 10-25 s (each part has its own deadline, so even a
-  hung source ends in about 2 minutes).
+- A search, an analysis, a news-picks run or a US pick runs inside one request (no background jobs
+  between requests), so the page shows a progress bar without live stage counts. Vercel's Hobby plan
+  allows 300 s per request; a cold NIFTY 200 scan takes about a minute, a cold analysis 10-25 s, a cold US
+  pick 30-45 s. Each part has its own deadline inside that: the live check up to 20 s, the news per pick
+  20 s, the market news 20 s (then cached for 10 minutes), the news suggestions 60 s, the US pick 240 s.
 - The cache lives in the function's `/tmp` and lasts only while that instance stays warm, so the
   first search after a quiet spell is a cold one, and the bulk / block deal log stays short.
 - Functions run in Mumbai (`bom1`). Market data is fetched from Vercel's servers, not your PC:
-  Yahoo may answer there; NSE and Moneycontrol may block cloud addresses. Check the data-source chip
+  NSE, Moneycontrol, The Economic Times or Nasdaq may answer differently from cloud addresses. Check the data-source chip
   and the data notes after the first search. `cacert.pem` is not needed (and not in the repo).
 - Only `/`, `/static/*` and `/api/*` are served; the Python source and the tests are not.
 
@@ -407,11 +464,14 @@ What is different from running it locally:
 nsetrader/     the engine (stdlib only): net, market (IST, NSE calendar, ticks), symbols, data, indicators,
                setups, simulate, costs (Indian charges, sizing), picker, cli; for the analysis tab:
                search (name -> .NS), analyze (the orchestrator), odds (method V, tables in
-               data/excursion_tables.json), smc, fundamentals + xbrl, newsscore, bigmoney
+               data/excursion_tables.json), smc, fundamentals + xbrl, newsscore, bigmoney; livecheck
+               (today's session), newsfeed (The Economic Times), gemini (sentiment), newspicks, env (.env)
+nsetrader/us/  US stocks only (NYSE / Nasdaq, dollars, ET), kept apart from the NSE engine
 scripts/       build_excursion_tables.py (rebuilds the odds tables; refresh yearly)
 app/           the local web app: server.py + static/ (plain JavaScript, no build) + mock/ samples
 .claude/skills/ the trader-* skills
-docs/          DESIGN.md (the full contract), research notes, per-skill notes, screenshots
+docs/          DESIGN.md (the full contract), design/ (live check, news, today's data, US), research notes,
+               per-skill notes, screenshots
 tests/         unittest suites and the saved real-data fixtures
 ```
 
