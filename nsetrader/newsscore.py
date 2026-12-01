@@ -6,12 +6,16 @@ The method is docs/research/stock-analysis-method.md §3 (validated there on 216
 83.3% on the held-out split, no opposite-sign error; the labelled set is in
 tests/fixtures/stock/news-labels.json and tests/test_newsscore.py re-checks it):
 
-  1. Sources (one request each, cached 30 min through nsetrader.net): Google News RSS, India edition,
-     '"<Company Name>" NSE when:<days>d' (the trader-news query), and NSE corporate announcements for the
-     last `days` (NSE cookie session). Upcoming results / board meetings come from
-     nsetrader.data.corporate_events(). Headlines are kept only when they name the company (full name,
-     NSE code, a common alias such as RIL, guarded so "Tech Mahindra" or "Reliance Power" do not count
-     for M&M or RELIANCE). Quote, chart and SEO template pages are dropped.
+  1. Sources (cached through nsetrader.net): ONE news source, The Economic Times (nsetrader.newsfeed:
+     the site-restricted Google News RSS '"<Company Name>" OR "<alias>" site:economictimes.indiatimes.com
+     when:<days>d', 30 min, plus ET's section feeds, 15 min, shared by every symbol; only ET hosts kept),
+     and the company's own NSE corporate announcements for the last `days` (NSE cookie session), shown as
+     "NSE filing" (official disclosures, not news; counted apart from the headlines). Upcoming results /
+     board meetings come from nsetrader.data.corporate_events(). Headlines are kept only when they name
+     the company (full name, NSE code, a common alias such as RIL, guarded so "Tech Mahindra" or "Reliance
+     Power" do not count for M&M or RELIANCE). Quote, chart, tag and SEO template pages are dropped.
+     Before 2026-12-01 the headlines came from a multi-outlet Google News search; the same story arrived
+     from many sites, which is why the single source replaced it (docs/design/news.md).
   2. A headline is scored by an explainable lexicon (score_headline: phrases first, then single terms,
      negation, concessive clauses, hedges, one-offs, questions, a broker-call hook from
      nsetrader.bigmoney.extract_calls), clipped to [-4, +4]. Every hit is returned with its weight and
@@ -28,7 +32,14 @@ tests/fixtures/stock/news-labels.json and tests/test_newsscore.py re-checks it):
      for 1 month, 21 days for 3 months; stories older than 4 half-lives are listed, not scored)
      x source (0.5 for aggregators / SEO sites) x breadth (1 + 0.25 log2(outlets), at most 1.5)
      x 0.3 when every member only narrates the price move. S = sum(w s) / (sum(w) + 2) and the
-     news score = 50 + 12.5 S (0-100, 50 = neutral; thin news shrinks to 50).
+     news score = 50 + 12.5 S (0-100, 50 = neutral; thin news shrinks to 50). With one source every ET
+     headline has the same outlet ("The Economic Times"; ET Auto, ET Retail... are its sections), so
+     breadth is 1 and the aggregator weight never applies: several ET articles on one story still merge
+     into one story and count once.
+  6. Gemini (nsetrader.gemini, when GEMINI_API_KEY is set): each ET headline also gets Gemini's reading
+     ("gemini": sentiment -1..1, label, relevance, reason) next to the lexicon score. The 0-100 pillar
+     stays on the validated lexicon, so it is deterministic and the same with or without a key; Gemini is
+     shown, never blended (block "pillar_engine": "lexicon", "engine": the per-item reader).
 
 News never changes a probability (DESIGN §10.1): the score feeds the verdict beside the odds. Headlines
 are leads, not facts: every item links to its source.
@@ -51,7 +62,7 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 
-from nsetrader import data, market, net, symbols
+from nsetrader import data, market, net, newsfeed, symbols
 
 __all__ = ["news", "score_headline", "filing_score", "cluster_items", "pillar", "company_matcher",
            "parse_rss", "parse_nse", "tag", "keep_relevant", "dedupe", "google_url", "nse_url",
@@ -286,7 +297,8 @@ def tag(items, watch):
         if it["kind"] == "filing":
             hay = "%s %s" % (it.get("form") or "", hay)
         touches = {it["ticker"]} if it["ticker"] in watch else set()
-        it["mentions"] = sorted(t for t, rx in pats.items() if rx.search(hay))
+        # mentions already found by a stricter matcher (newsfeed.company_news) are kept
+        it["mentions"] = sorted({t for t, rx in pats.items() if rx.search(hay)} | set(it.get("mentions") or []))
         touches.update(it["mentions"])
         it["touches"] = sorted(touches)
         it["tags"] = event_tags(hay)
@@ -303,11 +315,11 @@ def event_tags(text):
 
 
 def keep_relevant(items, notes=None):
-    """Drop Google News quote pages, and search results that never name their company."""
+    """Drop Google News / ET quote pages, and search results that never name their company."""
     notes = [] if notes is None else notes
     out, quote_pages, off_topic = [], 0, 0
     for it in items:
-        if it["kind"] == "headline" and it["source"] == "Google News":
+        if it["kind"] == "headline" and it["source"] in ("Google News", newsfeed.ET_SOURCE):
             if QUOTE_PAGE.search(it["title"]):
                 quote_pages += 1
                 continue
@@ -316,9 +328,9 @@ def keep_relevant(items, notes=None):
                 continue
         out.append(it)
     if quote_pages:
-        notes.append("skipped %d Google News quote or chart page(s)" % quote_pages)
+        notes.append("skipped %d quote or chart page(s)" % quote_pages)
     if off_topic:
-        notes.append("skipped %d Google News result(s) that do not name the company" % off_topic)
+        notes.append("skipped %d search result(s) that do not name the company" % off_topic)
     return out
 
 
@@ -1120,13 +1132,69 @@ def _iso(dt):
     return to_ist(dt).isoformat() if dt else None
 
 
-def news(symbol, *, days=30, now=None, horizon="1w", results=None):
+NSE_FILING_LABEL = "NSE filing"
+GEMINI_TIMEOUT_S = 12
+GEMINI_NOTE = ("news sentiment read by Gemini from headlines, not a forecast; it never changes a probability")
+LEXICON_NOTE = ("news sentiment read by the lexicon from headlines (Gemini not used: %s), not a forecast; "
+                "it never changes a probability")
+
+
+def _engine_note(out):
+    """The note that matches the engine that actually read the headlines (2026-12-01: it always said Gemini)."""
+    if out.get("engine") in ("gemini", "mixed"):
+        out["note"] = GEMINI_NOTE
+    else:
+        out["note"] = LEXICON_NOTE % (out.get("reason") or "not available")
+    return out
+
+
+def _gemini_reading(heads, name, code, timeout=None):
+    return _engine_note(_gemini_reading_raw(heads, name, code, timeout))
+
+
+def _gemini_reading_raw(heads, name, code, timeout=None):
+    """Gemini's reading of the ET headlines, attached as item["gemini"]; the lexicon pillar is untouched.
+    Without a key (or on any failure) every item gets "gemini": None and the reason is returned."""
+    from nsetrader import gemini
+    out = {"engine": "lexicon", "reason": None, "model": None, "calls": 0, "cached": False,
+           "mean_sentiment": None, "bullish": 0, "bearish": 0, "neutral": 0, "note": GEMINI_NOTE}
+    for it in heads:
+        it["gemini"] = None
+    if not gemini.available():
+        out["reason"] = gemini.status()["reason"]
+        return out
+    if not heads:
+        out.update(engine="gemini", reason="no headlines to read")
+        return out
+    try:
+        res = gemini.score_headlines(
+            [{"id": it.get("id"), "title": it["title"], "summary": it.get("summary")} for it in heads],
+            context="Company: %s (NSE: %s)" % (name, code), about="%s (NSE: %s)" % (name, code), company=name,
+            timeout=GEMINI_TIMEOUT_S if timeout is None else timeout)
+    except Exception as exc:   # never fail the news block
+        out["reason"] = "Gemini reading failed: %s" % gemini.scrub(exc)
+        return out
+    vals = []
+    for it, g in zip(heads, res["items"]):
+        if g.get("engine") != "gemini":
+            continue
+        it["gemini"] = {k: g.get(k) for k in ("sentiment", "label", "relevance", "horizon", "reason", "symbols",
+                                               "sectors")}
+        vals.append(g["sentiment"])
+        out[g["label"]] = out.get(g["label"], 0) + 1
+    out.update(engine=res["engine"], reason=res["reason"], model=res["model"], calls=res["calls"],
+               cached=res["cached"], mean_sentiment=round(sum(vals) / len(vals), 3) if vals else None)
+    return out
+
+
+def news(symbol, *, days=30, now=None, horizon="1w", results=None, gemini_timeout=None):
     """The news block of an analysis (DESIGN §10.3 "news"). Fails soft: {"available": False, "reason"}
     only when no source answered.
 
     results: optional, the fundamentals block (or its "quarters" list) so that results filings are read
     from the filed numbers (latest quarter's profit and revenue YoY) and order values can be compared with
-    trailing-12-month revenue."""
+    trailing-12-month revenue. gemini_timeout: seconds for the Gemini reading of the ET headlines
+    (default GEMINI_TIMEOUT_S; only used when nsetrader.gemini.available())."""
     sym = symbols.normalize(symbol)
     code = symbols.nse_code(sym)
     now_ist = _as_now(now)
@@ -1140,8 +1208,8 @@ def news(symbol, *, days=30, now=None, horizon="1w", results=None):
     notes, warnings = [], []
     sources = []
 
-    def google():
-        return fetch_google(google_query(name, code, days * 24))
+    def et():
+        return newsfeed.company_news(sym, days=days, now=now_utc, matcher=matcher)
 
     def nse():
         return _fetch_nse_announcements(code, now_utc, days)
@@ -1150,11 +1218,11 @@ def news(symbol, *, days=30, now=None, horizon="1w", results=None):
         return upcoming_events(sym, now_ist)
 
     with ThreadPoolExecutor(max_workers=3) as pool:
-        fut_g, fut_n, fut_e = pool.submit(google), pool.submit(nse), pool.submit(events)
-        raw_g = raw_n = None
+        fut_g, fut_n, fut_e = pool.submit(et), pool.submit(nse), pool.submit(events)
+        cn = raw_n = None
         err_g = err_n = None
         try:
-            raw_g = fut_g.result()
+            cn = fut_g.result()
         except Exception as exc:
             err_g = str(exc) or exc.__class__.__name__
         try:
@@ -1167,45 +1235,31 @@ def news(symbol, *, days=30, now=None, horizon="1w", results=None):
             upcoming = []
 
     items = []
-    n_quote = n_off = n_seo = 0
-    if raw_g is not None:
-        try:
-            heads = parse_rss(raw_g, sym, "Google News")
-            for it in heads:
-                hay = "%s %s" % (it["title"], it.get("summary") or "")
-                it["mentions"] = [sym] if matcher(hay) else []
-                it["tags"] = event_tags(hay)
-                if QUOTE_PAGE.search(it["title"]):
-                    n_quote += 1
-                    continue
-                if SEO_PAGE.search(it["title"]):
-                    n_seo += 1
-                    continue
-                if sym not in it["mentions"]:
-                    n_off += 1
-                    continue
-                items.append(it)
-            sources.append({"name": "Google News", "ok": True, "items": len(heads), "error": None})
-        except NewsError as exc:
-            err_g = str(exc)
+    if cn is not None:
+        for it in cn["items"]:
+            it["tags"] = event_tags("%s %s" % (it["title"], it.get("summary") or ""))
+            items.append(it)
+        sources += [dict(src) for src in cn["sources"]]
+        notes += cn["notes"]
+        if not cn["available"]:
+            err_g = "; ".join(src.get("error") or "" for src in cn["sources"] if src.get("error")) or \
+                "no answer from The Economic Times"
     if err_g:
-        sources.append({"name": "Google News", "ok": False, "items": 0, "error": err_g})
-        notes.append("Google News could not be read: %s" % err_g)
-    if n_quote or n_seo:
-        notes.append("skipped %d quote, chart or template page(s)" % (n_quote + n_seo))
-    if n_off:
-        notes.append("skipped %d Google News result(s) that do not name %s" % (n_off, name))
+        if cn is None:
+            sources.append({"name": "The Economic Times", "ok": False, "items": 0, "error": err_g})
+            notes.append("The Economic Times could not be read: %s" % err_g)
     if raw_n is not None:
         try:
             filings = parse_nse(raw_n, sym)
             for it in filings:
                 it["tags"] = event_tags("%s %s %s" % (it.get("form") or "", it["title"], it.get("summary") or ""))
             items += filings
-            sources.append({"name": "NSE announcements", "ok": True, "items": len(filings), "error": None})
+            sources.append({"name": "NSE announcements (official filings)", "ok": True, "items": len(filings),
+                            "error": None})
         except NewsError as exc:
             err_n = str(exc)
     if err_n:
-        sources.append({"name": "NSE announcements", "ok": False, "items": 0, "error": err_n})
+        sources.append({"name": "NSE announcements (official filings)", "ok": False, "items": 0, "error": err_n})
         notes.append("NSE announcements could not be read: %s" % err_n)
     sources.append({"name": "NSE event calendar", "ok": True, "items": len(upcoming), "error": None,
                     "note": "best effort: an empty list may also mean NSE did not answer"})
@@ -1214,7 +1268,7 @@ def news(symbol, *, days=30, now=None, horizon="1w", results=None):
         return {"available": False, "symbol": sym, "name": name, "score": None, "label": "Unavailable",
                 "reason": "Could not reach the news feeds (%s)." % "; ".join(e for e in (err_g, err_n) if e),
                 "items": [], "stories": 0, "upcoming": upcoming, "sources": sources, "notes": notes,
-                "evidence_note": EVIDENCE_NOTE, "as_of": now_ist.isoformat()}
+                "source": newsfeed.ET_SOURCE, "evidence_note": EVIDENCE_NOTE, "as_of": now_ist.isoformat()}
 
     cutoff = now_utc - _dt.timedelta(days=days)
     ahead = now_utc + _dt.timedelta(minutes=10)
@@ -1231,8 +1285,11 @@ def news(symbol, *, days=30, now=None, horizon="1w", results=None):
         and re.search(r"outcome of board meeting|financial results|press release|results", (it.get("form") or "").lower())}
     counted_results = set()
     for it in sorted(items, key=lambda x: x["time"] or now_utc):
-        it["outlet"] = it.get("publisher") or it["source"]
-        it["aggregator"] = bool(it["kind"] == "headline" and AGGREGATOR.search(it.get("publisher") or ""))
+        # one source: every ET headline has the same outlet (breadth 1); filings are the company's own
+        it["outlet"] = newsfeed.ET_SOURCE if it.get("source") == newsfeed.ET_SOURCE else \
+            (it.get("publisher") or it["source"])
+        it["aggregator"] = bool(it["kind"] == "headline" and it.get("source") != newsfeed.ET_SOURCE
+                                and AGGREGATOR.search(it.get("publisher") or ""))
         if it["kind"] == "filing":
             fs = filing_score(it, company=name, results=results, ttm_revenue_cr=ttm_rev)
             day = _day(it)
@@ -1268,6 +1325,8 @@ def news(symbol, *, days=30, now=None, horizon="1w", results=None):
             if it["aggregator"]:
                 it["note"] = ((it["note"] + "; ") if it["note"] else "") + "aggregator / SEO site: half weight"
 
+    gem = _gemini_reading([it for it in items if it["kind"] == "headline"], name, code, gemini_timeout)
+
     stories = cluster_items(items, mask=matcher.mask_words())
     S, score, rows = pillar(stories, now_utc, half_life_h=half_life, window_h=window_h)
     scored = [r for r in rows if r["counted"]]
@@ -1288,7 +1347,9 @@ def news(symbol, *, days=30, now=None, horizon="1w", results=None):
         lead = r["lead"]
         drivers.append({"story": r["story"], "title": lead["title"], "score": r["score"], "weight": r["weight"],
                         "items": r["items"], "outlets": r.get("outlets", 1), "first_seen": _iso(r["first_seen"]),
-                        "url": lead.get("link"), "source": lead.get("outlet"),
+                        "url": lead.get("link"),
+                        "source": NSE_FILING_LABEL if lead.get("kind") == "filing" else lead.get("outlet"),
+                        "kind": lead.get("kind"),
                         "why": [h for h in lead.get("why", []) if h["weight"]][:4]})
 
     for e in upcoming:
@@ -1305,27 +1366,29 @@ def news(symbol, *, days=30, now=None, horizon="1w", results=None):
     for it in sorted(items, key=lambda x: x["time"] or now_utc, reverse=True)[:MAX_ITEMS]:
         s = it["sentiment"]
         out_items.append({
-            "title": it["title"], "source": it.get("outlet"), "url": it.get("link"), "published": _iso(it["time"]),
+            "title": it["title"], "source": NSE_FILING_LABEL if it["kind"] == "filing" else it.get("outlet"),
+            "publisher": it.get("publisher") if it["kind"] == "headline" else None,
+            "official": it["kind"] == "filing", "url": it.get("link"), "published": _iso(it["time"]),
             "kind": it["kind"], "category": it.get("form") if it["kind"] == "filing" else None,
             "sentiment": round(s, 2),
             "tone": "positive" if s >= 1 else "negative" if s <= -1 else "neutral",
             "tags": it.get("tags", []), "story": it.get("story"), "counted": bool(it.get("counted")),
             "weight": round(it.get("weight") or 0.0, 3), "important": bool(it.get("important")),
             "unconfirmed": bool(it.get("unconfirmed")), "event": it.get("event"), "note": it.get("note"),
-            "why": [h for h in it.get("why", []) if h["weight"]][:6]})
+            "why": [h for h in it.get("why", []) if h["weight"]][:6], "gemini": it.get("gemini")})
 
     window_days = window_h / 24.0
     wd = ("%d" % window_days) if abs(window_days - round(window_days)) < 1e-9 else ("%.1f" % window_days)
     parts = ["%d stor%s in the last %s days" % (len(scored), "y" if len(scored) == 1 else "ies", wd)]
-    parts.append("(%d headline%s and %d NSE filing%s in %d days; %d procedural filing%s listed, not scored)"
-                 % (n_head, "" if n_head == 1 else "s", n_fil, "" if n_fil == 1 else "s", days, n_proc,
-                    "" if n_proc == 1 else "s"))
+    parts.append("(%d Economic Times headline%s and %d NSE filing%s in %d days; %d procedural filing%s listed, "
+                 "not scored)" % (n_head, "" if n_head == 1 else "s", n_fil, "" if n_fil == 1 else "s", days,
+                                  n_proc, "" if n_proc == 1 else "s"))
     if scored:
         summary = "%s %s: %s (%d/100)." % (parts[0], parts[1], label.lower(), score_out)
         if drivers:
             d = drivers[0]
             summary += " Biggest driver: \"%s\" (%+.1f%s)." % (
-                d["title"][:110], d["score"], ", %d outlets" % d["outlets"] if d["outlets"] > 1 else "")
+                d["title"][:110], d["score"], ", %d articles" % d["items"] if d["items"] > 1 else "")
     else:
         summary = "No scored news in the last %s days %s, so the news reading is neutral (50/100)." % (wd, parts[1])
     summary += " Headlines are leads, not facts: open the story or the NSE filing before acting."
@@ -1337,10 +1400,15 @@ def news(symbol, *, days=30, now=None, horizon="1w", results=None):
         "drivers": drivers, "upcoming": upcoming, "summary": summary,
         "coverage": {"headlines": n_head, "filings": n_fil, "procedural": n_proc, "clusters": len(stories),
                      "scored_stories": len(scored), "listed_days": days, "window_days": round(window_days, 1),
-                     "half_life_h": half_life},
-        "horizon": horizon,
-        "method": ("explainable lexicon on each headline, NSE filings by category, same story merged across "
-                   "outlets within 48 h, recency-weighted; 50 + 12.5 x weighted score (method doc §3)"),
+                     "half_life_h": half_life, "news_source": newsfeed.ET_SOURCE},
+        "horizon": horizon, "source": newsfeed.ET_SOURCE,
+        "pillar_engine": "lexicon", "engine": gem["engine"], "engine_reason": gem["reason"],
+        "gemini": {k: gem[k] for k in ("engine", "reason", "model", "calls", "cached", "mean_sentiment",
+                                       "bullish", "bearish", "neutral", "note")},
+        "method": ("headlines from one source (The Economic Times) plus the company's NSE filings; explainable "
+                   "lexicon on each headline, NSE filings by category, several articles on one story merged "
+                   "within 48 h, recency-weighted; 50 + 12.5 x weighted score (method doc §3). Gemini's reading "
+                   "is shown per headline when a key is set and never changes the score"),
         "scale": "item sentiment from -4 (very negative) to +4 (very positive); 0 = neutral",
         "sources": sources, "notes": notes, "warnings": warnings, "evidence_note": EVIDENCE_NOTE,
         "as_of": now_ist.isoformat(),
