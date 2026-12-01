@@ -1,4 +1,8 @@
-"""trader-news on NSE: Google News RSS (India edition), NSE corporate announcements, moves via nsetrader.data.
+"""trader-news on NSE: The Economic Times (default since 2026-12-01), the optional multi-outlet Google News RSS
+(India edition), NSE corporate announcements (official filings), moves via nsetrader.data.
+
+The Check tests below pin --sources google,nse to keep exercising the multi-outlet captures of 24-Nov-2026; the
+EconomicTimes tests run the default (et,nse) on tests/fixtures/news/ (ET captures of 01-Dec-2026).
 
 Offline on real captures in tests/fixtures/skills/trader-news (README.md there has the capture commands):
 google-<CODE>.xml (Google News search, 24-Nov-2026), nse-<CODE>.json (NSE corporate announcements
@@ -21,6 +25,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SKILL = os.path.join(ROOT, ".claude", "skills", "trader-news")
 DIR = os.path.join(ROOT, "tests", "fixtures", "skills", "trader-news")
 RESULTS = os.path.join(DIR, "results")
+ETDIR = os.path.join(ROOT, "tests", "fixtures", "news")
 NOW = "2026-11-23 10:00"
 UTC = datetime.timezone.utc
 
@@ -216,7 +221,7 @@ class Check(unittest.TestCase):
         self.state = os.path.join(self.tmp.name, "state", "news.json")
         none = os.path.join(self.tmp.name, "none.json")
         self.base = ["--offline", DIR, "--state", self.state, "--now", NOW,
-                     "--portfolio", none, "--watchlist", none, "--plan", none]
+                     "--portfolio", none, "--watchlist", none, "--plan", none, "--sources", "google,nse"]
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -241,7 +246,7 @@ class Check(unittest.TestCase):
         self.assertEqual(code, 0, err)
         self.assertIn("TCS.NS         ₹2,456.20 +3.37% vs previous close ₹2,376.20 at 10:00 IST  MOVING", out)
         self.assertIn("M&M.NS         ₹3,529.50 -0.44% vs previous close ₹3,545.00 at 10:00 IST", out)
-        self.assertIn("  2026-11-20 15:19 IST  M&M.NS         NSE           Copy of Newspaper Publication", out)
+        self.assertIn("  2026-11-20 15:19 IST  M&M.NS         NSE filing    Copy of Newspaper Publication", out)
         self.assertIn("via Kalkine India", out)
         self.assertIn("Checked 2026-11-23 10:00 IST", out)
         self.assertIn("Not investment advice", out)
@@ -254,14 +259,14 @@ class Check(unittest.TestCase):
         base[base.index("--now") + 1] = "2026-10-08 16:00"
         code, out, err = run(["--tickers", "TCS.NS", "--hours", "6", "--no-moves"] + base)
         self.assertEqual(code, 0, err)
-        self.assertIn("! 2026-10-08 15:40 IST  TCS.NS         NSE           Outcome of Board Meeting: The financial "
+        self.assertIn("! 2026-10-08 15:40 IST  TCS.NS         NSE filing    Outcome of Board Meeting: The financial "
                       "results for the period ended September 30, 2026", out)
         self.assertIn("tags: results, board meeting", out)
-        self.assertIn("! 2026-10-08 15:42 IST  TCS.NS         NSE           Dividend: Board of Directors", out)
+        self.assertIn("! 2026-10-08 15:42 IST  TCS.NS         NSE filing    Dividend: Board of Directors", out)
         self.assertNotIn("22:38", out)                                    # after the pinned 16:00 clock
         code, out, _ = run(["--tickers", "TCS.NS", "--hours", "6", "--no-moves", "--all", "--dry-run",
                             "--forms", "Dividend"] + base)
-        self.assertEqual(len([l for l in out.splitlines() if " NSE           " in l]), 1)
+        self.assertEqual(len([l for l in out.splitlines() if " NSE filing    " in l]), 1)
 
     def test_moves_on_a_holiday_say_which_session(self):
         base = list(self.base)
@@ -303,7 +308,7 @@ class Check(unittest.TestCase):
 
     def test_headlines_only(self):
         code, out, _ = run(["--tickers", "M&M.NS", "--hours", "72", "--dry-run", "--no-sec", "--no-moves"] + self.base)
-        self.assertNotIn(" NSE           ", out)
+        self.assertNotIn(" NSE filing    ", out)
         self.assertIn("Google News", out)
 
     def test_state_forgets_after_30_days(self):
@@ -314,6 +319,55 @@ class Check(unittest.TestCase):
         self.assertIn("new", state["seen"])
         self.assertEqual(state["last_check"], "2026-11-23T10:00:00+05:30")
         self.assertEqual(state["ciks"], {"X": "1"})          # keys from the US version are left alone
+
+
+class EconomicTimes(unittest.TestCase):
+    """The default sources since 2026-12-01: The Economic Times + NSE filings, never repeating an item."""
+    NOW = "2026-12-01 16:30"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.state = os.path.join(self.tmp.name, "state", "news.json")
+        none = os.path.join(self.tmp.name, "none.json")
+        self.base = ["--offline", os.pathsep.join([ETDIR, DIR]), "--state", self.state, "--now", self.NOW,
+                     "--portfolio", none, "--watchlist", none, "--plan", none, "--no-moves"]
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_default_is_one_source_and_never_repeats(self):
+        self.assertEqual(news.DEFAULT_SOURCES, ("et", "nse"))
+        code, out, err = run(["--tickers", "BAJAJ-AUTO.NS", "M&M.NS", "--hours", "48", "--json"] + self.base)
+        self.assertEqual(code, 0, err)
+        doc = json.loads(out)
+        heads = [i for i in doc["items"] if i["kind"] == "headline"]
+        self.assertTrue(heads)
+        self.assertEqual({i["source"] for i in heads}, {"The Economic Times"})
+        self.assertTrue(all("economictimes" in (i["host"] or "") for i in heads))
+        titles = [i["title"] for i in heads]
+        self.assertEqual(len(titles), len(set(titles)))                       # one copy per story
+        self.assertIn("Bajaj Auto domestic sales rise 9% to 2.24 lakh units in November", titles)
+        self.assertFalse(any("| Tag |" in t or "Share Price Live" in t for t in titles))
+        code, out, _ = run(["--tickers", "BAJAJ-AUTO.NS", "M&M.NS", "--hours", "48"] + self.base)
+        self.assertEqual(code, 1)
+        self.assertIn("Nothing new.", out)
+        code, out, _ = run(["--tickers", "BAJAJ-AUTO.NS", "M&M.NS", "--hours", "48", "--all", "--dry-run"] + self.base)
+        self.assertIn("ET            Bajaj Auto domestic sales rise 9%", out)
+        self.assertIn("via ET Auto", out)
+        self.assertIn("Headlines from The Economic Times", out)
+
+    def test_same_title_from_another_feed_is_not_new(self):
+        it = {"id": "et:1", "canonical": "et:1", "kind": "headline", "title": "Bajaj Auto sales rise 9%"}
+        twin = {"id": "gn:abc", "canonical": "gn:abc", "kind": "headline", "title": "Bajaj Auto sales rise 9% "}
+        state = {}
+        now = news.parse_now(self.NOW)
+        news.remember([dict(it, time=now)], state, now)
+        shown = news.select([dict(twin, time=now, ticker="BAJAJ-AUTO.NS")], state, now)
+        self.assertEqual(shown, [])
+        filing = {"id": "nse:9", "kind": "filing", "title": "Copy of Newspaper Publication"}
+        other = {"id": "nse:10", "kind": "filing", "title": "Copy of Newspaper Publication"}
+        news.remember([dict(filing, time=now)], state, now)
+        self.assertEqual(len(news.select([dict(other, time=now)], state, now)), 1)   # filings: by id only
 
 
 class Network(unittest.TestCase):
