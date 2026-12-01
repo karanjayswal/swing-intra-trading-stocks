@@ -1,0 +1,65 @@
+{
+ "note": "Notable 13F-HR filers, taken from trader-skill's trader-copycat/filers.json (MIT, (c) 2026 Jake Schincariol; CIKs checked there against SEC on 2026-10-13). Concentrated portfolios only, so one information table is small. A 13F is filed by the firm, not the person. 'default' is the set recommend() reads.",
+ "source": "https://github.com/Jakeschincariol/trader-skill/blob/main/trader-copycat/filers.json",
+ "verified": "2026-10-13",
+ "default": [
+  "0001067983",
+  "0001336528",
+  "0001656456",
+  "0001536411",
+  "0001061768",
+  "0001040273"
+ ],
+ "filers": [
+  {
+   "cik": "0001067983",
+   "name": "Berkshire Hathaway Inc",
+   "person": "Warren Buffett (Chairman Emeritus since 2026-09-18) and Greg Abel (CEO since 2026-01-01)"
+  },
+  {
+   "cik": "0001336528",
+   "name": "Pershing Square Capital Management, L.P.",
+   "person": "Bill Ackman"
+  },
+  {
+   "cik": "0001536411",
+   "name": "Duquesne Family Office LLC",
+   "person": "Stanley Druckenmiller"
+  },
+  {
+   "cik": "0001656456",
+   "name": "Appaloosa LP",
+   "person": "David Tepper"
+  },
+  {
+   "cik": "0001061768",
+   "name": "Baupost Group LLC/MA",
+   "person": "Seth Klarman"
+  },
+  {
+   "cik": "0001040273",
+   "name": "Third Point LLC",
+   "person": "Dan Loeb"
+  },
+  {
+   "cik": "0001709323",
+   "name": "Himalaya Capital Management LLC",
+   "person": "Li Lu"
+  },
+  {
+   "cik": "0001096343",
+   "name": "Markel Group Inc.",
+   "person": "Tom Gayner"
+  },
+  {
+   "cik": "0001549575",
+   "name": "Dalal Street, LLC",
+   "person": "Mohnish Pabrai"
+  },
+  {
+   "cik": "0001112520",
+   "name": "Akre Capital Management LLC",
+   "person": "founded by Chuck Akre"
+  }
+ ]
+}
