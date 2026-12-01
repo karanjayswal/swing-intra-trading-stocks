@@ -5,11 +5,12 @@ description: >-
   hits. Turns the trade plan into three alerts in one go (a day trade: the
   stop, the target and "flat by close" at the plan's flat-by: 15:15 IST,
   15:05 before 7-Dec-2026; a swing: the stop and target every session to
-  hold_until, plus the time exit on hold_until), plus rupee levels, percent moves from the previous close, any
+  hold_until, plus the time exit on hold_until; an intraday short from
+  trader-pick: the stop above, the target below, each saying cover), plus rupee levels, percent moves from the previous close, any
   IST time and the 09:15 opening bell, each ringing once. Knows NSE hours
   (09:15-15:30, entries 09:30-14:30) and NSE holidays, keeps .NS symbols
   exactly (M&M.NS, BAJAJ-AUTO.NS), fetches free delayed quotes through
-  nsetrader (Yahoo, Moneycontrol, NSE bhavcopy) and writes
+  nsetrader (Moneycontrol, then the NSE bhavcopy) and writes
   trader/prices.json in rupees for sizing and the risk check. Use when the
   user says "alert me when", "tell me if TCS.NS hits 2,400", "watch my
   stop", "watch my trade", "remind me to square off by 3:05", "is NSE open
@@ -109,6 +110,29 @@ holiday never replays the last session's move.
 No "flat by close" alert on the entry day: a CNC position is held overnight
 by design and is never squared off by the broker.
 
+## Intraday short plans (MIS, from trader-pick)
+
+`add --from-plan` reads the plan's `direction` ("short") or `side` ("sell"),
+docs/design/shorts-zones.md. For an intraday short it writes the same three
+ids (`<code>-plan-stop`, `<code>-plan-target`, `<code>-flat-by`) for the plan's
+day, each with `"side": "short"`, and mirrors the levels:
+
+- the **stop** rings when the price rises to or above the stop (it sits above
+  the entry); the **target** when it falls to or below the target;
+- the rings say **cover** ("Cover the short: buy the shares back"), and the
+  advice under them is the short's: the SL BUY placed after the sale filled,
+  `ticket.py target` modifying that SL BUY into a LIMIT buy at the target,
+  `ticket.py flatten` writing the BUY that covers it;
+- the **flat-by** alert is at the same time as a long's,
+  `market.flat_by(<plan date>)` (15:05 before 7-Dec-2026, then 15:15), and says
+  to cover a short still open.
+
+A swing short plan (CNC, swing mode, daily bars or a `hold_until` after its
+date) is refused: NSE cash shares can be sold short only intraday. So is a
+short plan whose levels point the wrong way (it needs target < entry < stop)
+or whose `direction` and `side` disagree. Long plans (no `direction`, or
+"long", `side` "buy") work exactly as before.
+
 ## Flat by close
 
 The flat-by alert from a day-trade plan rings at the plan's `flat_by`, never
@@ -127,11 +151,11 @@ rules and does nothing: NSE has no early closes.
 
 ## Quotes
 
-- `nsetrader.data.quote()`: Yahoo's chart endpoint for `.NS` first, then
-  Moneycontrol's 1-minute bars (with the previous close from daily bars),
-  then the NSE bhavcopy (the last session's close). Yahoo often answers HTTP
-  429 from Indian networks; after a 429 it is skipped for 15 minutes by every
-  call (a shared circuit breaker), so the fallback costs nothing.
+- `nsetrader.data.quote()`: Moneycontrol's 1-minute bars (with the previous
+  close from daily bars), then the NSE bhavcopy (the last session's close).
+  Yahoo is not used by default (it answers HTTP 429 from Indian networks);
+  `--source yahoo` or `NSETRADER_PROVIDERS` names it. A provider that fails
+  is skipped for 15 minutes by every call (a shared circuit breaker).
 - All HTTPS goes through `nsetrader.net` with the proxy's CA bundle
   (`$NSETRADER_CA_BUNDLE`, `$SSL_CERT_FILE`, then `./cacert.pem`).
   Certificate checks are never turned off.
@@ -175,6 +199,9 @@ trading days and `clock` says the list is not out.
      the user's yes (paper: `ticket.py paper` checks the paper trade).
    - **MIS stop**: the SL sell placed after the fill should have triggered:
      check the position and record the fill; if it did not fill, `flatten`.
+   - **Short stop or target** (an intraday short): cover. The stop is the SL
+     BUY placed after the sale filled; the target is `ticket.py target`, which
+     modifies that SL BUY into a LIMIT buy; `flatten` writes the covering BUY.
    - **CNC stop or target**: that leg of the GTT OCO should have fired (the
      shares must be in the demat, T+1, and authorised): check the holding and
      record the fill; if it did not fire, sell by hand with `flatten --product CNC`.
@@ -252,5 +279,6 @@ live, and never predicts where a price is going.
   user clicked Allow once on Claude's own card because the order tool is set to "Needs approval"
   (Customize > Connectors > tool permissions). Never set an order tool to "Always allow".
 - No options, margin, short selling or leverage unless the config allows it and the user confirms. Long
-  only; intraday trades are MIS and flat by the flat-by time, swing trades CNC.
+  by default; intraday trades are MIS and flat by the flat-by time, swing trades CNC. An intraday (MIS)
+  short only when the user asked trader-pick for one (side short / both); never a swing short.
 - Broker keys live in environment variables or the Claude Desktop config, never in the chat.
