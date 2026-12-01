@@ -70,6 +70,27 @@ order_prices(entry, stop, entry_type="market", *, entry_buffer_pct=0.1, stop_lim
   max_loss_net adds the charges of the round trip at the stop; profit_at_target(_net) likewise.
   capital_used_pct and budget_used_pct have 1 decimal, return_on_capital_pct
   (= profit_at_target_net / capital) 2 decimals, money 2 decimals.
+
+Intraday short sales (side="short", added 2026-12-01; docs/design/shorts-zones.md). NSE cash shares can be
+sold short only intraday (MIS), squared off the same day, so every short function refuses CNC. A short's
+SELL leg is the entry and its BUY leg the exit, so its charges are simply charges(buy_value=the buy-back,
+sell_value=the sale, "MIS"): STT (intraday, 0.025%) falls on the sell leg, stamp duty (0.003%) on the
+buy leg, brokerage / exchange / SEBI / GST as for a long. short_charges(sell_value, buy_value) says it in
+the trade's order.
+  size_position(..., side="short"): entry = the SELL limit (the lowest price the sale may fill at, its
+    worst case), stop = the stop's BUY limit (the highest price the cover may pay); stop > entry > target.
+      qty * entry + charges(0, qty * entry).total <= capital   (no leverage: the whole sale value is backed
+                                                                 by the capital, though brokers ask less margin)
+      qty * (stop - entry) + charges(qty * stop, qty * entry).total <= budget
+    profit_at_target = qty * (entry - target); "side" is "short" (every result carries "side").
+  order_prices(entry, stop, entry_type, side="short"): the mirror of the long rounding, conservative for
+    the short: the entry (a sell-stop trigger, or the reference price) rounds DOWN, the sell LIMIT
+    ("do not sell below this") = tick_down(tick_down(entry) x (1 - entry_buffer_pct/100)), at least one tick
+    below (a limit entry: the limit itself, rounded UP); the stop rounds UP and its BUY limit =
+    tick_up(tick_up(stop) x (1 + stop_limit_gap_pct/100)), at least one tick above. Keys: "entry",
+    "sell_limit", "entry_limit" (= sell_limit), "stop", "stop_limit", "side", ... ("buy_limit" is absent).
+    The long result also carries "entry_limit" (= buy_limit) and "side": "long".
+  A short's target (the picker's) rounds UP, closer to the entry.
 """
 
 import copy
@@ -81,9 +102,9 @@ from decimal import Decimal, ROUND_FLOOR, ROUND_HALF_UP
 
 from nsetrader import DATA_DIR, market
 
-__all__ = ["charges", "size_position", "order_prices", "breakeven_pct", "load_charges", "reload_charges",
+__all__ = ["charges", "short_charges", "size_position", "order_prices", "breakeven_pct", "load_charges", "reload_charges",
            "charges_info", "brokers", "DEFAULTS", "CHARGES_FILE", "PRODUCTS", "BUDGET_WARN_PCT",
-           "ENTRY_BUFFER_PCT", "STOP_LIMIT_GAP_PCT"]
+           "ENTRY_BUFFER_PCT", "STOP_LIMIT_GAP_PCT", "SIDES"]
 
 CHARGES_FILE = os.path.join(DATA_DIR, "charges.json")
 PRODUCTS = ("MIS", "CNC")
@@ -91,6 +112,7 @@ BUDGET_WARN_PCT = 10.0
 DEFAULT_RISK_PCT = 1.0
 ENTRY_BUFFER_PCT = 0.1        # trader-budget's entry_buffer_pct: buy LIMIT this far above the entry
 STOP_LIMIT_GAP_PCT = 0.25     # trader-budget's stop_limit_gap_pct: the stop's limit this far below it
+SIDES = ("long", "short")
 
 # Built-in fallback, identical to charges.json as of 2026-11-24 (Zerodha, NSE). The file wins key by key.
 DEFAULTS = {
@@ -270,6 +292,27 @@ def charges(buy_value, sell_value, product="MIS", broker=None):
     return {k: float(parts[k]) for k in _KEYS}
 
 
+def _side(side):
+    s = str(side or "long").strip().lower()
+    if s not in SIDES:
+        raise ValueError("side must be long or short, not %r" % (side,))
+    return s
+
+
+def _short_product(product):
+    p = _product(product)
+    if p != "MIS":
+        raise ValueError("a short sale is intraday only (MIS): NSE cash shares cannot be shorted for delivery "
+                         "(CNC), so a swing short is never planned here")
+    return p
+
+
+def short_charges(sell_value, buy_value, product="MIS", broker=None):
+    """Charges of an intraday short: the SELL leg first (sell_value, the entry), then the BUY leg that covers it
+    (buy_value, the exit). The same formula as charges(): STT on the sell leg, stamp duty on the buy leg."""
+    return charges(buy_value, sell_value, _short_product(product), broker)
+
+
 # ------------------------------------------------------------------ position sizing
 
 def _r2(x):
@@ -291,9 +334,14 @@ def _int_in(n):
     return market.format_indian(n, 0)
 
 
-def size_position(capital, entry, stop, target, product, *, risk_amount=None, risk_pct=None, broker=None):
-    """Whole-share quantity for a long trade within the capital and the risk budget (charges included);
-    see the module docstring."""
+def size_position(capital, entry, stop, target, product, *, risk_amount=None, risk_pct=None, broker=None,
+                  side="long"):
+    """Whole-share quantity for a long trade (or, side="short", an intraday short sale) within the capital and
+    the risk budget (charges included); see the module docstring."""
+    side = _side(side)
+    if side == "short":
+        return _size_short(capital, entry, stop, target, product, risk_amount=risk_amount, risk_pct=risk_pct,
+                           broker=broker)
     prod = _product(product)
     cap = Decimal(str(float(capital)))
     e = Decimal(str(float(entry)))
@@ -404,6 +452,7 @@ def size_position(capital, entry, stop, target, product, *, risk_amount=None, ri
                             if qty and profit_net is not None and max_loss_net > 0 else None),
         "limit_note": None,
         "warnings": warnings,
+        "side": "long",
         "assumptions": ["The loss at the stop assumes the stop-loss order fills at its price; a gap through "
                         "the stop can lose more.",
                         "Charges are %s %s rates for NSE as of %s." % (
@@ -414,15 +463,155 @@ def size_position(capital, entry, stop, target, product, *, risk_amount=None, ri
     return out
 
 
+def _size_short(capital, entry, stop, target, product, *, risk_amount=None, risk_pct=None, broker=None):
+    """size_position for an intraday short sale (module docstring): entry = the sell limit, stop = the stop's
+    buy limit; the sell leg is the entry, the buy leg the exit."""
+    prod = _short_product(product)
+    cap = Decimal(str(float(capital)))
+    e = Decimal(str(float(entry)))
+    s = Decimal(str(float(stop)))
+    tgt = None if target is None else Decimal(str(float(target)))
+    if cap <= 0:
+        raise ValueError("capital must be more than zero")
+    if e <= 0 or s <= 0:
+        raise ValueError("entry and stop must be positive prices")
+    if s <= e:
+        raise ValueError("the stop (%s) must be above the entry (%s) for a short sale" % (s, e))
+    if tgt is not None and (tgt >= e or tgt <= 0):
+        raise ValueError("the target (%s) must be below the entry (%s) for a short sale" % (tgt, e))
+    if risk_amount is not None:
+        budget = Decimal(str(float(risk_amount)))
+        if budget <= 0:
+            raise ValueError("the risk amount must be more than zero")
+        source = "amount"
+    else:
+        pct = DEFAULT_RISK_PCT if risk_pct is None else float(risk_pct)
+        if not 0 < pct <= 100:
+            raise ValueError("the risk % must be more than 0 and at most 100")
+        budget = cap * Decimal(str(pct)) / 100
+        source = "pct"
+    budget = budget.quantize(_PAISE, rounding=ROUND_HALF_UP)
+    rps = s - e
+
+    def loss(q):
+        if q <= 0:
+            return _ZERO
+        return q * rps + _charges_dec(_money(q * s), _money(q * e), prod, broker)["total"]
+
+    hi = int((budget / rps).to_integral_value(rounding=ROUND_FLOOR))
+    lo = 0
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        if loss(mid) <= budget:
+            lo = mid
+        else:
+            hi = mid - 1
+    q_risk = lo
+    while q_risk > 0 and loss(q_risk) > budget:
+        q_risk -= 1
+    q_cap = int((cap / e).to_integral_value(rounding=ROUND_FLOOR))
+
+    def cash(q):
+        # no leverage: the whole sale value stays backed by the capital, plus the sell leg's charges
+        return q * e + _charges_dec(_ZERO, _money(q * e), prod, broker)["total"] if q > 0 else _ZERO
+    while q_cap > 0 and cash(q_cap) > cap:
+        q_cap -= 1
+    qty = min(q_risk, q_cap)
+    limited_by = "capital" if q_cap < q_risk else "risk"
+    warnings = []
+    risk_pct_cap = _pct(budget, cap, 2)
+    if budget > cap * Decimal(str(BUDGET_WARN_PCT)) / 100:
+        warnings.append("Your risk budget of %s is %s%% of your %s capital. That is allowed, but it is a lot "
+                        "to lose on one trade; many traders risk 1-2%% per trade."
+                        % (_inr0(budget), _fmt_pct(risk_pct_cap), _inr0(cap)))
+    one_loss = loss(1)
+    skip = None
+    if q_risk == 0:
+        skip = "one share risks %s, more than your %s budget" % (market.format_inr(one_loss), _inr0(budget))
+        limited_by = "risk"
+    elif q_cap == 0:
+        if e > cap:
+            skip = "one share sold short is worth %s, more than your %s capital (no leverage)" % (
+                market.format_inr(e), _inr0(cap))
+        else:
+            skip = "one share sold short is worth %s plus %s of charges, more than your %s capital" % (
+                market.format_inr(e), market.format_inr(cash(1) - e), _inr0(cap))
+        limited_by = "capital"
+    value = qty * e
+    at_stop = _charges_dec(_money(qty * s), _money(value), prod, broker) if qty else _zero_charges()
+    at_target = (_charges_dec(_money(qty * tgt), _money(value), prod, broker) if qty and tgt is not None
+                 else _zero_charges())
+    sell_only = _charges_dec(_ZERO, _money(value), prod, broker) if qty else _zero_charges()
+    max_loss = qty * rps
+    max_loss_net = max_loss + at_stop["total"]
+    profit = qty * (e - tgt) if tgt is not None else None
+    profit_net = profit - at_target["total"] if profit is not None else None
+    cash_needed = value + sell_only["total"]
+    out = {
+        "qty": qty,
+        "value": _r2(value),
+        "capital_used_pct": _pct(value, cap, 1),
+        "limited_by": limited_by,
+        "risk_budget": _r2(budget),
+        "risk_budget_source": source,
+        "max_loss": _r2(max_loss),
+        "max_loss_net": _r2(max_loss_net),
+        "budget_used_pct": _pct(max_loss_net, budget, 1),
+        "profit_at_target": _r2(profit) if profit is not None else None,
+        "profit_at_target_net": _r2(profit_net) if profit_net is not None else None,
+        "return_on_capital_pct": _pct(profit_net, cap, 2) if profit_net is not None else None,
+        "charges": {"at_target": {k: float(at_target[k]) for k in _KEYS},
+                    "at_stop": {k: float(at_stop[k]) for k in _KEYS}},
+        "product": prod,
+        "skip_reason": skip,
+        "broker": broker or _table().get("broker"),
+        "risk_per_share": _r2(rps),
+        "risk_pct_of_capital": risk_pct_cap,
+        "qty_by_risk": q_risk,
+        "qty_by_capital": q_cap,
+        "cash_needed": _r2(cash_needed),
+        "reward_risk_net": (round(float(profit_net / max_loss_net), 2)
+                            if qty and profit_net is not None and max_loss_net > 0 else None),
+        "limit_note": None,
+        "warnings": warnings,
+        "side": "short",
+        "assumptions": ["The loss at the stop assumes the stop-loss BUY order fills at its limit; a gap up through "
+                        "the stop can lose more.",
+                        "A short sale is intraday only (MIS): it must be bought back the same day. The capital "
+                        "backs the whole sale value (no leverage), although brokers ask for less margin.",
+                        "Charges are %s intraday (MIS) rates for NSE as of %s: STT on the sell leg, stamp duty on "
+                        "the buy leg." % ((broker or _table().get("broker") or "zerodha").title(),
+                                          _table().get("as_of"))],
+    }
+    out["limit_note"] = skip or _limit_note(out, cap, budget, short=True)
+    return out
+
+
 def order_prices(entry, stop, entry_type="market", *, entry_buffer_pct=ENTRY_BUFFER_PCT,
-                 stop_limit_gap_pct=STOP_LIMIT_GAP_PCT):
+                 stop_limit_gap_pct=STOP_LIMIT_GAP_PCT, side="long"):
     """The buy LIMIT and the stop's limit the pack's orders use for this entry and stop (module
-    docstring; the same rounding as trader-budget)."""
+    docstring; the same rounding as trader-budget). side="short": the sell LIMIT and the stop's BUY limit,
+    rounded the conservative way for a short."""
     entry = float(entry)
     stop = float(stop)
     if entry <= 0 or stop <= 0:
         raise ValueError("entry and stop must be positive prices")
     et = str(entry_type or "market").lower()
+    if _side(side) == "short":
+        e = market.round_to_tick(entry, "up" if et == "limit" else "down")
+        if et == "limit":
+            sell_limit = e
+        else:
+            sell_limit = market.round_to_tick(e * (1.0 - float(entry_buffer_pct) / 100.0), "down")
+            if sell_limit >= e:
+                sell_limit = market.round_to_tick(max(e - market.tick_size(max(e - 1e-6, 0.0)), 0.0), "down")
+        st = market.round_to_tick(stop, "up")
+        stop_limit = market.round_to_tick(st * (1.0 + float(stop_limit_gap_pct) / 100.0), "up")
+        if stop_limit <= st:
+            stop_limit = market.round_to_tick(st + market.tick_size(st), "up")
+        return {"entry": e, "sell_limit": sell_limit, "entry_limit": sell_limit, "stop": st,
+                "stop_limit": stop_limit, "entry_buffer_pct": float(entry_buffer_pct),
+                "stop_limit_gap_pct": float(stop_limit_gap_pct), "entry_type": et, "side": "short"}
     e = market.round_to_tick(entry, "up")
     if et == "limit":
         buy_limit = e
@@ -434,9 +623,9 @@ def order_prices(entry, stop, entry_type="market", *, entry_buffer_pct=ENTRY_BUF
     stop_limit = market.round_to_tick(st * (1.0 - float(stop_limit_gap_pct) / 100.0), "down")
     if stop_limit >= st:
         stop_limit = market.round_to_tick(max(st - market.tick_size(st), 0.0), "down")
-    return {"entry": e, "buy_limit": buy_limit, "stop": st, "stop_limit": stop_limit,
+    return {"entry": e, "buy_limit": buy_limit, "entry_limit": buy_limit, "stop": st, "stop_limit": stop_limit,
             "entry_buffer_pct": float(entry_buffer_pct), "stop_limit_gap_pct": float(stop_limit_gap_pct),
-            "entry_type": et}
+            "entry_type": et, "side": "long"}
 
 
 def breakeven_pct(value, product, broker=None):
@@ -471,9 +660,21 @@ def _zero_charges():
     return {k: _ZERO for k in _KEYS}
 
 
-def _limit_note(p, cap, budget):
+def _limit_note(p, cap, budget, short=False):
     qty = p["qty"]
     word = "share" if qty == 1 else "shares"
+    if short:
+        loss_txt = ("At the stop they lose about %s including charges, %s%% of your %s risk budget"
+                    % (_inr0(p["max_loss_net"]), _fmt_pct(p["budget_used_pct"]), _inr0(budget)))
+        if p["limited_by"] == "capital":
+            return ("Capital decided the size: %s %s sold short are worth %s of your %s (%s%%; no leverage). %s; "
+                    "the budget alone would allow %s shares." % (_int_in(qty), word, market.format_inr(p["value"]),
+                                                                _inr0(cap), _fmt_pct(p["capital_used_pct"]),
+                                                                loss_txt, _int_in(p["qty_by_risk"])))
+        return ("Your risk budget decided the size: %s %s sold short lose about %s at the stop including charges, "
+                "%s%% of your %s budget. The sale is worth %s of your %s capital (capital alone would allow %s "
+                "shares)." % (_int_in(qty), word, _inr0(p["max_loss_net"]), _fmt_pct(p["budget_used_pct"]),
+                              _inr0(budget), market.format_inr(p["value"]), _inr0(cap), _int_in(p["qty_by_capital"])))
     loss_txt = ("At the stop they lose about %s including charges, %s%% of your %s risk budget"
                 % (_inr0(p["max_loss_net"]), _fmt_pct(p["budget_used_pct"]), _inr0(budget)))
     if p["limited_by"] == "capital":
