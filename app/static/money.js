@@ -2,7 +2,8 @@
    tests/test_server.py runs it under JavaScriptCore (jsc).
    parse() takes the forms nsetrader.picker.parse_money takes: "30000", "30,000", "2,500.50", "₹30,000",
    "Rs 30,000", "30k", "30K", "5L", "2.5 lakh", "1.5 lakhs", "5 lac", "1cr", "1.5 crore", "30 thousand".
-   Anything else is an error (shown to the user), never silently stripped to its digits. */
+   Anything else is an error (shown to the user), never silently stripped to its digits.
+   US tab only: usd(x) -> "$1,234.56" (US digit grouping) and parseUsd() for "$10,000", "10k", "1.5m". */
 (function (root) {
   "use strict";
 
@@ -68,5 +69,41 @@
     return { text: out, caret: p };
   }
 
-  root.NSEMoney = { parse: parse, format: format, typing: typing };
+  // ------------------------------------------------------------ US dollars (the "US stocks" tab only)
+  const USD_WORDS = [["million", 1e6], ["mn", 1e6], ["m", 1e6], ["thousand", 1e3], ["k", 1e3]];
+  // -> {empty: true} | {ok: true, value, unit} | {ok: false, error}: what nsetrader.us.engine.parse_money takes
+  function parseUsd(text) {
+    const raw = String(text == null ? "" : text);
+    if (!raw.trim()) return { empty: true, ok: false };
+    let s = raw.trim().toLowerCase().replace(/^us\s*/, "").replace(/\$/g, "").replace(/[,_]/g, "").trim();
+    s = s.replace(/^(usd)\s*/, "").replace(/\s*(usd|dollars?)$/, "").trim();
+    let mult = 1, unit = null;
+    for (const [word, m] of USD_WORDS) {
+      if (s.length > word.length && s.endsWith(word)) {
+        const head = s.slice(0, -word.length).trim();
+        if (NUM.test(head)) { s = head; mult = m; unit = word; break; }
+      }
+    }
+    if (!NUM.test(s)) {
+      return { ok: false, error: "“" + raw.trim().slice(0, 24) + "” is not an amount in dollars: type digits like 10000 or 2500.50, or 10k, 1.5m." };
+    }
+    const v = Math.round(Number(s) * mult * 100) / 100;
+    if (!isFinite(v)) return { ok: false, error: "That amount is too large." };
+    return { ok: true, value: v, unit: unit };
+  }
+  const us0 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+  const us2 = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // 1234.5 -> "$1,234.50"; dec 0 -> "$1,235"; never the rupee sign or Indian grouping
+  function usd(x, dec) {
+    if (typeof x !== "number" || !isFinite(x)) return "—";
+    const f = dec === 0 ? us0 : us2;
+    return (x < 0 ? "−" : "") + "$" + f.format(Math.abs(x));
+  }
+  // the canonical field text: "10,000" or "2,500.50"
+  function formatUsd(v) {
+    if (typeof v !== "number" || !isFinite(v)) return "";
+    return Math.abs(v - Math.round(v)) < 0.005 ? us0.format(Math.round(v)) : us2.format(v);
+  }
+
+  root.NSEMoney = { parse: parse, format: format, typing: typing, parseUsd: parseUsd, usd: usd, formatUsd: formatUsd };
 })(typeof window !== "undefined" ? window : globalThis);
