@@ -63,7 +63,7 @@ python3 "${CLAUDE_SKILL_DIR}/ticket.py" log
 is a real yes for that order, builds the protect / target / flatten tickets,
 keeps the log in `trader/state/broker.json` and the paper journal in
 `trader/state/paper.json`. Quotes and bars come from `nsetrader.data`
-(Yahoo, then Moneycontrol, then NSE), delayed. `--now "2026-11-19 09:36"`
+(Moneycontrol, then NSE), delayed. `--now "2026-11-19 09:36"`
 pins the clock (IST; `$NSETRADER_NOW` works too).
 
 ## What it reads and writes
@@ -172,7 +172,8 @@ gates. No Indian broker is in Claude's connector directory.
    code, `.NS` or `.BO`) must be this order's, every number one of its amounts
    (shares, prices, the max loss, the value; "order 1" / "#1" for its ticket
    number), and no word may contradict it: sell or short for a buy, buy for a
-   sell, CNC / delivery / swing for MIS, MIS / intraday for CNC, market for a
+   sell (an intraday SHORT SALE ticket takes "short" or "sell" and refuses "buy"),
+   CNC / delivery / swing for MIS, MIS / intraday for CNC, market for a
    LIMIT, margin / MTF / F&O ever, amounts in k / lakh / %. This holds with one
    order in the batch too. Ask again. Never turn a reply into a yes yourself.
 4. **Paper:** `ticket.py paper --index N`. It fills a LIMIT buy if the delayed
@@ -286,7 +287,8 @@ the same ticket's JSON goes to `orders` after the yes and Allow once; the
   user clicked Allow once on Claude's own card because the order tool is set to "Needs approval"
   (Customize > Connectors > tool permissions; in Claude Code an `ask` rule). Never set an order tool to
   "Always allow".
-- No F&O, margin (MTF, MIS leverage), short selling or crypto unless the config allows it and the user confirms.
+- No F&O, margin (MTF, MIS leverage) or crypto unless the config allows it and the user confirms. Short selling only as an
+  intraday (MIS) short from a short plan (SELL first, then ONE SL BUY stop); never a delivery or swing short.
 - Broker logins happen in the broker's own page (Kite uses OAuth in the browser); passwords, TOTPs and
   API keys never go in the chat. If the user pastes one anyway, tell them to delete that message and
   change it at the broker.
