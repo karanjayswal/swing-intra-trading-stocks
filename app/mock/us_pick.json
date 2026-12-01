@@ -1,0 +1,1004 @@
+{
+ "kind": "us-pick",
+ "market": "US",
+ "query": {
+  "capital_usd": 10000.0,
+  "target_pct": 5.0,
+  "horizon": "2w",
+  "horizon_sessions": 10,
+  "horizon_label": "2 weeks (10 sessions)",
+  "risk_usd": 100.0,
+  "risk_source": "pct",
+  "risk_pct_of_capital": 1.0,
+  "top": 5,
+  "universe": "sp100",
+  "symbols": [
+   "AAPL",
+   "ABBV",
+   "TMO",
+   "DUK",
+   "MSFT"
+  ],
+  "signals": [
+   "fundamentals",
+   "copycat",
+   "news"
+  ]
+ },
+ "best": {
+  "rank": 1,
+  "ticker": "TMO",
+  "name": "Thermo Fisher Scientific",
+  "sector": "Health Care",
+  "cik": "0000097745",
+  "last": {
+   "price": 687.9,
+   "date": "2026-11-30",
+   "text": "$687.90 at the Mon 30 Nov 2026 close",
+   "provider": "fixture"
+  },
+  "setup": {
+   "id": "pullback_ema20",
+   "label": "Pullback to the 20-day EMA in an uptrend",
+   "score": 70.3,
+   "mode": "pending"
+  },
+  "entry": {
+   "price": 692.32,
+   "type": "stop",
+   "how": "Buy-stop at $692.32, one cent above the last bar's high (the turn back up from EMA20)",
+   "valid_until": "2026-12-02",
+   "text": "$692.32"
+  },
+  "stop": {
+   "price": 665.09,
+   "basis": "below the 5-day low $669.91 (minus 0.25 ATR)",
+   "pct": 3.93,
+   "text": "$665.09"
+  },
+  "target": {
+   "price": 726.93,
+   "pct": 5.0,
+   "text": "$726.93",
+   "chart_resistance": 727.56
+  },
+  "qty": 3,
+  "position": {
+   "qty": 3,
+   "value": 2076.96,
+   "capital_used_pct": 20.8,
+   "limited_by": "risk",
+   "limit_note": "3 shares: the most whose loss at the stop ($81.75, with fees) fits your $100.00 risk budget; uses $2,076.96 of your capital",
+   "risk_budget": 100.0,
+   "risk_per_share": 27.23,
+   "max_loss": 81.75,
+   "profit_at_target": 103.77,
+   "skip_reason": null,
+   "fees": {
+    "at_stop": {
+     "sec": 0.05,
+     "taf": 0.01,
+     "commission": 0.0,
+     "total": 0.06
+    },
+    "at_target": {
+     "sec": 0.05,
+     "taf": 0.01,
+     "commission": 0.0,
+     "total": 0.06
+    },
+    "commission": 0.0,
+    "note": "Commissions taken as $0 (most US online brokers; an India-based platform may add its own fees and a currency spread). On every sale the SEC Section 31 fee ($20.60 per $1 million sold since 2026-04-04) and FINRA's TAF ($0.000166 a share, at most $8.30) are passed on; both are included in the loss at the stop and the profit at the target."
+   }
+  },
+  "probability": {
+   "p": 0.418,
+   "text": "about 42%",
+   "p_stop": 0.381,
+   "p_neither": 0.201,
+   "p_fill": 0.751,
+   "p_fill_text": "about 75%",
+   "overall": 0.3139,
+   "overall_text": "about 31%",
+   "rank_score": 0.392,
+   "ev_r_net": 0.1623,
+   "horizon": "2 weeks (10 sessions)",
+   "horizon_sessions": 10,
+   "start": "2026-12-01",
+   "end": "2026-12-14",
+   "base_rate": 0.3769,
+   "base_rate_text": "about 38%",
+   "base_rate_basis": "median over the scanned stocks: entry at the last close, stop 2 ATR below, the same target % and horizon",
+   "ev_r": 0.163,
+   "method": "2,000 simulated paths of 10 sessions built from blocks of 5 consecutive daily bars of TMO's last 299 sessions",
+   "n": 2000,
+   "seed": 82928573157896,
+   "statement": "About 42% chance of reaching the target $726.93 before the stop $665.09 within 2 weeks (10 sessions), if the entry fills (2,000 simulated paths of 10 sessions built from blocks of 5 consecutive daily bars of TMO's last 299 sessions; a simulation from TMO's own history, not a promise). The buy-stop trades within 2 sessions in about 75% of paths, so the odds counting the fill are about 31%. Base rate: a typical stock in this scan, bought at its close with a 2-ATR stop, about 38%.",
+   "conditional_on_fill": true
+  },
+  "duration": {
+   "median_sessions": 5,
+   "p25": 3,
+   "p75": 7,
+   "eta_date": "2026-12-07",
+   "text": "when the target is hit, typically in 5 sessions (3-7), around Mon 7 Dec 2026"
+  },
+  "reward_risk": 1.27,
+  "expected_usd": 13.26,
+  "expected_usd_note": "the simulation's average outcome after fees, in dollars at this size; an average over paths, not a forecast",
+  "reasons": [
+   "Dipped to the 20-day EMA $689.89 and held it",
+   "RSI(14) 50, cooled off but not weak",
+   "Trend: EMA20 $689.89 > EMA50 $675.03 > EMA200 $605.43, close $687.90 above EMA50",
+   "Setup score 70.3/100"
+  ],
+  "signals": {
+   "technical": {
+    "setup": "pullback_ema20",
+    "setup_score": 70.3,
+    "trend": "up",
+    "trend_text": "EMA20 $689.89 > EMA50 $675.03 > EMA200 $605.43, close $687.90 above EMA50",
+    "rsi": 49.9,
+    "atr_pct": 2.8,
+    "rvol": 1.09,
+    "ema20": 689.89,
+    "ema50": 675.03,
+    "ema200": 605.43,
+    "high_52w": 727.56,
+    "low_52w": 435.27,
+    "score_parts": {
+     "trend": 24,
+     "volume": 4.8,
+     "rsi": 20,
+     "room": 6.5,
+     "volatility": 15
+    }
+   },
+   "fundamentals": {
+    "available": false,
+    "score": null,
+    "coverage": 0.0,
+    "text": "not available (SEC company facts for CIK 0000097745: offline: no file sec/companyfacts-CIK0000097745.json for https://data.sec.gov/api/xbrl/companyfacts/CIK0000097745.json)"
+   },
+   "copycat": {
+    "available": true,
+    "score": 0,
+    "items": [],
+    "text": "none of the 1 tracked 13F filers held it (holdings at 2026-09-30 vs the quarter before)",
+    "filers_checked": 1,
+    "caveat": "13F holdings are a snapshot of the last day of the quarter, filed up to 45 days later: long US-listed positions only, filed by the firm (not the person), share counts at two dates rather than trades. A signal only; it never changes the probability."
+   },
+   "news": {
+    "available": false,
+    "items": [],
+    "counts": {},
+    "caution": [],
+    "text": "headlines not available (offline: no file news/nasdaq-TMO.xml for https://www.nasdaq.com/feed/rssoutbound?symbol=TMO)",
+    "source": "https://www.nasdaq.com/feed/rssoutbound?symbol=TMO"
+   }
+  },
+  "verdict": {
+   "label": "Neutral",
+   "score": 1,
+   "agreement": "1/2",
+   "parts": {
+    "technical": 1,
+    "fundamentals": null,
+    "copycat": 0,
+    "news": null
+   },
+   "text": "Neutral: 1 of 2 signals with data agree (technical supports, copycat neutral). It never changes the probability."
+  },
+  "history": {
+   "n": 9,
+   "target_first": 3,
+   "stop_first": 4,
+   "neither": 2,
+   "open": 0,
+   "hit_rate": 0.3333,
+   "from": "2026-08-06",
+   "to": "2026-11-30",
+   "events": [
+    {
+     "date": "2026-08-17",
+     "outcome": "target"
+    },
+    {
+     "date": "2026-08-31",
+     "outcome": "stop"
+    },
+    {
+     "date": "2026-09-02",
+     "outcome": "stop"
+    },
+    {
+     "date": "2026-09-11",
+     "outcome": "target"
+    },
+    {
+     "date": "2026-10-01",
+     "outcome": "stop"
+    },
+    {
+     "date": "2026-10-09",
+     "outcome": "target"
+    },
+    {
+     "date": "2026-10-19",
+     "outcome": "neither"
+    },
+    {
+     "date": "2026-11-03",
+     "outcome": "stop"
+    },
+    {
+     "date": "2026-11-09",
+     "outcome": "neither"
+    }
+   ],
+   "text": "this setup on TMO since 2026-08-06: 9 past trades, target first in about 33%",
+   "note": "a record of the past, beside the simulation; it does not change it"
+  },
+  "warnings": [
+   "Entry is a buy-stop at $692.32: if price never trades there by Wed 2 Dec 2026, there is no trade (the simulation gives the stop order about 75% odds of filling within 2 sessions).",
+   "Check the next earnings date: a report inside the holding period can gap the price through the stop (the loss can then exceed the planned $81.75)."
+  ],
+  "recommended": true,
+  "not_recommended_reason": null
+ },
+ "alternatives": [
+  {
+   "rank": 2,
+   "ticker": "ABBV",
+   "name": "AbbVie",
+   "sector": "Health Care",
+   "cik": "0001551152",
+   "last": {
+    "price": 291.1,
+    "date": "2026-11-30",
+    "text": "$291.10 at the Mon 30 Nov 2026 close",
+    "provider": "fixture"
+   },
+   "setup": {
+    "id": "pullback_ema20",
+    "label": "Pullback to the 20-day EMA in an uptrend",
+    "score": 88.6,
+    "mode": "pending"
+   },
+   "entry": {
+    "price": 294.48,
+    "type": "stop",
+    "how": "Buy-stop at $294.48, one cent above the last bar's high (the turn back up from EMA20)",
+    "valid_until": "2026-12-02",
+    "text": "$294.48"
+   },
+   "stop": {
+    "price": 282.68,
+    "basis": "below the 5-day low $284.45 (minus 0.25 ATR)",
+    "pct": 4.01,
+    "text": "$282.68"
+   },
+   "target": {
+    "price": 309.2,
+    "pct": 5.0,
+    "text": "$309.20",
+    "chart_resistance": 302.98
+   },
+   "qty": 8,
+   "position": {
+    "qty": 8,
+    "value": 2355.84,
+    "capital_used_pct": 23.6,
+    "limited_by": "risk",
+    "limit_note": "8 shares: the most whose loss at the stop ($94.46, with fees) fits your $100.00 risk budget; uses $2,355.84 of your capital",
+    "risk_budget": 100.0,
+    "risk_per_share": 11.8,
+    "max_loss": 94.46,
+    "profit_at_target": 117.69,
+    "skip_reason": null,
+    "fees": {
+     "at_stop": {
+      "sec": 0.05,
+      "taf": 0.01,
+      "commission": 0.0,
+      "total": 0.06
+     },
+     "at_target": {
+      "sec": 0.06,
+      "taf": 0.01,
+      "commission": 0.0,
+      "total": 0.07
+     },
+     "commission": 0.0,
+     "note": "Commissions taken as $0 (most US online brokers; an India-based platform may add its own fees and a currency spread). On every sale the SEC Section 31 fee ($20.60 per $1 million sold since 2026-04-04) and FINRA's TAF ($0.000166 a share, at most $8.30) are passed on; both are included in the loss at the stop and the profit at the target."
+    }
+   },
+   "probability": {
+    "p": 0.3585,
+    "text": "about 36%",
+    "p_stop": 0.3835,
+    "p_neither": 0.258,
+    "p_fill": 0.605,
+    "p_fill_text": "about 60%",
+    "overall": 0.2169,
+    "overall_text": "about 22%",
+    "rank_score": 0.3231,
+    "ev_r_net": 0.0773,
+    "horizon": "2 weeks (10 sessions)",
+    "horizon_sessions": 10,
+    "start": "2026-12-01",
+    "end": "2026-12-14",
+    "base_rate": 0.3769,
+    "base_rate_text": "about 38%",
+    "base_rate_basis": "median over the scanned stocks: entry at the last close, stop 2 ATR below, the same target % and horizon",
+    "ev_r": 0.078,
+    "method": "2,000 simulated paths of 10 sessions built from blocks of 5 consecutive daily bars of ABBV's last 299 sessions",
+    "n": 2000,
+    "seed": 103253013209406,
+    "statement": "About 36% chance of reaching the target $309.20 before the stop $282.68 within 2 weeks (10 sessions), if the entry fills (2,000 simulated paths of 10 sessions built from blocks of 5 consecutive daily bars of ABBV's last 299 sessions; a simulation from ABBV's own history, not a promise). The buy-stop trades within 2 sessions in about 60% of paths, so the odds counting the fill are about 22%. Base rate: a typical stock in this scan, bought at its close with a 2-ATR stop, about 38%.",
+    "conditional_on_fill": true
+   },
+   "duration": {
+    "median_sessions": 5,
+    "p25": 3,
+    "p75": 7,
+    "eta_date": "2026-12-07",
+    "text": "when the target is hit, typically in 5 sessions (3-7), around Mon 7 Dec 2026"
+   },
+   "reward_risk": 1.25,
+   "expected_usd": 7.3,
+   "expected_usd_note": "the simulation's average outcome after fees, in dollars at this size; an average over paths, not a forecast",
+   "reasons": [
+    "Dipped to the 20-day EMA $290.36 and held it",
+    "RSI(14) 53, cooled off but not weak",
+    "Trend: close $291.10 > EMA20 $290.36 > EMA50 $282.48 > EMA200 $254.49",
+    "Setup score 88.6/100"
+   ],
+   "signals": {
+    "technical": {
+     "setup": "pullback_ema20",
+     "setup_score": 88.6,
+     "trend": "strong_up",
+     "trend_text": "close $291.10 > EMA20 $290.36 > EMA50 $282.48 > EMA200 $254.49",
+     "rsi": 52.7,
+     "atr_pct": 2.43,
+     "rvol": 2.02,
+     "ema20": 290.36,
+     "ema50": 282.48,
+     "ema200": 254.49,
+     "high_52w": 302.98,
+     "low_52w": 190.75,
+     "score_parts": {
+      "trend": 30,
+      "volume": 20.0,
+      "rsi": 20,
+      "room": 3.6,
+      "volatility": 15
+     }
+    },
+    "fundamentals": {
+     "available": false,
+     "score": null,
+     "coverage": 0.0,
+     "text": "not available (SEC company facts for CIK 0001551152: offline: no file sec/companyfacts-CIK0001551152.json for https://data.sec.gov/api/xbrl/companyfacts/CIK0001551152.json)"
+    },
+    "copycat": {
+     "available": true,
+     "score": 0,
+     "items": [],
+     "text": "none of the 1 tracked 13F filers held it (holdings at 2026-09-30 vs the quarter before)",
+     "filers_checked": 1,
+     "caveat": "13F holdings are a snapshot of the last day of the quarter, filed up to 45 days later: long US-listed positions only, filed by the firm (not the person), share counts at two dates rather than trades. A signal only; it never changes the probability."
+    },
+    "news": {
+     "available": false,
+     "items": [],
+     "counts": {},
+     "caution": [],
+     "text": "headlines not available (offline: no file news/nasdaq-ABBV.xml for https://www.nasdaq.com/feed/rssoutbound?symbol=ABBV)",
+     "source": "https://www.nasdaq.com/feed/rssoutbound?symbol=ABBV"
+    }
+   },
+   "verdict": {
+    "label": "Neutral",
+    "score": 1,
+    "agreement": "1/2",
+    "parts": {
+     "technical": 1,
+     "fundamentals": null,
+     "copycat": 0,
+     "news": null
+    },
+    "text": "Neutral: 1 of 2 signals with data agree (technical supports, copycat neutral). It never changes the probability."
+   },
+   "history": {
+    "n": 7,
+    "target_first": 4,
+    "stop_first": 1,
+    "neither": 2,
+    "open": 1,
+    "hit_rate": 0.5714,
+    "from": "2026-08-06",
+    "to": "2026-11-30",
+    "events": [
+     {
+      "date": "2026-08-11",
+      "outcome": "target"
+     },
+     {
+      "date": "2026-08-20",
+      "outcome": "neither"
+     },
+     {
+      "date": "2026-09-10",
+      "outcome": "target"
+     },
+     {
+      "date": "2026-09-24",
+      "outcome": "stop"
+     },
+     {
+      "date": "2026-10-02",
+      "outcome": "target"
+     },
+     {
+      "date": "2026-10-22",
+      "outcome": "target"
+     },
+     {
+      "date": "2026-11-06",
+      "outcome": "neither"
+     },
+     {
+      "date": "2026-11-23",
+      "outcome": "open"
+     }
+    ],
+    "text": "this setup on ABBV since 2026-08-06: 7 past trades, target first in about 57%",
+    "note": "a record of the past, beside the simulation; it does not change it"
+   },
+   "warnings": [
+    "Entry is a buy-stop at $294.48: if price never trades there by Wed 2 Dec 2026, there is no trade (the simulation gives the stop order about 60% odds of filling within 2 sessions).",
+    "Check the next earnings date: a report inside the holding period can gap the price through the stop (the loss can then exceed the planned $94.46).",
+    "The 52-week high $302.98 sits below the target $309.20."
+   ],
+   "recommended": true,
+   "not_recommended_reason": null
+  },
+  {
+   "rank": 3,
+   "ticker": "AAPL",
+   "name": "Apple Inc.",
+   "sector": "Information Technology",
+   "cik": "0000320193",
+   "last": {
+    "price": 354.0,
+    "date": "2026-11-30",
+    "text": "$354.00 at the Mon 30 Nov 2026 close",
+    "provider": "fixture"
+   },
+   "setup": {
+    "id": "pullback_ema20",
+    "label": "Pullback to the 20-day EMA in an uptrend",
+    "score": 72.6,
+    "mode": "pending"
+   },
+   "entry": {
+    "price": 359.45,
+    "type": "stop",
+    "how": "Buy-stop at $359.45, one cent above the last bar's high (the turn back up from EMA20)",
+    "valid_until": "2026-12-02",
+    "text": "$359.45"
+   },
+   "stop": {
+    "price": 343.08,
+    "basis": "below the 5-day low $345.13 (minus 0.25 ATR)",
+    "pct": 4.55,
+    "text": "$343.08"
+   },
+   "target": {
+    "price": 377.42,
+    "pct": 5.0,
+    "text": "$377.42",
+    "chart_resistance": 360.83
+   },
+   "qty": 6,
+   "position": {
+    "qty": 6,
+    "value": 2156.7,
+    "capital_used_pct": 21.6,
+    "limited_by": "risk",
+    "limit_note": "6 shares: the most whose loss at the stop ($98.28, with fees) fits your $100.00 risk budget; uses $2,156.70 of your capital",
+    "risk_budget": 100.0,
+    "risk_per_share": 16.37,
+    "max_loss": 98.28,
+    "profit_at_target": 107.76,
+    "skip_reason": null,
+    "fees": {
+     "at_stop": {
+      "sec": 0.05,
+      "taf": 0.01,
+      "commission": 0.0,
+      "total": 0.06
+     },
+     "at_target": {
+      "sec": 0.05,
+      "taf": 0.01,
+      "commission": 0.0,
+      "total": 0.06
+     },
+     "commission": 0.0,
+     "note": "Commissions taken as $0 (most US online brokers; an India-based platform may add its own fees and a currency spread). On every sale the SEC Section 31 fee ($20.60 per $1 million sold since 2026-04-04) and FINRA's TAF ($0.000166 a share, at most $8.30) are passed on; both are included in the loss at the stop and the profit at the target."
+    }
+   },
+   "probability": {
+    "p": 0.3595,
+    "text": "about 36%",
+    "p_stop": 0.2565,
+    "p_neither": 0.384,
+    "p_fill": 0.485,
+    "p_fill_text": "about 48%",
+    "overall": 0.1744,
+    "overall_text": "about 17%",
+    "rank_score": 0.3132,
+    "ev_r_net": 0.1489,
+    "horizon": "2 weeks (10 sessions)",
+    "horizon_sessions": 10,
+    "start": "2026-12-01",
+    "end": "2026-12-14",
+    "base_rate": 0.3769,
+    "base_rate_text": "about 38%",
+    "base_rate_basis": "median over the scanned stocks: entry at the last close, stop 2 ATR below, the same target % and horizon",
+    "ev_r": 0.1495,
+    "method": "2,000 simulated paths of 10 sessions built from blocks of 5 consecutive daily bars of AAPL's last 299 sessions",
+    "n": 2000,
+    "seed": 251996163308530,
+    "statement": "About 36% chance of reaching the target $377.42 before the stop $343.08 within 2 weeks (10 sessions), if the entry fills (2,000 simulated paths of 10 sessions built from blocks of 5 consecutive daily bars of AAPL's last 299 sessions; a simulation from AAPL's own history, not a promise). The buy-stop trades within 2 sessions in about 48% of paths, so the odds counting the fill are about 17%. Base rate: a typical stock in this scan, bought at its close with a 2-ATR stop, about 38%.",
+    "conditional_on_fill": true
+   },
+   "duration": {
+    "median_sessions": 6,
+    "p25": 4,
+    "p75": 8,
+    "eta_date": "2026-12-08",
+    "text": "when the target is hit, typically in 6 sessions (4-8), around Tue 8 Dec 2026"
+   },
+   "reward_risk": 1.1,
+   "expected_usd": 14.62,
+   "expected_usd_note": "the simulation's average outcome after fees, in dollars at this size; an average over paths, not a forecast",
+   "reasons": [
+    "Dipped to the 20-day EMA $350.35 and held it",
+    "RSI(14) 55, cooled off but not weak",
+    "Trend: close $354.00 > EMA20 $350.35 > EMA50 $343.19 > EMA200 $312.19",
+    "Setup score 72.6/100",
+    "Fundamentals: score 80/100 on 6 of 6 checks (coverage 100%), quarter ending 2026-09-26, P/E 39.4",
+    "13F: Berkshire Hathaway held it unchanged (holdings at 2026-09-30 vs the quarter before)"
+   ],
+   "signals": {
+    "technical": {
+     "setup": "pullback_ema20",
+     "setup_score": 72.6,
+     "trend": "strong_up",
+     "trend_text": "close $354.00 > EMA20 $350.35 > EMA50 $343.19 > EMA200 $312.19",
+     "rsi": 55.2,
+     "atr_pct": 2.31,
+     "rvol": 1.23,
+     "ema20": 350.35,
+     "ema50": 343.19,
+     "ema200": 312.19,
+     "high_52w": 360.83,
+     "low_52w": 243.42,
+     "score_parts": {
+      "trend": 30,
+      "volume": 7.2,
+      "rsi": 20,
+      "room": 0.4,
+      "volatility": 15
+     }
+    },
+    "fundamentals": {
+     "score": 80,
+     "coverage": 1.0,
+     "checks": [
+      {
+       "name": "Revenue growth (YoY)",
+       "value": 11.7,
+       "score": 0.58,
+       "weight": 2,
+       "text": "+11.7% vs the same quarter a year earlier"
+      },
+      {
+       "name": "EPS growth (YoY)",
+       "value": 14.7,
+       "score": 0.73,
+       "weight": 1,
+       "text": "+14.7% diluted EPS vs a year earlier"
+      },
+      {
+       "name": "Net margin (TTM)",
+       "value": 27.6,
+       "score": 1.0,
+       "weight": 1,
+       "text": "27.6%"
+      },
+      {
+       "name": "Operating margin (TTM)",
+       "value": 33.0,
+       "score": 1.0,
+       "weight": 1,
+       "text": "33.0%"
+      },
+      {
+       "name": "Debt to equity",
+       "value": 0.79,
+       "score": 0.71,
+       "weight": 1,
+       "text": "0.79"
+      },
+      {
+       "name": "Profitable (TTM EPS > 0)",
+       "value": 8.98,
+       "score": 1.0,
+       "weight": 1,
+       "text": "TTM diluted EPS $8.98"
+      }
+     ],
+     "pe": 39.4,
+     "text": "score 80/100 on 6 of 6 checks (coverage 100%), quarter ending 2026-09-26, P/E 39.4",
+     "metrics": {
+      "entity": "Apple Inc.",
+      "cik": "0000320193",
+      "period_end": "2026-09-26",
+      "filed": "2026-11-03",
+      "form": "10-K",
+      "derived_quarter": true,
+      "revenue_q": 114477000000,
+      "revenue_growth_yoy": 11.7,
+      "eps_q": 2.11,
+      "eps_growth_yoy": 14.7,
+      "revenue_ttm": 478834000000,
+      "net_income_ttm": 132175000000,
+      "eps_ttm": 8.98,
+      "net_margin_ttm": 27.6,
+      "operating_margin_ttm": 33.0,
+      "total_debt": 88020000000,
+      "equity": 112093000000,
+      "balance_date": "2026-09-26",
+      "debt_to_equity": 0.79,
+      "financial": false,
+      "concepts": {
+       "revenue": [
+        "RevenueFromContractWithCustomerExcludingAssessedTax"
+       ],
+       "operating_income": [
+        "OperatingIncomeLoss"
+       ],
+       "net_income": [
+        "NetIncomeLoss"
+       ],
+       "eps_diluted": [
+        "EarningsPerShareDiluted"
+       ]
+      }
+     },
+     "as_of": "2026-09-26",
+     "filed": "2026-11-03",
+     "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
+     "available": true
+    },
+    "copycat": {
+     "available": true,
+     "score": 0,
+     "items": [
+      {
+       "filer": "Berkshire Hathaway Inc",
+       "person": "Warren Buffett (Chairman Emeritus since 2026-09-18) and Greg Abel (CEO since 2026-01-01)",
+       "status": "UNCHANGED",
+       "change_pct": 0.0,
+       "pct_of_13f": 33.51,
+       "shares": 227917808.0,
+       "period": "2026-09-30",
+       "filed": "2026-11-16",
+       "issuer": "APPLE INC"
+      }
+     ],
+     "text": "Berkshire Hathaway held it unchanged (holdings at 2026-09-30 vs the quarter before)",
+     "filers_checked": 1,
+     "caveat": "13F holdings are a snapshot of the last day of the quarter, filed up to 45 days later: long US-listed positions only, filed by the firm (not the person), share counts at two dates rather than trades. A signal only; it never changes the probability."
+    },
+    "news": {
+     "available": true,
+     "items": [
+      {
+       "title": "Warren Buffett's Berkshire Hathaway Holds These 2 Tech Stocks. Should You Buy Them?",
+       "link": "https://www.nasdaq.com/articles/warren-buffetts-berkshire-hathaway-holds-these-2-tech-stocks-should-you-buy-them",
+       "published": "2026-12-01T09:35:02+00:00",
+       "by": "The Motley Fool",
+       "tickers": [
+        "AAPL",
+        "AAPL",
+        "GOOG",
+        "GOOGL"
+       ],
+       "tags": [],
+       "published_et": "2026-12-01T04:35-05:00"
+      },
+      {
+       "title": "Warren Buffett’s Successor, Greg Abel, Has 37% of Berkshire Hathaway’s $304 Billion Portfolio Invested in These 2 Artificial Intelligence (AI) Stocks",
+       "link": "https://www.nasdaq.com/articles/warren-buffetts-successor-greg-abel-has-37-berkshire-hathaways-304-billion-portfolio",
+       "published": "2026-12-01T07:38:02+00:00",
+       "by": "The Motley Fool",
+       "tickers": [
+        "AAPL",
+        "AAPL",
+        "GOOG",
+        "GOOGL"
+       ],
+       "tags": [],
+       "published_et": "2026-12-01T02:38-05:00"
+      },
+      {
+       "title": "Apple Launches New Collection Marking 20 Years Of AIDS Partnership",
+       "link": "https://www.nasdaq.com/articles/apple-launches-new-collection-marking-20-years-aids-partnership",
+       "published": "2026-11-30T20:44:44+00:00",
+       "by": "RTTNews",
+       "tickers": [
+        "AAPL"
+       ],
+       "tags": [],
+       "published_et": "2026-11-30T15:44-05:00"
+      },
+      {
+       "title": "IVE, AAPL, CVX, UNH: Large Inflows Detected at ETF",
+       "link": "https://www.nasdaq.com/articles/ive-aapl-cvx-unh-large-inflows-detected-etf",
+       "published": "2026-11-30T15:51:19+00:00",
+       "by": "BNK Invest",
+       "tickers": [
+        "IVE",
+        "IVE",
+        "AAPL",
+        "CVX",
+        "UNH"
+       ],
+       "tags": [],
+       "published_et": "2026-11-30T10:51-05:00"
+      }
+     ],
+     "counts": {},
+     "caution": [],
+     "text": "4 headlines in the last 7 days (untagged)",
+     "source": "https://www.nasdaq.com/feed/rssoutbound?symbol=AAPL",
+     "total": 4
+    }
+   },
+   "verdict": {
+    "label": "Bullish",
+    "score": 2,
+    "agreement": "2/4",
+    "parts": {
+     "technical": 1,
+     "fundamentals": 1,
+     "copycat": 0,
+     "news": 0
+    },
+    "text": "Bullish: 2 of 4 signals with data agree (technical supports, fundamentals supports, copycat neutral, news neutral). It never changes the probability."
+   },
+   "history": {
+    "n": 6,
+    "target_first": 1,
+    "stop_first": 2,
+    "neither": 3,
+    "open": 1,
+    "hit_rate": 0.1667,
+    "from": "2026-08-06",
+    "to": "2026-11-30",
+    "events": [
+     {
+      "date": "2026-08-19",
+      "outcome": "neither"
+     },
+     {
+      "date": "2026-09-08",
+      "outcome": "target"
+     },
+     {
+      "date": "2026-09-29",
+      "outcome": "stop"
+     },
+     {
+      "date": "2026-10-02",
+      "outcome": "neither"
+     },
+     {
+      "date": "2026-10-20",
+      "outcome": "stop"
+     },
+     {
+      "date": "2026-11-04",
+      "outcome": "neither"
+     },
+     {
+      "date": "2026-11-23",
+      "outcome": "open"
+     }
+    ],
+    "text": "this setup on AAPL since 2026-08-06: 6 past trades, target first in about 17%",
+    "note": "a record of the past, beside the simulation; it does not change it"
+   },
+   "warnings": [
+    "Entry is a buy-stop at $359.45: if price never trades there by Wed 2 Dec 2026, there is no trade (the simulation gives the stop order about 48% odds of filling within 2 sessions).",
+    "Check the next earnings date: a report inside the holding period can gap the price through the stop (the loss can then exceed the planned $98.28).",
+    "The 52-week high $360.83 sits below the target $377.42."
+   ],
+   "recommended": true,
+   "not_recommended_reason": null
+  }
+ ],
+ "no_best_reason": null,
+ "candidates_found": 4,
+ "candidates_passing": 3,
+ "base_rate": {
+  "p": 0.3769,
+  "text": "about 38%",
+  "n": 5,
+  "basis": "median simulated chance over the scanned stocks of +5% before a 2-ATR stop within 2 weeks (10 sessions), entry at the last close"
+ },
+ "market_status": {
+  "now_et": "2026-12-01T10:00-05:00",
+  "now_ist": "2026-12-01T20:30+05:30",
+  "session_date": "2026-12-01",
+  "open_et": "09:30",
+  "close_et": "16:00",
+  "early_close": null,
+  "holiday": null,
+  "next_open_et": null,
+  "next_open_ist": null,
+  "warning": null,
+  "state": "open",
+  "reason": "regular session",
+  "text": "NYSE is open (closes 16:00 ET (Wed 2 Dec 02:30 IST))"
+ },
+ "plan_window": {
+  "start": "2026-12-01",
+  "end": "2026-12-14",
+  "first_open": {
+   "et": "2026-12-01T09:30-05:00",
+   "ist": "2026-12-01T20:00+05:30",
+   "text": "Tue 1 Dec 09:30 ET (20:00 IST)"
+  },
+  "last_close": {
+   "et": "2026-12-14T16:00-05:00",
+   "ist": "2026-12-15T02:30+05:30",
+   "text": "Mon 14 Dec 16:00 ET (Tue 15 Dec 02:30 IST)"
+  }
+ },
+ "data": {
+  "universe": "your 5 symbols",
+  "requested": 5,
+  "loaded": 5,
+  "analysed": 5,
+  "failed": [],
+  "failed_count": 0,
+  "skipped_count": 1,
+  "skipped": [
+   {
+    "ticker": "MSFT",
+    "reason": "no setup on 2026-11-30"
+   }
+  ],
+  "providers": {
+   "fixture": 5
+  },
+  "cached": 0,
+  "breaker": {},
+  "as_of": {
+   "et": "2026-11-30T16:00-05:00",
+   "ist": "2026-12-01T02:30+05:30",
+   "text": "Mon 30 Nov 16:00 ET (Tue 1 Dec 02:30 IST)",
+   "session": "2026-11-30"
+  },
+  "generated_at": {
+   "et": "2026-12-01T10:00-05:00",
+   "ist": "2026-12-01T20:30+05:30",
+   "text": "Tue 1 Dec 10:00 ET (20:30 IST)"
+  },
+  "sources": {
+   "prices": "api.nasdaq.com historical (primary), ts-api.cnbc.com 1Y (fallback)",
+   "fundamentals": "data.sec.gov XBRL companyfacts",
+   "copycat": "SEC EDGAR 13F-HR",
+   "news": "nasdaq.com RSS",
+   "calendar": {
+    "source": "https://www.nyse.com/markets/hours-calendars (NYSE holidays and trading hours, read through the project's proxy)",
+    "fetched": "2026-12-01",
+    "years": [
+     2026,
+     2027,
+     2028
+    ],
+    "clock": "zoneinfo"
+   }
+  },
+  "timings": {
+   "prices_s": 0.0,
+   "analysis_s": 0.02,
+   "signals_s": 0.0,
+   "total_s": 0.03
+  },
+  "deadline_s": 600.0,
+  "partial": false,
+  "offline": true,
+  "copycat_filers": [
+   {
+    "cik": "0001067983",
+    "name": "Berkshire Hathaway Inc",
+    "person": "Warren Buffett (Chairman Emeritus since 2026-09-18) and Greg Abel (CEO since 2026-01-01)",
+    "period": "2026-09-30",
+    "filed": "2026-11-16",
+    "accession": "0001193125-26-463399",
+    "prior_period": "2026-06-30",
+    "error": null
+   },
+   {
+    "cik": "0001336528",
+    "name": "Pershing Square Capital Management, L.P.",
+    "person": "Bill Ackman",
+    "period": null,
+    "filed": null,
+    "accession": null,
+    "prior_period": null,
+    "error": "offline: no file sec/submissions-CIK0001336528.json for https://data.sec.gov/submissions/CIK0001336528.json"
+   },
+   {
+    "cik": "0001656456",
+    "name": "Appaloosa LP",
+    "person": "David Tepper",
+    "period": null,
+    "filed": null,
+    "accession": null,
+    "prior_period": null,
+    "error": "offline: no file sec/submissions-CIK0001656456.json for https://data.sec.gov/submissions/CIK0001656456.json"
+   },
+   {
+    "cik": "0001536411",
+    "name": "Duquesne Family Office LLC",
+    "person": "Stanley Druckenmiller",
+    "period": null,
+    "filed": null,
+    "accession": null,
+    "prior_period": null,
+    "error": "offline: no file sec/submissions-CIK0001536411.json for https://data.sec.gov/submissions/CIK0001536411.json"
+   },
+   {
+    "cik": "0001061768",
+    "name": "Baupost Group LLC/MA",
+    "person": "Seth Klarman",
+    "period": null,
+    "filed": null,
+    "accession": null,
+    "prior_period": null,
+    "error": "offline: no file sec/submissions-CIK0001061768.json for https://data.sec.gov/submissions/CIK0001061768.json"
+   },
+   {
+    "cik": "0001040273",
+    "name": "Third Point LLC",
+    "person": "Dan Loeb",
+    "period": null,
+    "filed": null,
+    "accession": null,
+    "prior_period": null,
+    "error": "offline: no file sec/submissions-CIK0001040273.json for https://data.sec.gov/submissions/CIK0001040273.json"
+   }
+  ]
+ },
+ "warnings": [
+  "NYSE is open now: the levels come from the Mon 30 Nov 2026 close. Check the live price before acting: a buy-stop already passed or a price already under the stop voids the plan."
+ ],
+ "notes": {
+  "lrs": "For an India resident, buying US shares is an overseas investment under the RBI's Liberalised Remittance Scheme (LRS, up to USD 250,000 per financial year for all purposes together), through a bank or a platform that offers it; TCS can apply to the remittance, and Indian tax and disclosure rules apply to foreign holdings. Check the current rules with your bank or a tax adviser.",
+  "fees": "Commissions taken as $0 (most US online brokers; an India-based platform may add its own fees and a currency spread). On every sale the SEC Section 31 fee ($20.60 per $1 million sold since 2026-04-04) and FINRA's TAF ($0.000166 a share, at most $8.30) are passed on; both are included in the loss at the stop and the profit at the target.",
+  "copycat": "13F holdings are a snapshot of the last day of the quarter, filed up to 45 days later: long US-listed positions only, filed by the firm (not the person), share counts at two dates rather than trades. A signal only; it never changes the probability.",
+  "probability": "Probabilities are simulations from each stock's own daily history, shown as \"about N%\" with the horizon and the base rate; never a promise. Fundamentals, 13F and news are shown beside them and never change them."
+ },
+ "disclaimer": "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises. US stocks: this is not a SEC- or FINRA-registered investment adviser or broker-dealer, and nothing here is a recommendation to buy or sell a security.",
+ "disclaimer_us": "US stocks: this is not a SEC- or FINRA-registered investment adviser or broker-dealer, and nothing here is a recommendation to buy or sell a security."
+}
