@@ -1,0 +1,18 @@
+{
+  "note": "US sell-side regulatory fees a broker passes on. Commissions are assumed $0 (most US online brokers); an India-based platform that routes to a US broker may add its own fees and a currency spread.",
+  "commission_per_trade": 0.0,
+  "sec_section31": {
+    "rate_per_million": 20.60,
+    "applies": "sales only, on the sale value",
+    "effective": "2026-04-04",
+    "source": "https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2 (Section 31 Transaction Fee Rate Advisory for Fiscal Year 2026, 2026-02-27: $20.60 per million from 2026-04-04 until 60 days after FY2027 appropriations; $0.00 before)",
+    "verified": "2026-12-01"
+  },
+  "finra_taf": {
+    "per_share": 0.000166,
+    "max_per_trade": 8.30,
+    "applies": "sales only, per share sold",
+    "source": "FINRA By-Laws Schedule A section 1 (Trading Activity Fee for covered equity sales). finra.org answered HTTP 403 from this network on 2026-12-01, so the rate is the last known one (2025) and NOT re-verified",
+    "verified": null
+  }
+}
