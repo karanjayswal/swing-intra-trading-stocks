@@ -1500,7 +1500,7 @@ def main(argv=None):
                         != D_LAST)
 
     def data_block(as_of, daily=True):
-        notes = ["Yahoo answered HTTP 429; used Moneycontrol"]
+        notes = []                     # Yahoo is no longer a default provider (DESIGN 4.4): no "Yahoo 429" note
         if daily:
             notes.append("Moneycontrol has not published the 23 Nov daily bar yet; it was built from 5-minute bars")
             if incomplete:
