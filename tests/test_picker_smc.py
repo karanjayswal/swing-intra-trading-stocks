@@ -448,6 +448,10 @@ class PickerSmcTest(SmcSchemaMixin, unittest.TestCase):
                 self.assertEqual(p["smc"]["as_of"], {"1d": "2026-11-23"})
         self.assertFalse(self.off["inputs"]["smc_filter"])
         self.assertTrue(self.on["inputs"]["smc_filter"])
+        for r in (self.off, self.on):        # fixtures alone: no live check and no news, so the pinned picks hold
+            self.assertFalse(r["live_check"]["enabled"])
+            self.assertFalse(r["news"]["enabled"])
+            self.assertTrue(all(p["live_check"] is None and p["news"] is None for p in picks_of(r)))
         self.assertIn(picker.SMC_FILTER_NOTE, self.on["warnings"])
         self.assertNotIn(picker.SMC_FILTER_NOTE, self.off["warnings"])
 
