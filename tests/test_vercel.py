@@ -115,6 +115,36 @@ class VercelEntryTest(unittest.TestCase):
         self.assertEqual(result["mode"], "swing")
         self.assertEqual(result["inputs"]["risk_amount"], 30000)
 
+    def test_news_picks_and_us_pick_run_inside_the_request(self):
+        import functools
+        import nsetrader.us as us
+        from nsetrader import newspicks
+        sug = {"ok": True, "kind": "news_picks", "symbols": ["TITAN.NS", "BEL.NS"], "candidates": [],
+               "counts": {}, "note": newspicks.NOTE, "disclaimer": "d"}
+        hdr = {"Origin": "https://" + HOST, "Sec-Fetch-Site": "same-origin"}
+        with self.env(NSETRADER_GEMINI="0"), mock.patch.object(newspicks, "suggest", lambda *a, **k: sug):
+            res, body = self.request("POST", "/api/news-picks", {"capital": 500000, "pct": 8, "period": "2w",
+                                                                "risk_amount": 30000}, hdr)
+        self.assertEqual(res.status, 200, body[:300])
+        doc = json.loads(body)
+        self.assertEqual(doc["state"], "done", doc.get("error"))
+        self.assertEqual(doc["result"]["pick"]["inputs"]["symbols"], ["TITAN.NS", "BEL.NS"])
+        fix = os.path.join(ROOT, "tests", "fixtures", "us")
+        seen = {}
+        real = us.recommend
+
+        def rec(**kw):
+            seen.update(kw)
+            return real(offline=fix, **kw)
+        with self.env(NSETRADER_US_NOW="2026-12-01 10:00"), mock.patch.object(us, "recommend", rec):
+            res, body = self.request("POST", "/api/us-pick", {"capital_usd": 10000, "target_pct": 5, "horizon": "2w",
+                                                             "symbols": ["AAPL", "TMO"]}, hdr)
+        self.assertEqual(res.status, 200, body[:300])
+        doc = json.loads(body)
+        self.assertEqual(doc["state"], "done", doc.get("error"))
+        self.assertEqual(doc["result"]["kind"], "us-pick")
+        self.assertEqual(seen["deadline_s"], 240.0)              # the hosted budget under the 300 s ceiling
+
     def test_access_key(self):
         with mock.patch.dict(os.environ, {"NSETRADER_ACCESS_KEY": "s3cret-key"}):
             res, _ = self.request("GET", "/")
