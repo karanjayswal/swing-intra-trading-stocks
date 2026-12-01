@@ -1,0 +1,6 @@
+{
+ "promptFeedback": {
+  "blockReason": "SAFETY"
+ },
+ "modelVersion": "gemini-flash-lite-latest"
+}
