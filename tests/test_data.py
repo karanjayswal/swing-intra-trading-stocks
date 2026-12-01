@@ -419,11 +419,141 @@ class TestFallbackAndBreaker(DataCase):
         self.assertEqual(data._provider_list("1d", ["moneycontrol"]), ["moneycontrol"])
         self.assertEqual(data._provider_list("1d", "moneycontrol, nse-bhavcopy"), ["moneycontrol", "nse-bhavcopy"])
         del os.environ["NSETRADER_PROVIDERS"]
-        self.assertEqual(data._provider_list("5m", None), ["yahoo", "moneycontrol"])
+        # the default changed 2026-12-01: Moneycontrol only; Yahoo only when asked for by name
+        self.assertEqual(data._provider_list("5m", None), ["moneycontrol"])
+        self.assertEqual(data._provider_list("1d", None), ["moneycontrol", "nse-bhavcopy"])
+        self.assertEqual(data._provider_list("5m", ["yahoo", "moneycontrol"]), ["yahoo", "moneycontrol"])
         os.environ["NSETRADER_FIXTURES"] = MARKET
         self.assertEqual(data._provider_list("1d", None), ["fixture"])
         with self.assertRaises(ValueError):
             data._provider_list("1d", ["bloomberg"])
+
+
+TODAY = os.path.join(PROJECT_ROOT, "tests", "fixtures", "today")
+
+
+def today_raw(name):
+    with open(os.path.join(TODAY, name), "rb") as fh:
+        return fh.read()
+
+
+class TestTodayBar(DataCase):
+    """Today's daily bar when Moneycontrol's 1D series lags (captures of Tue 1-Dec-2026 at 17:38 IST:
+    the 1D series cut at 30-Nov, and the session's 1-minute bars with the closing-price bars)."""
+
+    def routes(self, code="RELIANCE", daily=None):
+        return [("symbol=%s&resolution=1D&" % code, daily or today_raw("mc_RELIANCE_1D_to_20261130.json")),
+                ("symbol=RELIANCE&resolution=1&", today_raw("mc_RELIANCE_1_20261201.json")),
+                ("symbol=M%26M&resolution=1&", today_raw("mc_M&M_1_20261201.json"))]
+
+    def daily(self, sym="RELIANCE.NS", code="RELIANCE", daily=None):
+        with FakeNet(self.routes(code, daily)) as fake:
+            s = data.get_series(sym, "1d", 20, providers=["moneycontrol"], use_cache=False)
+        return s, fake
+
+    def test_forming_bar_during_the_session(self):
+        self.now("2026-12-01 11:02")
+        s, fake = self.daily()
+        self.assertTrue(any("resolution=1&" in u for u in fake.calls))
+        self.assertEqual(s.date(len(s) - 1), date(2026, 12, 1))
+        self.assertEqual(s.date(len(s) - 2), date(2026, 11, 30))
+        self.assertEqual(hhmm(s, len(s) - 1), "09:15")
+        self.assertEqual((s.o[-1], s.h[-1], s.l[-1], s.c[-1], s.v[-1]), (1378.1, 1388.0, 1375.2, 1375.4, 3577957))
+        self.assertFalse(s.last_bar_complete)
+        self.assertTrue(any("still forming, as of 11:02 IST" in n for n in s.notes), s.notes)
+
+    def test_after_the_close_with_the_official_close(self):
+        self.now("2026-12-01 17:05")
+        s, _f = self.daily()
+        self.assertEqual(s.date(len(s) - 1), date(2026, 12, 1))
+        # 1-Dec bhavcopy: 1378.00 / 1388.00 / 1367.70 / 1369.10, 20,591,561 shares
+        self.assertEqual((s.h[-1], s.c[-1]), (1388.0, 1369.1))
+        self.assertEqual(s.v[-1], 19251750)                 # continuous trading only (CAS stock)
+        self.assertTrue(s.last_bar_complete)
+        note = [n for n in s.notes if n.startswith("today's daily bar")][0]
+        self.assertIn("the official close 1369.10", note)
+        self.assertIn("volume leaves out the closing auction", note)
+
+    def test_closing_price_not_out_yet_is_incomplete(self):
+        self.now("2026-12-01 15:40")                       # M&M's closing-price bar is stamped 15:59
+        s, _f = self.daily("M&M.NS", "M%26M")
+        self.assertEqual((s.date(len(s) - 1), s.c[-1]), (date(2026, 12, 1), 3409.0))
+        self.assertFalse(s.last_bar_complete)
+        self.assertTrue(any("official close is not out yet" in n for n in s.notes))
+        self.now("2026-12-01 17:05")
+        s, _f = self.daily("M&M.NS", "M%26M")
+        self.assertEqual(s.c[-1], 3422.0)                  # = the bhavcopy close (auction price)
+        self.assertTrue(s.last_bar_complete)
+
+    def test_not_built_when_not_needed(self):
+        self.now("2026-12-01 09:10")                       # before the open
+        s, fake = self.daily()
+        self.assertEqual(s.date(len(s) - 1), date(2026, 11, 30))
+        self.assertFalse(any("resolution=1&" in u for u in fake.calls))
+        self.now("2026-11-30 17:05")                       # the 1D series already has the session
+        s, fake = self.daily()
+        self.assertFalse(any("resolution=1&" in u for u in fake.calls))
+        self.assertFalse(any(n.startswith("today's daily bar") for n in s.notes))
+
+    def test_gap_before_today_is_not_bridged(self):
+        self.now("2026-12-01 11:02")
+        j = json.loads(today_raw("mc_RELIANCE_1D_to_20261130.json"))
+        cut = {k: (v[:-1] if isinstance(v, list) else v) for k, v in j.items()}   # stops at 27-Nov
+        s, fake = self.daily(daily=json.dumps(cut).encode())
+        self.assertEqual(s.date(len(s) - 1), date(2026, 11, 27))
+        self.assertTrue(any("before the previous session" in n for n in s.notes))
+        self.assertFalse(any("resolution=1&" in u for u in fake.calls))
+
+    def test_recent_interior_gap_is_filled_from_nse(self):
+        # Moneycontrol's NIFTY 50 1D series on 1-Dec-2026 skipped 26, 27 and 30 Nov; here a stock skips 26 Nov
+        self.now("2026-11-30 17:05")
+        j = json.loads(today_raw("mc_RELIANCE_1D_to_20261130.json"))
+        k = [i for i, t in enumerate(j["t"]) if market.to_ist(t).date() == date(2026, 11, 26)][0]
+        prev_close, real = j["c"][k - 1], {key: j[key][k] for key in ("o", "h", "l", "c", "v")}
+        holed = {key: (v[:k] + v[k + 1:] if isinstance(v, list) else v) for key, v in j.items()}
+        rows = {date(2026, 11, 26): {"RELIANCE": {"open": real["o"], "high": real["h"], "low": real["l"],
+                                                  "close": real["c"], "prev_close": prev_close, "volume": real["v"]}}}
+        with mock.patch.object(data, "_bhav_day", lambda d: rows.get(d)):
+            s, _f = self.daily(daily=json.dumps(holed).encode())
+        i = s.sessions().index(date(2026, 11, 26))
+        self.assertEqual((s.o[i], s.c[i], s.v[i]), (real["o"], real["c"], real["v"]))
+        self.assertEqual(hhmm(s, i), "09:15")
+        self.assertTrue(any("2026-11-26 missing inside moneycontrol's daily series; filled from the NSE bhavcopy" in n
+                            for n in s.notes), s.notes)
+        # a previous close that does not match (corporate action) is not used
+        rows[date(2026, 11, 26)]["RELIANCE"]["prev_close"] = prev_close * 2
+        with mock.patch.object(data, "_bhav_day", lambda d: rows.get(d)):
+            s, _f = self.daily(daily=json.dumps(holed).encode())
+        self.assertNotIn(date(2026, 11, 26), s.sessions())
+        self.assertTrue(any("not filled: 2026-11-26" in n for n in s.notes))
+
+    def test_cache_keeps_an_incomplete_bar_incomplete(self):
+        self.now("2026-12-01 15:40")
+        with FakeNet(self.routes("M%26M")) as fake:
+            a = data.get_series("M&M.NS", "1d", 20, providers=["moneycontrol"])
+            n = len(fake.calls)
+            self.now("2026-12-01 15:45")
+            b = data.get_series("M&M.NS", "1d", 20, providers=["moneycontrol"])
+            self.assertEqual(len(fake.calls), n)            # cached ...
+            self.assertFalse(b.last_bar_complete)           # ... and still incomplete
+            self.now("2026-12-01 16:15")                    # re-checked after 30 minutes
+            c = data.get_series("M&M.NS", "1d", 20, providers=["moneycontrol"])
+            self.assertGreater(len(fake.calls), n)
+        self.assertFalse(a.last_bar_complete)
+        self.assertTrue(c.last_bar_complete)
+
+    def test_forming_bar_is_refreshed_every_five_minutes(self):
+        self.now("2026-12-01 11:02")
+        with FakeNet(self.routes()) as fake:
+            data.get_series("RELIANCE.NS", "1d", 20, providers=["moneycontrol"])
+            n = len(fake.calls)
+            self.now("2026-12-01 11:05")
+            data.get_series("RELIANCE.NS", "1d", 20, providers=["moneycontrol"])
+            self.assertEqual(len(fake.calls), n)
+            self.now("2026-12-01 11:08")
+            s = data.get_series("RELIANCE.NS", "1d", 20, providers=["moneycontrol"])
+            self.assertGreater(len(fake.calls), n)
+        self.assertTrue(any("as of 11:08 IST" in x for x in s.notes))
 
 
 class TestBhavcopy(DataCase):
@@ -652,8 +782,18 @@ class TestCache(DataCase):
 
     def test_freshness_rules(self):
         s = make_series(("2026-11-20", "2026-11-23"))
+        s.last_bar_complete = True                       # stored after the close: the 23-Nov bar is final
         meta = {"as_of": int(market.parse_now("2026-11-23 16:00").timestamp())}
         self.assertTrue(data._fresh(meta, s, market.parse_now("2026-11-23 20:00")))
+        # added 2026-12-01: today's daily bar stored incomplete (built before the official close was out)
+        # is re-checked every 30 minutes; one forming during the session every 5 minutes
+        s.last_bar_complete = False
+        self.assertTrue(data._fresh(meta, s, market.parse_now("2026-11-23 16:20")))
+        self.assertFalse(data._fresh(meta, s, market.parse_now("2026-11-23 16:31")))
+        live = {"as_of": int(market.parse_now("2026-11-23 11:00").timestamp())}
+        self.assertTrue(data._fresh(live, s, market.parse_now("2026-11-23 11:04")))
+        self.assertFalse(data._fresh(live, s, market.parse_now("2026-11-23 11:06")))
+        s.last_bar_complete = True
         self.assertTrue(data._fresh(meta, s, market.parse_now("2026-11-24 22:00")))   # holiday
         self.assertFalse(data._fresh(meta, s, market.parse_now("2026-11-25 09:16")))  # next open passed
         behind = make_series(("2026-11-19", "2026-11-20"))
