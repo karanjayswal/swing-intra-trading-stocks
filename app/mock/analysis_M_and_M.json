@@ -2606,147 +2606,571 @@
  },
  "news": {
   "available": true,
-  "score": 52,
+  "symbol": "M&M.NS",
+  "name": "Mahindra & Mahindra",
+  "score": 50,
   "label": "Neutral",
-  "stories": 9,
-  "items_count": 9,
-  "days": 30,
+  "stories": 5,
+  "weighted_sentiment": 0.0,
   "items": [
    {
-    "title": "Mahindra & Mahindra (NSE:M&M) Issues Duplicate Share Certificate Notice: What Shareholders Should Know",
-    "source": "Kalkine Media",
-    "url": "https://news.google.com/rss/articles/CBMi2gFBVV95cUxQQVhpVnpIU0FFQ2poWUNvWnpGdG9qcGs2ODF2bEsxcF9JcVNkX1poT2JCX2c0WWNVWW5JclAzUWJkTHhBLUJzb3luOWJMcXJua2dVWGIycThKMV9sUENGNkFYV094MWQzMTNZR2xEQmRienpaOWRFZGcwZzVxNU1JZXRveXREUnM1a2ZmeHJWeW1Mc3VYcXJNWnQ2RHItcl9UN1BoV09Dbm5NN3lWZl85NFFPcXNEc2tEQThwYzhCU2cybW5ESWI1ZktWUE4ybUVDQzQ4aUQwSTNDdw?oc=5",
-    "published": "2026-11-20T15:19:00+05:30",
+    "title": "Updates: 'Transfer Of Equity Shares by Mahindra & Mahindra Employees Stock Option Trust to the Stock Option Grantees'",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/Deepak_23112026183408_Employeeslist23112026.pdf",
+    "published": "2026-11-23T18:34:33+05:30",
+    "kind": "filing",
+    "category": "Updates",
     "sentiment": 0.0,
-    "label": "neutral",
+    "tone": "neutral",
     "tags": [
      "procedural"
     ],
+    "story": 14,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Copy of Newspaper Publication regarding Notice of Loss of Share Certificate(s)",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/Deepak_20112026151844_SE_INTIMATION_LOST_OF_SHARE_CERTIFICATE_2026_-_NOVEMBER.pdf",
+    "published": "2026-11-20T15:19:11+05:30",
+    "kind": "filing",
+    "category": "Copy of Newspaper Publication",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 13,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "PPS Motors strengthens Mahindra retail presence with new Pune showroom",
+    "source": "The Economic Times",
+    "publisher": "ET Auto",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi6AFBVV95cUxPbDlnNnFCN2QxRHJaZ0M1M2tRS2JMdUtOWGYyRm01WW5JbGNPTDNPS0x5bllRYy1lWUQ3Vzd1Mkk0cXJwdm14VXR4RUY2MDlsM3dXSjlyZ0xJM25McXRHZWtkdzd3S3RvMW1IcmZUNjU4ZTdSM05jclM0aUlkXzVFc3NIendMb2hMZEpsaUNXc3gzZllJSmIyZHFwOVc0Sm5jU1p5MHFCVUY5Z3hycUlra0w2NHNpWlA4Nk9acFNTNnpBelB0U1lLdGJmWTJRTnRXcmhIUmJnM1ZZamhBWkVCcjhFbm10X0ZV0gHjAUFVX3lxTFBpd3g1NXZXeFBfTEVqZTA0bTU4RVdfVWVaYnZWN00xNmJweXE3b1RoU2RaVEhxckJ4OXp2eFRtN1hPY0Zqd2hZMWpBcjdRZmFSX1pJSThZdDU3clh3dGVXR1IyR2RzVWFQSlRqNjFZZGRUUmpKNVgzM0dueFB3U2V6dHBhSXgzY1dZWUNyVTdtUU5rVlJIX2hxbmU2bGpoWExnOFFERzRDSzVsc2s0M2pDMDlMWkk4UlBNdXd6QkhKbHA4WHloME5PajFoTlUzNnRPVjB0OFlVYTRVRUx4SWhXMDdV?oc=5",
+    "published": "2026-11-20T01:32:44+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 12,
+    "counted": true,
+    "weight": 0.366,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Analysts/Institutional Investor Meet/Con. Call Updates: Participation in Investor Meeting",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/AmitDodani_18112026185406_ConclusionofAnalystMeet18112026.pdf",
+    "published": "2026-11-18T18:54:55+05:30",
+    "kind": "filing",
+    "category": "Analysts/Institutional Investor Meet/Con. Call Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 10,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Uber and Mahindra back electric auto adoption with new driver programme",
+    "source": "The Economic Times",
+    "publisher": "ET Supplychain",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi8AFBVV95cUxOS3pIRkZzUHQ4WlRhWFc5cFZNd1ZJbjlXekE5bEloZFFFR2F6TkdKVjZRZDlOMWpxbkZIajZWQ0Mwek1kRFh4aVNzNV9sTDJhX1I0SE1iNnhFQ251X183akF6Y0hRQWZiaGdyU3ZYdnMwcUxUNWR2U3Y0U3RJX0RCN282a2pEaHdaV1k5MXFsVjI1ZGVrNzNVT2dDcDdrWndKODJMbHZ5WWJPM1pmNmcybTZ1VkZwQzFLMWQwZWJ4UFcxSTU2SV9mVHBucHhnTnAxMDVWUVRTRzloQ3E4TVpWMTNqUHI0UnExMEhfOHpDdnPSAfYBQVVfeXFMTzRfMVI3Q3hVSzZEU3VGMTFQZHQ2UHp3OGdPZnVEMTNLRWFRMDBTRC1Qek5tVEtvOFZCQTZLRm5Udl9FYmlmQWhqRmhYUmQwYmhXV1M0QTF3XzlaMFkyMGo4QU5rOFRvTXNLSkRRUkI5WmhJYS1VLXZtRi1FQnlhTjVHVHNMdjJjWU40Ujg3SERqanhEY05mdmNsNG84VThrSm1zMmdZaXV3RmVmemNWQ25aUVZqcEhzdmc0MElqbngxUDdNSXFFTHl0N01IeGV6djEyN01LUFBEX2VvaGdHaFJIYXJuOHk4WjJvWGdhX1NTYk02MmZn?oc=5",
+    "published": "2026-11-18T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 11,
+    "counted": true,
+    "weight": 0.259,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Analysts/Institutional Investor Meet/Con. Call Updates: Participation in Investor Meeting",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/AmitDodani_17112026181505_ConclusionofAnalystMeet17112026.pdf",
+    "published": "2026-11-17T18:15:39+05:30",
+    "kind": "filing",
+    "category": "Analysts/Institutional Investor Meet/Con. Call Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 10,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Analysts/Institutional Investor Meet/Con. Call Updates: Participation in Investor Meeting",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/AmitDodani_16112026190522_ConclusionofAnalystMeet16112026.pdf",
+    "published": "2026-11-16T19:05:39+05:30",
+    "kind": "filing",
+    "category": "Analysts/Institutional Investor Meet/Con. Call Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 10,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Mahindra eyes IPO for electric three-wheeler business in 18 months",
+    "source": "The Economic Times",
+    "publisher": "ET Auto",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi6gFBVV95cUxNaXE0SzNBTWVrM0tPTXNpNXpYdDIxRWtaZ0QxZHc5R0dUN1liWDhnOHFpNlpRcGZuejRRVWN0NjVMVngtZVlQWHluV05NbnFwV0RiaXRPaXZtVm5XcmtOLUoyd3ZhZjg3b2RERkotREZYeWFqekgxT21uMXVYUGV1WlBhNTVSb1JSRGNhQVhYQUFTUFdHZ0Y5Z0lfcnY3Z0dmOWR1UDdkRFVBNlk4ZGFnRHFTamRfcFY5dUR4U2k5eXdQSGMwU1hVWEdwdVJOOXo5NWxtbXE1WlZRUm05eE12YmVzb2xjSU1FdGfSAe8BQVVfeXFMUHlEUG40VE1HSlVsY212OVpBUTc0OGdrQi1oVllTUnFrMUcwRktadVNxOENfOUtjQzdhSDcwcGZLNy1mMmFyeVBqWXlLMEJUbWNVdUNBNXZEbVpyVGt4anNzeVFlaGJEcEY0eGRmWjRGYkZNeUR3ZXVhTDkxR2c0NTdfT3ZfSmFSSk9uOUgyclJCS1Utb2xubVNxb1RhMnQzZm9ScHA0bGhrRDdqeXFUQUV5R01oNjhxVXE1NW43MlVxMGFCRTRKX0JnamtzQ3BmNG90SndGT0s2MlRVeEhCR29Dek1IUHJCNXFJX2ZIQTA?oc=5",
+    "published": "2026-11-16T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
     "story": 9,
-    "why": "procedural filing (loss of share certificate): weight 0",
-    "source_weight": 0.5
+    "counted": true,
+    "weight": 0.163,
+    "important": false,
+    "unconfirmed": true,
+    "event": null,
+    "note": "unconfirmed (hedged wording)",
+    "why": [],
+    "gemini": null
    },
    {
-    "title": "9 stocks to buy for the long term: Motilal Oswal bullish on BEL, M&M and BSE; sees up to 45% upside",
-    "source": "CNBC TV18",
-    "url": "https://news.google.com/rss/articles/CBMilwJBVV95cUxQemxRb25VdWJ3SUtYN2NZWk12Nm5tam04UUMtUXFxNVdrXzhEaUVrUzZ5eG1rRWJyR0hZUmY2QjFCS0o0VGtuNGxpazByVWVROXpjTkp0eGlweHhzWmN4OFUyLXdPbThwR2dLSzhLYnRRajhzNkRvRVdHRmVpUHB2NVFidVg1djlDT3c4NnVlV1Y1N1RMRldhUG16Mlc2TWVEVmxOVW1ER2VZSXpSRi1mMXE4SGNoOWhMOFJ5Y1NRTUwxOEJBWmdzS255UmR1bmR5dldINzk4Ym92aUFROG50T3VJNTFpdzlsM2dxSG9Mcm5lMFdFYmdpTzVqR1VWWmJnSXQ1a2tnanlBVDdFOWdoUGlUQzEycUXSAZwCQVVfeXFMTTg2NFVycDd6ZzhVaDBsaXBGLXJCcHhXbURZZFlnZ0tqUTFQd21NSW9fSjRYWTdRWEV3YXA3cHktM1lULUR0clU4TGNqbnRUU0JYYUxXMjlKVS1Kc2VhcDNrb2JrOEt4RDFPZEV6d05VbkhMWk9SX3R5MzhsanNWNXZGQlJaT25lZTIyS1JHWkNmR3hOSGFSUEdSS2dGMFFIYTZhbmxudHYtT003N3pCbTBsV2Z0NUlKZHdJNjhaWG9hSmN3cTFZZ3doWGRVNGRvcmoydTYwVVItN1pNNW5hdHBqMjVvQ29fT2V0ZzhSeWJoRU5wTi0xSm1oU3g5SGxyU3RPUHhINWdGV1ppaE9KOFk3U1V0dkEzcXNnREw?oc=5",
-    "published": "2026-11-16T18:13:47+05:30",
-    "sentiment": 1.5,
-    "label": "positive",
+    "title": "Updates: 'Transfer Of Equity Shares by Mahindra & Mahindra Employees Stock Option Trust to the Stock Option Grantees'",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/Deepak_13112026212813_Employeeslist13112026.pdf",
+    "published": "2026-11-13T21:28:55+05:30",
+    "kind": "filing",
+    "category": "Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
     "tags": [
-     "analyst"
-    ],
-    "story": 1,
-    "why": "multi-stock list: quarter weight",
-    "source_weight": 0.25
-   },
-   {
-    "title": "Mahindra & Mahindra Ltd Surges 3.26% to Day's High of Rs 3423 — Outperforms Sector by 3.55 Percentage Points",
-    "source": "MarketsMojo",
-    "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxOYXJjWTBSX0NaSlF0LW13eWdyUVdQUVVjYUNnZXM0cy1jV0VVczFCQU5IVHc2U3pZZXVCdThFU2lDdTd1NmtKUXRhczN3Rk9lWEtJYWYxaUw5SDYyV2tVbllvQ0lkMGY2MnpPMkk1cEE0T20zMmkta2x1TkNsNDlmV2daQ0FqMW9iUDRXbnk5Z2ZLclI0VDBZcE5vWjNCUDdCbXg5NnoyUUszTnZSaGprbVhNeFBJY3pBNFhBTk8zWGlwSnFra05r?oc=5",
-    "published": "2026-11-11T13:30:00+05:30",
-    "sentiment": 1.5,
-    "label": "positive",
-    "tags": [
-     "price"
-    ],
-    "story": 2,
-    "why": "“surges 3.26%” (+1.5); price narration, aggregator",
-    "source_weight": 0.5
-   },
-   {
-    "title": "Buy Mahindra and Mahindra; target of Rs 3800: ICICI Securities",
-    "source": "Moneycontrol.com",
-    "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQb1diVjlDZDJuMXVPV2FZRWxSaHVlOGZyVElGWTlIRjhidlh3dlBHUFhBR2pzLUhIQVBWeGVoVkFxcE1qazNBTEU5SXkzTDJzOU1lU1FRaFpqNTdNUkQyNHIwV1J6emk5cG04SHlCWEc5dUVoaFVXRXhQUDVMTlM2OXVsLTFPdEItRWhkVkhHT01UbW9BYlNnWDdQRDhEcEtfWXQ0MkhZX0x0bk1KcmpYdHN0WnFYbWxY0gG-AUFVX3lxTE1UZ05Mck5adWl2eERGWWFFRjJiaEx4b1RPMjhLQlRrUmFXZjV0Mk5icGNnbGlEeTQ2X1V1OU5vQmo0VVY1RlhHdDNWZkU5aHAwckNYd3dGY0pPTWtOMkF3OFNhUmgyNTVKZmllWk0yQUVQYnl5VmVCdlNmUmtpZmxEeU1GdkNNMHpzX1U0NTQxY1ZkZVlTWnlEUWdKLW9vODY5QWRkYUVDa0d4SUk3QVJ2WnlzS0tWT21BbTRkT2c?oc=5",
-    "published": "2026-11-07T13:30:00+05:30",
-    "sentiment": 1.5,
-    "label": "positive",
-    "tags": [
-     "analyst"
-    ],
-    "story": 3,
-    "why": "“Buy” with a target (+1.5)"
-   },
-   {
-    "title": "M&M jumps 5% even as firm cuts tractor outlook; what's behind the rise?",
-    "source": "Business Standard",
-    "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxOSFl0b1lITG1FTUNSdWdMeDRvTUM3aUFrYWlXSFRrd25YUi1XQ0wtdTBjcGFRQy12M2stVnZCdTg3NHVNYnkxb3hqa0N6cUpDWVRPN3pWNEItb1JhY0hqdldqa2V5a0pSd2RlM1Vwd18xQktreGM0SjVDUzVQMUgyb091Ry1nQV9vNi1QMGJrdzhMX0ZqMjgtYkRPcFlBTXFJY1hORmQ3Y1paNnhqcDFqc2FTcjN3Ukx1aUxDNmF6U2NCLWU1ZDN3UkQ5X3BGT2xl0gHWAUFVX3lxTE54XzJtcHp0NTFSbVRiQjItOHZSRXBlNHlCUDh5enRwd3FIcWdkYXhrQTlYYnpaUEIzMlMxVlZjd2ljZDdBckZRVHV4ZE5vSE1EUlJvZlg5UW11UzdRRmN5RzVIVXNKdGg4UDF3MW1NTkZWLWxXTXA3OWJkUkRWYjhiRWo2SzJKckdKemVrOTBLT2lBN2dZWXMtdVlNTW5xeHl6emNvOXNnRndGcXh4UzlMc1V5ekgzZTR6WV9CM3JYcXo0dXB3WlRuZmZGV1QzR3drb3ZrSEE?oc=5",
-    "published": "2026-11-06T13:30:00+05:30",
-    "sentiment": 0.5,
-    "label": "neutral",
-    "tags": [
-     "results",
-     "price"
-    ],
-    "story": 4,
-    "why": "“jumps 5%” (+1.5) against “cuts outlook” (-2), halved: a question"
-   },
-   {
-    "title": "Buy Mahindra & Mahindra Ltd for Target Rs 4,130 by Elara Capital",
-    "source": "Investment Guru India",
-    "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNRlJJcWV4cXhnR0hGSnFnbjQzb2hacFI5SldBZFVpVDkyZnZLQWNZa0Z5YVhXS2QtZDBLeE54SXdzZUR4dUdwdkdxYl8xVUY2a1FsMV9kd0lJWDRQMmZNV1ZIREFBa3BKYjg4YXhydjVCMEE3T211OGpudnkzTVI4ZlJVakJHQlZ4eU90RUVMbzlZRERER2c4bVFucklJSmtXVGlpWWNlcF9pZ1pDdFdscA?oc=5",
-    "published": "2026-11-06T13:30:00+05:30",
-    "sentiment": 1.5,
-    "label": "positive",
-    "tags": [
-     "analyst"
-    ],
-    "story": 6,
-    "why": "“Buy” with a target",
-    "source_weight": 0.5
-   },
-   {
-    "title": "Buy Mahindra & Mahindra Ltd for the Target Rs. 4,000 by Choice Institutional Equities Ltd",
-    "source": "Investment Guru India",
-    "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQQlAwbDM4UE1HNmdoSjI1WlVhdUxIVHpxV0l3MGstN0JzbXBWWUVwM1VUNUVhNzZ5UlJFcDI5aEhGWXdaTHo2SWhzdzFldktVbEJnU2VvdTAtNm5oNHpsQnhwRTlVcmh2cnh1WXE0SVJkenpIZ0FxYnF0dzV3bHlySEpjUm80czNiMlJUSlZYU1lOcHRNRnd3RnhXZkFfRUJiUGFGdW5qNFQzZlRuR0pWNllWRFhqMmNUN1dFNmU5eWFOTDlTTnRIRW8zVEhzLUV3?oc=5",
-    "published": "2026-11-06T09:13:08+05:30",
-    "sentiment": 1.5,
-    "label": "positive",
-    "tags": [
-     "analyst"
-    ],
-    "story": 5,
-    "why": "“Buy” with a target",
-    "source_weight": 0.5
-   },
-   {
-    "title": "M&M shares surge 5% after Q2 results, brokerages maintain bullish outlook",
-    "source": "TradingView",
-    "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxQc2NPWU9PM2hxdGNKdlJxNjBZdEdUdlMzWVZ5enM0VHhKMG42Ny1KNWItS0tQX2FPbF9KTWwyZWJIQktsWlBpNkdxcmhNbGdILU9aUFFxQUlTSHl6RHFJSk8xMGNqOERyMGk1NDFNN2lTU29lVFE2RHdYZEpOVnFSLXktMktqUW1xQ0RZRVNMUnZwM0RrQ2M1cVhBR3daWmwzcFR0XzYya3RuSm5ULUFsWk1sbll3R3RhMzNnUDU3SXgwUmloMTJB?oc=5",
-    "published": "2026-11-05T13:30:00+05:30",
-    "sentiment": 2.0,
-    "label": "positive",
-    "tags": [
-     "results",
-     "analyst"
-    ],
-    "story": 7,
-    "why": "“surge 5% after Q2 results” (+2)",
-    "source_weight": 0.5
-   },
-   {
-    "title": "Diwali Picks 2026 : Mahindra & Mahindra Ltd for the Target Rs.4,377 by Axis Securities Ltd",
-    "source": "Investment Guru India",
-    "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPbUlmbERoRzN4cXgtV01GSm9hYlhubTFneUVtZmowWmNscG9KUUFSQkk5UHhEbERHWGxrQlVydkdwWHVSX3d2Sm5DQlBSQndDWGV2dGlLQjRoZjh3dGxQU0ZvMXgtYWt6RlhfZ0tsdVNyN3J6c3p1NW4ybG95SlYwSm1seDN0WDl0Y2pMYkJ6d3RiQm9aSTY0WWtaYTlJY3lYMEZ1dkdPOUJ6OWhrQmNQMmNRbkVuR2xoYUpWQXFRM1lQc2dXdnBiejZYUXdQVFdv?oc=5",
-    "published": "2026-11-02T13:30:00+05:30",
-    "sentiment": 1.5,
-    "label": "positive",
-    "tags": [
-     "analyst"
+     "procedural"
     ],
     "story": 8,
-    "why": "festival list pick: quarter weight",
-    "source_weight": 0.25
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "India able to manufacture affordable EVs at scale: Mahindra’s Anish Shah on Tesla plans",
+    "source": "The Economic Times",
+    "publisher": "ET Manufacturing",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi_gFBVV95cUxQdDlVSmtHWkZJaFpBdU5lS0M0dFZKaHRha3dkelJBSFNqM2hPV21rZE5oTnZkeUZDNEpPc253OXpSUEhQZ05QWjlQc0lxVFhOZm1jS3J3VmpJSUg1cHZKWlQwOE8xUFAxSlNpOU0tTk41RXNUQ1NuQ1JfQkJkcXRtMEdqc0I2eHN5RWtwTHhBN2JlMmNoT0lpU3JJeGxPZjlHT3ZPQnpxX0x5RjV0MllxMnppMV9iLUxXZDVkUWdSR3duNVlxU0ZZTXdjZ21Pa3BTX3pvSlhDNTNPUlN5MDdRYjlXLVVoa1pDWVVsLS1sZWNka0ktLV9YTm1ISHpHUdIB-AFBVV95cUxPWWdhQ0FMRGVWWEVuX21ib2F0MEdGUjYzY0tJbFUyQ1h6dmZqUFhZUTZjdXJqVmVsMGdGbkc3bHU5MWtXMGxkMFlWWFpWbUpfbGl4YkUyOGJ4S3lRRjNSQlpDRU5hSGkyUWpqU3JMbE1kYUdsLTh5NE9CUzhOWmRBRjRBQTA1MzRnOHFHRmtnZVlNc2g1VDJmQVJxWmdoazM0bnJ4ZnFuR3ZKQlgxQXBYWldlN3Y2UWl1MjZRQlhMVmxJUUZaVTFUTU1PQkVwelJuQjNJXzlXNlVoTmtRS2U0TUNkVjZYNlYzVGczTFhKeHV4SHA2OW5nbg?oc=5",
+    "published": "2026-11-13T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 7,
+    "counted": true,
+    "weight": 0.081,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Analysts/Institutional Investor Meet/Con. Call Updates: Participation in Investor Meeting",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/AmitDodani_12112026173022_ConclusionofAnalystMeet12112026.pdf",
+    "published": "2026-11-12T17:30:41+05:30",
+    "kind": "filing",
+    "category": "Analysts/Institutional Investor Meet/Con. Call Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 5,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "General Updates: The Production, Sales and Export figures of the Company for the Month of October 2026",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/AmitDodani_12112026171250_MonthlyReportOct2026.pdf",
+    "published": "2026-11-12T17:13:06+05:30",
+    "kind": "filing",
+    "category": "General Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 6,
+    "counted": true,
+    "weight": 0.067,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Analysts/Institutional Investor Meet/Con. Call Updates: Transcript of M&M Analyst Meet Q2F27",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/AmitDodani_11112026185839_Intimation_Transcript_Q2F27_Earningscall_05112026.pdf",
+    "published": "2026-11-11T18:59:05+05:30",
+    "kind": "filing",
+    "category": "Analysts/Institutional Investor Meet/Con. Call Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 5,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Analysts/Institutional Investor Meet/Con. Call Updates: Schedule of meet",
+    "source": "NSE filing",
+    "publisher": null,
+    "official": true,
+    "url": "https://nsearchives.nseindia.in/corporate/AmitDodani_11112026145521_UpcomingAnalystMeet16112026.pdf",
+    "published": "2026-11-11T14:55:45+05:30",
+    "kind": "filing",
+    "category": "Analysts/Institutional Investor Meet/Con. Call Updates",
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [
+     "procedural"
+    ],
+    "story": 5,
+    "counted": false,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": "procedural",
+    "note": "procedural filing: listed, not scored",
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Mahindra puts Gollagunta in charge of evaluating new strategic opportunities",
+    "source": "The Economic Times",
+    "publisher": "ET Auto",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxOWlp1eWo4UmZqTE5qM0JSVF9ablpueW93cWFFZ0lHa3JOcC10THA2RlR5azZrVHZ5NVBqYmt1RVA5UU92eGhZUHdOR0VHWlNyaDJMdUlLOExNRjlBUGk3ekZ6RFRGdHhUUEVtTnZxY3NRWmxyZ1JoSkJ0eFc1c0VLdGh5Mm5OMW5DSkh2VmFta0JBNnZBdFAwTjlJUEE0LVpocXRCY2p3ZmI3bmZNTWxVMDM0TW9vZEl6dnFlbm9qVmYtaExISTFMaERZdnZJRUNBYmFyNklpUEg3WS1UTXFZRklhQTNOQdIB6wFBVV95cUxONEIwQ1dIcGZ1NnNMRV8xVTVhRjM0V0huVDMycENxcm1rdWd4UEo5dzBkRG9jSkE2UXFtYUF6WFVPa01CbkRMUFVsUk1FTjBDMFB2VkxvZmxGMVktdjNlTWFnU0FIaURrcnFzd0pOYXhWTlpNZklhclNWVHkyVEhPWXVfMTdtcHRoYnEwNTNfVzlwc0FRMmZoVTJnTG84cENyeFJYd0tZaWZBa1Z1eDNTRzU1QXZvdDY1YXpXSG00SHF4T2o1NjJjRGw4Q3U3NGlONEJldWhFcDVNNWdjVDIwY25iaWk5c2xqclRv?oc=5",
+    "published": "2026-11-11T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 4,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Shuchi Suri to take charge of Mahindra's automotive sales and marketing from April 2027",
+    "source": "The Economic Times",
+    "publisher": "ET Auto",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi5wFBVV95cUxQWTVNZXFrVWFVckZoUUYwQm4zd1o0ZUswTnA3T19YNVB0MjJkVDlDcnZfdEplTEp4a1hVLThoWUFqUGlTNGNFeFlGYlRCQ2hibHhIMTdjLWc2U1RfLVRfcTZGVmJmVVZQazBpN1pod0FsZGhqSVVVaUxLeTJfRmNROC03THJLYWpIMDh4N0JMeWRzendwMlFCQ0ZSN0RIWlcxY3JuR3IyRGdIcllLdkJIZjU4RjZjMkJobXVOa2M4WVl2U0lvSHJoSlAxbTFrbUdZSk1HeGVQMjJqNTFuOFlIVFNRNVpVSVHSAewBQVVfeXFMUF9keDU3LUhKU0VyckpuVXotQnlrcVp0WjdrSUhyQ0Q3clIwTUYyQ09venV1cEFPNGlMRnRBOTF5Z25JNHdzNWw0aXZ5VUdBWFRLOXB2WUU0NHpreXBJclMtRXk3aUFzSXFrYVllM29nd0w3cVpVS1RVaHlGQzlIV05OR3o0VUVnYTI0YXo1SmhySUtEd0lJdWNHc1hWMWpyUjdLeUxIT00zSWdET09UYWRzeURVYmhnSE5LNnhfdVVFcHNKMkNrdHllTVFnX2d4aGZFMFhsT0hJaklYbG9vbzVxaHoydFFpNnJtNFg?oc=5",
+    "published": "2026-11-08T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.0,
+    "tone": "neutral",
+    "tags": [],
+    "story": 3,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [],
+    "gemini": null
+   },
+   {
+    "title": "Mahindra hits capacity ceiling amid strong SUV demand; inventory falls below 9 days",
+    "source": "The Economic Times",
+    "publisher": "ET Auto",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi4gFBVV95cUxNclJlaDRvN1R1NjdobEk0eUI2UVh1UEpHYlZCeXZpNU5TSWdpRkhZVTNJM3h1MFJfTjJIWmNsb0pJSUpMSml5VElxS0xQLVZ0dUoyZDloTlBPSVNJRzFtQ1RxRXo3TlZ6dHZBc3VDVTV1cEF4a3p6MjRwS0VFS2JuVFUtOVFxVkFvYkJOVDFtUnd3RXE1VWFLRW9fT19tR21Ub05oaldwQnBNcGxicm5nMlJrb3ZwdTFtcWlQWG9uRjZBSkdUWXQ2bUpzSVVXMjlPMlZkZmI0bTl0TFZlZHNjdFZR0gHnAUFVX3lxTE1aNzdMdkRvb3hkbGZ1QzN3UHRYOWVIbHdyc0RvZVYtdFplZlo1SkliX3ExVGd0UUVhSzNfNEM4SUxGMDNsUUxnazBBaVJHS1RVbWFON05KTXRISkd6RlIyd0ZBd3RqNHJ4OVAtYnFHalMtTVpiaExiR2p5SUktN0NraHRoYnJzT2lQaFV3Zm1qSFVoZ2dLWFdadm9xX2JkN0tROEFjcjV5a3VVU1paWjlhNkZqeE8wbmZMRVRZYjBSbUFvNGZQUXNMd3g4VktGYW4tZkZsWUlfUzE2TmNhMUZNcnR1cGMycw?oc=5",
+    "published": "2026-11-06T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 0.9,
+    "tone": "neutral",
+    "tags": [],
+    "story": 2,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [
+     {
+      "text": "strong",
+      "weight": 1.0,
+      "why": "term"
+     },
+     {
+      "text": "demand",
+      "weight": 0.5,
+      "why": "term"
+     },
+     {
+      "text": "falls",
+      "weight": -0.6,
+      "why": "term"
+     }
+    ],
+    "gemini": null
+   },
+   {
+    "title": "Mahindra & Mahindra Q2 results: Net profit rises 25% to ₹4,588 crore",
+    "source": "The Economic Times",
+    "publisher": "ET Auto",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMixwFBVV95cUxQREdPVkE2RVlpaWhvSHNJSXZkcXJNY2RGWEZQbFBVVXdwMWI2WXM0T0pURzJIYm1xdUpjYVBoQzk4LXpUN1FXX0VzQlE5RW1jbGVXeTh1QUEyVmMxMUhidzUyQW5HZFJtYzFkdVFqclpZcXFVQXFYeVBOaVE2OXJBLW5GOE1HcFdGQXJUa2tJS3VjM1g3RGhMWkw4WHFDTnRkODRBU3Q1dFRCZ2g0MTB6VWpnVG12YU5kc1UwT0hET0V2RE1zdWZV0gHMAUFVX3lxTFBHU25RQUNhMmhIZnJrX0oxbU9NNktKaEZHTzVyX0w4aGVmSXhDOFhHTk84Mm1LOE5UYUgtdUR2NnNrNElVLVFCUWpUXzlQbklFVDBCSm1hYUUxLW5xd0ZZRXdUbEx0aDRDekNmTHBBMXFUUFl2RThMWEF0TkZ0bHZ1Q1ktNEhRNGdIaC1VeTZvb1diaFllb3FJV19UMmV3QWJDcDhPWXJOVkZJR3o5NWxjOXNMOXJlUld1cVBHT0JfS2Jhc1hqS3R4WWZZeg?oc=5",
+    "published": "2026-11-06T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 2.0,
+    "tone": "positive",
+    "tags": [
+     "results"
+    ],
+    "story": 1,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [
+     {
+      "text": "profit rises",
+      "weight": 2.0,
+      "why": "results up"
+     }
+    ],
+    "gemini": null
+   },
+   {
+    "title": "Mahindra & Mahindra Q2 PAT rises 25 pc to Rs 4,588 cr on strong revenue growth",
+    "source": "The Economic Times",
+    "publisher": "ET Cfo",
+    "official": false,
+    "url": "https://news.google.com/rss/articles/CBMi5gFBVV95cUxOZlU5QmhqRjNUV19sRldlekdZMzk3aGlyV0xfUVlONzRvaU1JbEJPd2d1NzZjcDhUSmc4d0EzdDZqX1BLaHhjb3pUcUQzaHBZbFBEeGIzNTc4T3NiZlhKYzVPREZoTEdPZnA2TEdUODFqbU5MeF9hZkp6Z3NoOW5aRUctMVhELVlVZzhkNXhiNl8tVVplMUpjRTBhT0lOVm9kandyOGpCbDUzY1dWUjd2RUd5cFg3a0pDbXJ2M2x2WjU1dTEwdkFpNU5rbWh3eVBDbzY2V1JjSHBBbGc3cFRrSHFFaHdtUdIB6wFBVV95cUxPbjRtVHJCaVk2LUxMNkRxVGtNZGJwQVc4Y3B2U3NPdFVHVVp6WmVrWXRzeEFBRWVtZExrZDROekJhU2htS0tKcXc2UTNmZEpvQTVFbktaRlhScEtyaGtxOWY2bTU4MzlNWnR0cnFTSlphYUhDcGdZQm9hdU1wZktndXR0V1FJd01XTEpVVDlid0ZlNEstZWV3bERHWmF3dWdtYXpMa08xQXI5SzdZaFZmUGZBQjFDSS05eWMwUUxOdnJUVHdiRWtBMmFNemtSLVVfMVZwRWM0cmdkbzN6MEF6QWlpRTV5cGNYN3NN?oc=5",
+    "published": "2026-11-05T13:30:00+05:30",
+    "kind": "headline",
+    "category": null,
+    "sentiment": 4.0,
+    "tone": "positive",
+    "tags": [
+     "results"
+    ],
+    "story": 1,
+    "counted": true,
+    "weight": 0.0,
+    "important": false,
+    "unconfirmed": false,
+    "event": null,
+    "note": null,
+    "why": [
+     {
+      "text": "revenue grow",
+      "weight": 1.0,
+      "why": "revenue up"
+     },
+     {
+      "text": "pat rises",
+      "weight": 2.0,
+      "why": "results up"
+     },
+     {
+      "text": "strong",
+      "weight": 1.0,
+      "why": "term"
+     }
+    ],
+    "gemini": null
    }
   ],
+  "items_total": 19,
+  "drivers": [],
   "upcoming": [],
-  "upcoming_note": "No board meeting or results date filed with NSE yet.",
-  "summary": "9 stories in the last 30 days, mostly older brokerage lists after the Q2 results (5-7 Nov); with the 72-hour half-life for a 1-week view they add little now. The NSE filings since then are procedural (investor meetings, newspaper notices).",
+  "summary": "5 stories in the last 12 days (9 Economic Times headlines and 10 NSE filings in 30 days; 9 procedural filings listed, not scored): neutral (50/100). Headlines are leads, not facts: open the story or the NSE filing before acting.",
+  "coverage": {
+   "headlines": 9,
+   "filings": 10,
+   "procedural": 9,
+   "clusters": 14,
+   "scored_stories": 5,
+   "listed_days": 30,
+   "window_days": 12.0,
+   "half_life_h": 72.0,
+   "news_source": "The Economic Times"
+  },
+  "horizon": "1w",
+  "source": "The Economic Times",
+  "pillar_engine": "lexicon",
+  "engine": "lexicon",
+  "engine_reason": "no GEMINI_API_KEY set",
+  "gemini": {
+   "engine": "lexicon",
+   "reason": "no GEMINI_API_KEY set",
+   "model": null,
+   "calls": 0,
+   "cached": false,
+   "mean_sentiment": null,
+   "bullish": 0,
+   "bearish": 0,
+   "neutral": 0,
+   "note": "news sentiment read by Gemini from headlines, not a forecast; it never changes a probability"
+  },
+  "method": "headlines from one source (The Economic Times) plus the company's NSE filings; explainable lexicon on each headline, NSE filings by category, several articles on one story merged within 48 h, recency-weighted; 50 + 12.5 x weighted score (method doc §3). Gemini's reading is shown per headline when a key is set and never changes the score",
+  "scale": "item sentiment from -4 (very negative) to +4 (very positive); 0 = neutral",
   "sources": [
-   "Google News (India)",
-   "NSE corporate announcements"
+   {
+    "name": "The Economic Times section feeds",
+    "ok": true,
+    "items": 0,
+    "feeds": [
+     "stocks-news",
+     "stocks",
+     "markets",
+     "company",
+     "industry"
+    ],
+    "error": null
+   },
+   {
+    "name": "The Economic Times (Google News site search)",
+    "ok": true,
+    "items": 29,
+    "kept": 11,
+    "error": null,
+    "query": "\"Mahindra & Mahindra\" OR \"Mahindra\" site:economictimes.indiatimes.com when:30d"
+   },
+   {
+    "name": "NSE announcements (official filings)",
+    "ok": true,
+    "items": 10,
+    "error": null
+   },
+   {
+    "name": "NSE event calendar",
+    "ok": true,
+    "items": 0,
+    "error": null,
+    "note": "best effort: an empty list may also mean NSE did not answer"
+   }
   ],
-  "note": "Headlines are leads, not facts: open the story before acting on it. Price-narration headlines count less."
+  "notes": [
+   "skipped 5 ET tag, keyword or quote pages",
+   "skipped 1 results that do not name Mahindra & Mahindra",
+   "skipped 12 older than 30 days (or after the clock)",
+   "skipped 2 copies of the same story (same link or title)"
+  ],
+  "warnings": [],
+  "evidence_note": "News describes the stock; it does not change the probabilities. Headline tone is not the market's verdict, and there is no archive yet to show that it adds to price history.",
+  "as_of": "2026-11-24T10:00:00+05:30"
  },
  "big_money": {
   "available": true,
@@ -2870,8 +3294,8 @@
  "verdict": {
   "label": "Bullish",
   "lean": null,
-  "overall": 67.2,
-  "agreement": 31,
+  "overall": 66.8,
+  "agreement": 30,
   "agreement_label": "Low",
   "horizon": "1w",
   "pillars": {
@@ -2881,7 +3305,7 @@
     "weight_used": 0.55
    },
    "news": {
-    "score": 52,
+    "score": 50,
     "weight": 0.2,
     "weight_used": 0.2
    },
@@ -2896,7 +3320,7 @@
     "weight_used": 0.1
    }
   },
-  "text": "Overall: Bullish · agreement Low (31/100). Weighted for 1 week: technical 55%, news 20%, big money 15%, fundamentals 10%.",
+  "text": "Overall: Bullish · agreement Low (30/100). Weighted for 1 week: technical 55%, news 20%, big money 15%, fundamentals 10%.",
   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
@@ -2915,7 +3339,7 @@
   "notes": [
    "Sample analysis from real data captured on 24 Nov 2026 (NSE holiday); last session Mon 23 Nov.",
    "Daily, 60-minute and 15-minute bars from Moneycontrol (60m and 15m built from 5-minute bars).",
-   "Results, shareholding, insider and deal data from NSE; headlines from Google News (India)."
+   "Results, shareholding, insider and deal data from NSE; headlines from The Economic Times, filings from NSE."
   ],
   "timings_s": {
    "search": 0.01,
