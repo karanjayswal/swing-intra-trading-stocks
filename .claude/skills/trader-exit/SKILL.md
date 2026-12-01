@@ -71,7 +71,7 @@ stop). Quote the symbol in a shell when it has `&`: `--symbol 'M&M.NS'`.
 | --- | --- |
 | `trader/entry.json` | the trigger from trader-entry: symbol (`.NS`), entry price, time (IST), bar, opening range |
 | `trader/config.json` | `flat_by` (15:15, may only be earlier; on a 15:05 day a 15:15 moves up to 15:05 with a note), `no_entries_before` / `no_entries_after` (09:30 / 14:30) and `min_reward_risk` (1.0): warnings here, trader-risk enforces them |
-| `nsetrader.data` | only for an `atr:K` stop: the session's 5-minute bars up to the entry bar (Yahoo, then Moneycontrol; delayed and unofficial) |
+| `nsetrader.data` | only for an `atr:K` stop: the session's 5-minute bars up to the entry bar (Moneycontrol; delayed and unofficial) |
 | `trader/plan.json` | with `--write`: entry, stop and its rule, target and its R, risk a share, reward:risk, flat by, plus `"exchange": "NSE"`, `"currency": "INR"`, `"product": "MIS"`, `"tick_size"`. trader-timemachine, trader-budget and trader-alerts read it |
 
 ## Stops and targets
@@ -167,7 +167,10 @@ brokerage, STT and the other Indian charges on both legs, or your capital.
   never prints a P&L or a return.
 - Nothing here promises winning trades or money. A 1R target is not a
   prediction that the price gets there.
-- Long side only. This pack plans longs only: no short selling, no leverage.
+- Long side only. trader-exit plans longs only, no leverage. An intraday SHORT
+  plan written by /trader-pick (`"direction": "short"`) is refused in plain words
+  by `exit.py show` (its stop above the entry, target below and exit steps are
+  already in the plan); send it to /trader-budget and /trader-risk instead.
 - Day trades only: out by 15:15 IST at the latest (15:05 before 7-Dec-2026), never held overnight.
 - Times are IST, money is rupees, symbols are `.NS` exactly as given.
 
