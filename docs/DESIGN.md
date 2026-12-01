@@ -3,6 +3,11 @@
 This is the shared contract for the NSE stock finder (`nsetrader/`, `app/`) and the `trader-*` skills
 adapted to India. Modules are built in parallel by different people; anything another module depends
 on is pinned here. If you must change a contract, change this file in the same edit and say why.
+The detailed references for the 2026-12-01 additions live in `docs/design/`: [data-today.md](design/data-today.md)
+(today's bars from free, keyless sources), [livecheck.md](design/livecheck.md) (the live check),
+[news.md](design/news.md) (one news source, Gemini sentiment, news picks), [us.md](design/us.md) (US stocks) and
+[shorts-zones.md](design/shorts-zones.md) (intraday short sales and the zones on every pick, 2026-12-01);
+the sections below carry their contract text.
 
 ## 1. What the product does
 
@@ -14,6 +19,7 @@ The user gives three things:
 | percentage | the **price move** they want from the stock (target profit %) | 3 |
 | time period | `intraday`, or a swing horizon in trading sessions | `intraday`, `2d`, `1w`, `2w`, `1m`, `3m`, `Nd`, `Nw`, `Nm` |
 | risk | the most they can lose on this trade if the stop is hit: **rupees** (`risk_amount`) or % of capital (`risk_pct`) | ₹30,000 |
+| side | `long` (default), `short` (intraday short sales only; the % is the target FALL) or `both` (ranked together) | `long` |
 
 Risk is a main input, entered in rupees by default ("I can take a risk of ₹30k") with a toggle to %.
 If neither is given, the default is 1% of capital. Rupees win if both are given. Rupee inputs (capital
@@ -42,16 +48,23 @@ trade worth taking by the engine's rule (§5: a positive expected value and rewa
 when no candidate passes, there is no best stock: the result says why in plain words and shows the
 closest candidates, each marked as not recommended with its reason.
 
-Long only. No leverage. No shorting. Intraday trades use product MIS and are flat by the session's
-flat-by (`market.flat_by(d)`: 15:15, or 15:05 for sessions 2026-08-03 to 2026-12-04, never later than 15:15);
-swing trades use CNC (delivery).
+Long by default. Intraday (MIS) shorts only when asked (`side` short / both, added 2026-12-01,
+[shorts-zones.md](design/shorts-zones.md)): NSE cash shares can be sold short only for the day, so a short is
+sold first, its stop sits ABOVE the entry (from the chart), its target is the user's % BELOW, and it is bought back
+by the flat-by; `side="short"` with a swing period is refused with the reason, `side="both"` with a swing period
+runs long only and warns. Never swing shorts, never leverage, no F&O. Intraday trades use product MIS and are flat
+by the session's flat-by (`market.flat_by(d)`: 15:15, or 15:05 for sessions 2026-08-03 to 2026-12-04, never later
+than 15:15); swing trades use CNC (delivery). Every pick (long and short) also carries `zones`: the buy zone (a
+short: the sell zone) from the entry to its "do not chase" limit, and the target zone from the user's target to the
+chart's own target when that is further out, with a suggested partial exit; the stop stays one price.
 
 ## 2. Environment facts (verified 2026-11-24)
 
 - Corporate TLS interception. Python's bundled OpenSSL does not trust the proxy CA; `./cacert.pem`
   (138 CA certs, no keys) does. curl trusts it through the macOS keychain.
 - Yahoo `query1/query2.finance.yahoo.com/v8/finance/chart/RELIANCE.NS` returns **HTTP 429** from this
-  network (rate-limited IP; not TLS). May work on other networks. Treat as optional.
+  network (rate-limited IP; not TLS). Since 2026-12-01 it is out of the default provider list (§4.4): used
+  only when named.
 - Moneycontrol `https://priceapi.moneycontrol.com/techCharts/indianMarket/stock/history?symbol=RELIANCE&resolution=5&from=<epoch>&to=<epoch>&countback=<n>&currencyCode=INR`
   works for `resolution` 1, 5, 15, 60, `1D`. TradingView UDF JSON: `{"s":"ok","t":[],"o":[],"h":[],"l":[],"c":[],"v":[]}`.
   Uses the bare NSE code (`M%26M` for M&M). **Verified 2026-11-24** (details in `nsetrader/data.py`):
@@ -65,6 +78,17 @@ swing trades use CNC (delivery).
   bhavcopy). Index endpoint `.../indianMarket/index/history?symbol=in%3BNSX` (NIFTY 50; `in;nbx` NIFTY
   BANK). Every NIFTY 500 name (all 501 list rows except the DUMMYHEG placeholder) answers under its
   own NSE code; about 1.5 s per request through the proxy.
+  Verified 2026-12-01 (docs/design/data-today.md): the 1D series can have holes inside it, not only at the
+  end (NIFTY 50 lacked 26, 27 and 30 Nov while having 1 Dec); its newest daily bar can be stamped 11:00 IST
+  instead of 05:30. The 1-minute series carries closing-price bars after the session (stamped 15:31 and/or
+  15:58/15:59) whose close equals the bhavcopy CLOSE; the first 1-minute open is not NSE's official open.
+  Yahoo is out of the default list (429 here). NSE `chart-databyindex` now answers an empty `grapthData`;
+  `quote-equity` is still 403.
+- The Economic Times RSS section feeds (`economictimes.indiatimes.com/.../rssfeeds/<id>.cms`) and Google
+  News RSS restricted to `site:economictimes.indiatimes.com` answer through the proxy (2026-12-01,
+  docs/design/news.md §1); Gemini `generativelanguage.googleapis.com` is reachable (403 without a key).
+  US prices: `api.nasdaq.com` and `ts-api.cnbc.com` answer; SEC `data.sec.gov` answers with a declared
+  User-Agent (docs/design/us.md §6).
 - NSE: `https://www.nseindia.com/api/holiday-master?type=trading` (key `CM` = cash market),
   `/api/marketStatus` work after priming cookies with `GET https://www.nseindia.com/` (that GET may
   return 403 but still sets the cookie) and sending `Referer: https://www.nseindia.com/`.
@@ -106,6 +130,8 @@ swing trades use CNC (delivery).
 | Muhurat trading | a special evening session on Diwali; treated as closed for these strategies (noted in the UI); marked `"muhurat": true` (01-Nov-2024, 21-Oct-2025, 08-Nov-2026), so the data layer drops those bars |
 | tick size | `nsetrader/data/tick_sizes.json` (see §4.2); default ₹0.05 if the file is missing. NSE fixes a stock's tick for the month from the previous month-end close, so the engine rounds with the larger of the price's tick and that close's tick (`market.tick_reference`, §4.2) |
 | rounding (long) | entry trigger rounds **up** to the tick, stop rounds **down**, target rounds **down** |
+| rounding (intraday short) | entry trigger / sell-stop and the sell LIMIT round **down**, the stop and its BUY limit round **up**, the target rounds **up** (closer to the entry) |
+| short selling | intraday (MIS) only, bought back by the flat-by the same day; a short not covered goes to NSE's T+1 auction with a penalty; trade-for-trade series (BE, BZ) and ASM / GSM / ESM stocks cannot be shorted intraday (`symbols.series`, `docs/research/india-rules.md` §4.4-4.5) |
 | product | intraday `MIS`, swing `CNC` |
 | currency | INR; display with Indian grouping (`en-IN`) |
 
@@ -139,13 +165,19 @@ nsetrader/              Python package, stdlib only
   net.py                HTTPS, CA bundle, retries, rate limits, NSE cookie session, disk cache
   market.py             IST clock, NSE calendar, sessions, tick size
   symbols.py            .NS normalization, broker/provider codes, NIFTY universes
-  data.py               Series, providers (yahoo, moneycontrol, nse-bhavcopy), fallback, quotes, index
+  data.py               Series, providers (moneycontrol, nse-bhavcopy; yahoo only when named), fallback, quotes, index
   indicators.py         pure indicator functions
   setups.py             setup detectors (swing + intraday), evaluated "as of bar i" with no look-ahead
   simulate.py           Monte Carlo first-passage, historical analogs, duration
   costs.py              Indian charges, position sizing
   picker.py             the engine: pick(...) -> result dict (§5, §6)
   cli.py                command line
+  env.py                settings: os.environ first, then the gitignored .env (GEMINI_API_KEY, GEMINI_MODEL ...)
+  livecheck.py          same-day re-check of a pick against the session's bars and quote (§5, docs/design/livecheck.md)
+  newsfeed.py           The Economic Times: section RSS feeds, per-company site search, dedupe, seen-store
+  gemini.py             Google Gemini headline sentiment and macro digest (key in a header, cache, cap, breaker)
+  newspicks.py          world / India market news and news-based stock suggestions (§10.9)
+  us/                   US stocks only (NYSE / Nasdaq, dollars, ET), isolated from every NSE module (§11)
   data/                 nse_holidays.json, nifty50/100/200/500.csv, equity_list.csv, fo_stocks.json,
                         tick_sizes.json, charges.json
 app/
@@ -283,8 +315,8 @@ class Series:
     # sessions() -> list[date], tail(n) -> Series, to_dict()/from_dict() (JSON round trip)
     # also: upto(i) (bars 0..i), slice(a, b), bar_end(i) -> epoch, bars() -> [{"t","o","h","l","c","v"}]
 def get_series(symbol, interval, lookback_days, *, providers=None, use_cache=True) -> Series
-    # provider order: $NSETRADER_PROVIDERS (default "yahoo,moneycontrol"); daily may fall back to
-    # nse-bhavcopy. After a 429 a provider is skipped for 15 minutes (shared circuit breaker).
+    # provider order: $NSETRADER_PROVIDERS (default "moneycontrol"; Yahoo only when named); daily may
+    # fall back to nse-bhavcopy. After a 429 a provider is skipped for 15 minutes (shared circuit breaker).
     # Only bars inside 09:15-15:30 IST on trading days are kept for intraday intervals.
     # Raises DataError (subclass of Exception) naming every provider tried and why.
 def get_many(symbols, interval, lookback_days, *, workers=6, progress=None, providers=None, use_cache=True)
@@ -320,6 +352,18 @@ Data-layer rules (pinned after verification on 2026-11-24; full notes in `nsetra
   list is `fixture` alone (no network). `nse-bhavcopy` is appended for daily bars only when the list
   came from the environment/default; an explicit `providers=` list is used as given.
 - **Breaker state** is shared by threads and kept in `.cache/provider_state.json` for later processes.
+- **Today's daily bar** (2026-12-01, docs/design/data-today.md). When the daily series lacks today (trading
+  day, now >= 09:15, the series ends on the previous session), it is built from today's 1-minute bars:
+  forming during the session (`last_bar_complete` False, "still forming, as of HH:MM IST"), and after the
+  close with the official closing price from the closing-price bar (then complete); before that bar exists it
+  stays incomplete. Volume is continuous trading only (a CAS stock's auction is left out). Noted every time.
+- **Interior gaps.** Sessions missing inside the last 30 days (up to 5) are filled from the bhavcopy /
+  `ind_close_all` when the previous close matches, and noted.
+- **Freshness.** A daily series whose last bar is forming or missing is refreshed every 5 minutes in market
+  hours; an incomplete bar stays incomplete in the cache.
+- **No broker token, no key.** Every source is free and keyless (Moneycontrol, NSE archives); an INDstocks
+  integration was tried and removed on 2026-12-01. `provider_health()` keeps the `yahoo` key (it reads
+  `unknown` unless Yahoo is named); `/api/status` and `providers --check` say "not used by default".
 
 ### 4.5 indicators.py
 
@@ -410,6 +454,17 @@ Pinned entry / stop / target rules:
   buy-stop sits one tick above), trigger_fired, entry_mode (market | extended | pending), atr,
   atr_pct, structure, stop_clamp (None | "min" | "max"), risk_pct, nearest_resistance, room_r, rs_3m,
   rvol, measured_move, instruction, score_parts; next-session plans add provisional, session_date.
+- Intraday shorts (2026-12-01, [shorts-zones.md](design/shorts-zones.md)): `Setup.side` ("long" default |
+  "short"); `detect_intraday_short_at(intraday, i, daily, index=None)`, `detect_next_session_short_at(daily, i,
+  index=None)`, `SHORT_INTRADAY_DETECTORS` (`orb_breakdown`, `vwap_rejection`, `pdl_breakdown`, `gap_down_and_go`),
+  `SHORT_NEXT_SESSION_DETECTORS` (`next_weak_close`, `next_nr7_support`, `next_downtrend`), `SHORT_SETUP_IDS`;
+  `history()` runs them when named. The mirrored rules: first 5-minute close below the 09:15-09:30 low on >= 1.2x
+  the range volume; VWAP rejection with EMA9 < EMA21; first close below the previous day's low on relative volume
+  >= 1.5; a 1-4% gap down whose highs hold below the opening-range high; next-session plans sell one tick below
+  min(previous low, close - 0.2 x ATR) with a provisional stop 0.21 x ATR above. Stop one tick above the structure,
+  0.3%-2% above the entry; chart target = the nearest support below (swing lows 5/5, 20-day / 52-week low, today's
+  and the previous day's low, measured moves), at most 2 x daily ATR. The long setups and their registries are
+  unchanged.
 - Text (2026-11-24): prices in `signals` and `reasons` are rupees (`₹2,142.30`, also EMAs and VWAP), dates
   read like the UI (`Fri 20 Nov`, the year added only when it differs from the bar's), each signal name
   appears once (a setup's own trend rule is folded into the "Trend" row), and "no chart resistance
@@ -457,6 +512,12 @@ def duration_summary(sim, *, p_hit=None, analog=None, series=None, long_sim=None
 def seed_for(symbol, as_of, salt="") -> int; def session_flat_by(d) -> time   # = market.flat_by(d)
 ```
 
+Shorts (2026-12-01): `first_passage(..., side="short")`, `p_fill(..., side="short")` (a sell-stop: a low at or
+below the trigger) and `analogs(..., side="short")` read the same bars in the falling direction (target below, stop
+above, flat at the flat-by, a bar touching both is the STOP); first_passage / p_fill walk `mirror_series(series)`
+(o' = K²/o, h' = K²/l, l' = K²/h, c' = K²/c) with mirrored levels, so a short on a series has exactly the odds of a
+long on its mirror; `mfe_pct` is then the fall in %, `ev_r` in R = stop - entry; results carry `"side"`.
+
 Seeds are deterministic (derived from symbol + date) so the same data gives the same answer:
 `seed=None` (the default; it was `0` before 2026-11-24, changed so the default IS the symbol + date
 seed) uses `seed_for(symbol, date of the last complete bar)`; each path has its own stream, so a
@@ -493,6 +554,13 @@ def breakeven_pct(value, product, broker=None) -> float
     # the smallest move in % (to 0.01) that profits after the round-trip charges on a buy worth `value`
 ```
 
+Shorts (2026-12-01): `short_charges(sell_value, buy_value, product="MIS")` (= `charges(buy_value, sell_value)`:
+STT on the sale, stamp on the buy-back; CNC raises); `size_position(..., side="short")` sizes on the sell limit and
+the stop's BUY limit: qty x (stop limit - sell limit) + charges <= budget and qty x sell limit + the sale's charges
+<= capital (no leverage); `order_prices(..., side="short")` -> `sell_limit` = tick_down(tick_down(entry) x 0.999)
+(a limit entry: the limit, rounded up), `stop_limit` = tick_up(tick_up(stop) x 1.0025), each at least one tick
+away; every result carries `"side"` and `"entry_limit"` (= buy_limit or sell_limit).
+
 `charges.json` is written by the research step (rates as of its date, with sources). `costs.py` must
 read the keys that file defines; document them in the file itself. If the file is missing or broken,
 built-in defaults equal to the 2026-11-24 Zerodha/NSE rates are used (a partial file overrides them
@@ -501,7 +569,8 @@ key by key).
 ## 5. The picker
 
 `picker.pick(capital, target_pct, period, risk_amount=None, risk_pct=None, universe="nifty200",
-symbols=None, top=5, now=None, progress=None, *, min_rr=1.0) -> dict` (shape in §6).
+symbols=None, top=5, now=None, progress=None, *, min_rr=1.0, live_check=None, news=None, side="long") -> dict`
+(shape in §6).
 `progress(stage, done, total, message)`. Risk handling per §1: `costs.size_position(..., risk_amount=,
 risk_pct=)` on the orders' worst prices (below); candidates with qty 0 are dropped with their reason
 counted in `scanned`. `min_rr` (CLI `--min-rr`, 0 to 10) is the lowest reward:risk the best pick may have.
@@ -558,6 +627,23 @@ counted in `scanned`. `min_rr` (CLI `--min-rr`, 0 to 10) is the lowest reward:ri
   the session's flat-by only (`market.flat_by(session date)`: 15:15, or 15:05 for sessions 2026-08-03 to
   2026-12-04); anything open then exits at the close of the bar ending at it. Duration in minutes, ETA
   as a clock time, never later than the flat-by.
+
+**Shorts (side, 2026-12-01; [shorts-zones.md](design/shorts-zones.md)).** `side` "long" (default) | "short" |
+"both" (`picker.parse_side`). Shorts run only in intraday mode (live, or as a next-session plan): `side="short"`
+with a swing period raises `PickError(SWING_SHORT_REASON)`, `side="both"` with a swing period runs long only and
+warns. A short candidate: the setup's stop clamped to 0.3%-2% ABOVE the entry (rounded up), target = entry x (1 -
+pct/100) rounded UP, sized on `costs.order_prices(side="short")` (the sell limit and the stop's buy limit) with
+`costs.size_position(side="short")`; a target not below the sell limit, or whose profit after charges is not
+positive, is skipped; a stock in a trade-for-trade series (`symbols.series` BE / BZ) is skipped. Simulation,
+analogs and p_fill run with `side="short"`; the pre-score's regime factor is mirrored (0.85 in an UP regime) and
+the room factor (0.9 when the chart's support is above the user's target). With "both", long and short setups of
+a stock are tried in one score order (one candidate per stock) and every candidate is ranked by the same
+eligibility and ranking rules, so the best pick and the alternatives can mix sides. Short picks say "Sell short
+below ₹X", "Buy back (cover) at the target ₹Y", "Stop: buy back if price trades ₹Z"; their exit orders are ONE SL
+BUY placed right after the sale fills, modified into a LIMIT buy at the target or a marketable LIMIT buy at the
+flat-by; their warnings add the broker's auto square-off time, the auction penalty of a short not covered,
+upper-circuit risk and the ASM / GSM / T2T rule. Every pick (long and short) carries `zones` (`picker._zones`):
+informational, they never change the ranking or a probability.
 
 **Realism.** Every pick has `realistic_target_pct`. If the best p_hit < 0.25, the result warns:
 "Your X% in <period> is a stretch: the best candidate has a P% chance. About Y% is realistic."
@@ -635,6 +721,23 @@ These make the rules above exact; nothing above changes meaning.
   NSE's holiday list inside the horizon adds that warning. A custom list of 20 symbols or fewer names
   every dropped symbol and why in `warnings`. Corporate events inside the holding period become pick
   warnings and an exit step; NSE gets 15 s in total for them.
+- Live check (`nsetrader/livecheck.py`, docs/design/livecheck.md): after ranking, the top `top + 3`
+  eligible candidates and the listed ineligible ones are re-read against the session's own 5-minute bars and
+  the live quote (`livecheck.check_many` with the in-memory series, budget 25 s, on Vercel min(20 s, the time
+  left - 10 s); never raises). "invalidated" (the stop, the target, a buy-stop's trigger or a market entry's
+  buy limit has traded since the plan's start, or the entry idea expired) makes a candidate ineligible with
+  "today's prices invalidated it: <reason>", so the next eligible one becomes best (a second round checks
+  eligible candidates the first round did not reach); with none left `best` is null and `no_pick_reason`
+  says today's prices invalidated the candidates that qualified. "caution" (2+ of 6 bearish same-day signals)
+  and "no_live_data" add a pick warning while the judged session is live or closed. It never changes a
+  probability, a score, a level or a quantity. `live_check=None` = on, except when `$NSETRADER_FIXTURES`
+  alone picks the data (like `events`) or `$NSETRADER_LIVECHECK=0`; CLI `--no-live-check`.
+- News per pick (docs/design/news.md): the final picks get a compact `news` block: the Economic Times
+  headlines naming the company in the last 7 days (count, the latest 3), their sentiment read by Gemini (or
+  the lexicon with the reason) and the engine; one shared fetch of ET's company feeds and one Gemini batch,
+  20 s in all, never raises. Clearly bearish news (mean <= -0.25, at least 2 bearish headlines, more than the
+  bullish ones) adds a "News check: ..." pick warning. It never changes the ranking or a probability.
+  `news=None` = on, except under fixtures alone or `$NSETRADER_PICK_NEWS=0`; CLI `--no-news`.
 - Measured live 2026-11-24 (Moneycontrol, Yahoo 429): NIFTY 200 swing 61.9 s cold, 3.1 s warm;
   NIFTY 200 intraday next-session plan 52 s first run (5-minute bars + NSE events), 2.7 s warm.
 
@@ -770,6 +873,25 @@ is `market.flat_by(session date)`, i.e. `"15:05"` for sessions 2026-08-03 to 202
   `opening_range`, `signal_bar_end`, `stop_clamp`, `stop_clamp_source` ("setup" | "picker"),
   `provisional`, `tick_size`, `tick_ref_close`) for `plan_json`.
 - result: `inputs.min_rr`.
+- Pick (2026-12-01): `live_check` = `livecheck.summary()` (`verdict` invalidated | no_live_data | caution |
+  confirmed | neutral, `verdict_label`, `reason`, `reasons`, `score` -3..+3, `signals`, `session_state`,
+  `session_date`, `as_of`, `provider`, `delayed`, `stale_minutes`, `badge` {label, tone, title}, `note`,
+  `last_price`, `latest_price`, `change_pct`, `vwap`, `levels`) or null when the check was off; `news` =
+  `{available, source: "The Economic Times", days, count, latest: [{title, url, published, publisher,
+  sentiment, label, relevance, reason, engine}] (<= 3), scored, sentiment, label, bullish, bearish, neutral,
+  engine, engine_reason, model, note}` (or `{available: false, reason}`), null when news was off.
+- Pick (2026-12-01, phase 3, [shorts-zones.md](design/shorts-zones.md) §3-4): `side` ("long" | "short", also in
+  `setup`, `entry`, `orders`, `position`, `plan_meta`); `orders.entry_limit`, `orders.entry_transaction` /
+  `exit_transaction`, a short's `orders.sell_limit` and `position.sell_limit` (its `buy_limit` keys are null);
+  `texts` {side_label, action, entry, target, stop, direction}; `zones` {side, entry_zone {low, high, label, text,
+  entry_type}, target_zone {low, high, label, text, kind "zone" | "single", your_target, chart_target, partial
+  {qty, price, rest_qty, rest_toward, text} | null, partial_note}, stop {price, text}, note}; `live_check` gains
+  `side`, `score_for_plan`, `zone_status`. Result: `inputs.side`, `inputs.side_used`, `scanned.by_side`.
+- result (2026-12-01): `live_check` {enabled, checked, invalidated, caution, no_live_data, confirmed,
+  neutral, seconds, budget_s, rounds, session_state, session_date, as_of, providers, note} (off:
+  {enabled: false, reason, checked: 0}); `news` {enabled, checked, bearish, engine, engine_reason, seconds,
+  budget_s, source, days} (off: {enabled: false, reason}); `inputs.live_check`, `inputs.news`; `data.notes`
+  gains the "Live check: ..." and "News: ..." lines.
 
 ### 6.2 HTTP API (`app/server.py`, bound to 127.0.0.1 only)
 
@@ -777,11 +899,16 @@ is `market.flat_by(session date)`, i.e. `"15:05"` for sessions 2026-08-03 to 202
 | --- | --- | --- | --- |
 | GET | `/` and `/static/*` | | the UI |
 | GET | `/api/status` | | `market.session_status()` plus `"providers": data.provider_health()` |
-| POST | `/api/pick` | JSON `{capital, pct, period, risk_amount?, risk_pct?, universe, symbols}` | `{"job_id": "..."}` (400 with `{"error"}` on bad input: capital > 0; 0 < pct <= 50; 0 < risk_amount <= capital; 0 < risk_pct <= 100; period as `picker.parse_period`: `intraday`, `2d`, `1w`, `2w`, `1m`, `3m`, `Nd`, `Nw` (5N sessions) or `Nm` (21N), 1 to 126 sessions) |
+| POST | `/api/pick` | JSON `{capital, pct, period, risk_amount?, risk_pct?, universe, symbols, side?}` | `{"job_id": "..."}` (400 with `{"error"}` on bad input: capital > 0; 0 < pct <= 50; 0 < risk_amount <= capital; 0 < risk_pct <= 100; period as `picker.parse_period`: `intraday`, `2d`, `1w`, `2w`, `1m`, `3m`, `Nd`, `Nw` (5N sessions) or `Nm` (21N), 1 to 126 sessions; `side` long (default) / short / both, `field` "side", and `short` with a swing period is a 400 that says shorts are intraday only, [shorts-zones.md](design/shorts-zones.md) §1) |
 | GET | `/api/job/<id>` | | `{"state": "queued"|"running"|"done"|"error", "progress": {"stage","done","total","message"}, "result": <6.1>|null, "error": str|null}` |
 | GET | `/api/chart` | `symbol, interval=1d|5m, bars=180` | `{"symbol","interval","provider","bars":[{"time","open","high","low","close","volume"}],"overlays":{"ema20":[{"time","value"}],"ema50":[],"ema200":[],"vwap":[]}}` |
 | GET | `/api/holidays` | `year` | `{"year", "known": bool, "holidays": [{"date","name","weekday"}]}` |
 | GET | `/api/ticker` | | the NIFTY 50 strip (added 2026-11-24, see below) |
+| GET | `/api/news` | `hours` (1-72, default 24) | `newspicks.market_news()` (docs/design/news.md §4) + `"cached"`, `"mock"`; cached in the server 10 minutes per `hours` |
+| POST | `/api/news-picks` | JSON: the `/api/pick` inputs (`capital`, `pct` or `target_pct`, `period`, `risk_amount?`, `risk_pct?`, `smc_filter?`, `side?`) + `universe` (nifty50/100/200/500, default nifty100; `custom` with `symbols`, at most 50) + `top` (1-20 news candidates, default 10) | a job (`{"job_id"}`; hosted: the finished job). `result` = `{"kind": "news_picks", "news": <suggest() result>, "pick": <§6.1 result on suggest's symbols, live check included> or null, "reason": null or the plain-words reason when the news named no stock, "note", "disclaimer"}`; progress stage `News`, then the picker's five |
+| POST | `/api/livecheck` | JSON `{"pick": <Pick>}` or `{"symbol", "plan"}` or `{"picks": [...]}` (<= 10); optional `horizon`, `mode` | synchronous "re-check now" (`livecheck.check_many`, 15 s): `{"symbol", "live_check": summary, "check": full result, "checks": {symbol: summary}, "seconds", "budget_s", "note", "disclaimer"}`; 400 `field` pick / picks / plan / symbol / mode |
+| POST | `/api/us-pick` | JSON `{capital_usd, target_pct, horizon, risk_usd?, risk_pct?, top?, universe?: "sp100", symbols?, signals?}` | a job running `nsetrader.us.recommend` (`result.kind == "us-pick"`, docs/design/us.md §4; hosted: inline, `deadline_s` 240); 400 `field` capital_usd / target_pct / horizon / risk_usd / risk_pct / top / universe / symbols / signals; 503 `{"missing": "nsetrader.us"}` |
+| GET | `/api/us-status` | | `nsetrader.us.market.market_status()` (NYSE open / closed / holiday in ET with IST) |
 
 Chart times: daily bars use `"YYYY-MM-DD"` strings; intraday bars use epoch seconds **shifted by
 +19800** so Lightweight Charts (which renders UTC) shows IST on the axis.
@@ -790,9 +917,18 @@ Chart times: daily bars use `"YYYY-MM-DD"` strings; intraday bars use epoch seco
 and tests). `--port` and `--no-browser` flags; by default it opens the browser.
 
 Server details pinned by the app (additions, nothing above changes):
-- `/api/status` also returns `"mock": bool` and `"engine_ready": bool` (`nsetrader.picker` importable).
+- `/api/status` also returns `"mock": bool` and `"engine_ready": bool` (`nsetrader.picker` importable), and
+  (2026-12-01) `"gemini"`: `gemini.status()` (`available, reason, model, fallback_model, calls_last_hour,
+  max_calls_per_hour, paused_s, paused_reason`; never the key), `"data_providers"`: `{order, source,
+  default, daily_fallback: "nse-bhavcopy", yahoo: "not used by default ..."}` and `"live_check"`:
+  `{enabled, reason}` (`picker.live_check_enabled()`).
+- New POST endpoints follow the same CSRF / Origin, 415 / 411 / 413 and keep-alive rules as `/api/pick`;
+  errors are scrubbed of local paths and of anything shaped like an API key (`AIza...`, `key=`,
+  `x-goog-api-key`). Mock mode (`--mock`) serves `app/mock/news_market.json`, `news_picks.json` (a job),
+  `us_pick.json` (a job), `us_status.json` and `livecheck.json`; the pick samples gain `live_check` / `news`
+  (null when a sample has none, plus the result blocks).
 - Errors are JSON `{"error": str, ...}`: 400 adds `"field"` (`capital`, `pct`, `period`, `risk_amount`,
-  `risk_pct`, `universe`, `symbols`, `symbol`, `interval`, `bars`, `year`, `state`); 503 adds
+  `risk_pct`, `universe`, `symbols`, `side`, `symbol`, `interval`, `bars`, `year`, `state`); 503 adds
   `"missing": "nsetrader.<module>"` when a module cannot be imported (modules are imported lazily, per
   request); 403 for a foreign `Host` or `Origin` header; 415 for a non-JSON body; 413 over 64 KB;
   429 while 3 searches are running; `/api/chart` answers 502 when the data layer fails. Error texts
@@ -814,7 +950,8 @@ Server details pinned by the app (additions, nothing above changes):
 - Mock mode: `?state=open|closed|holiday` on `/api/status` and `/api/pick` picks the market moment
   (`--mock-state` sets the default, `--mock-delay` the seconds a search takes, default 4); intraday
   with a closed or holiday state answers `pick_next_session.json`; symbols containing `NONE` answer
-  `pick_no_result.json`. The page accepts `?demo=swing|intraday|next|none` (fills the form and runs)
+  `pick_no_result.json`; `side` short / both answers `pick_intraday_short.json` when it exists, else the
+  intraday sample (2026-12-01). The page accepts `?demo=swing|intraday|next|none` (fills the form and runs)
   and `?theme=light|dark`. `app/mock/build_mock.py` rebuilds every mock file from real Moneycontrol
   bars (see `app/README.md`). The mock picks are sized by `costs.size_position` on `costs.order_prices` (the buy limit and the
   stop's limit, like the picker) and their `exit_plan` is worded by the same rules as `picker._exit_plan`
@@ -928,7 +1065,30 @@ its edge fade and is not a tab stop). The colour-token pairs are checked by `tes
     in 5 min", a visible, cancellable countdown). The closest candidates follow as rows and the first
     one's full card, each marked "Not recommended: <reason>".
 - **Footer:** the disclaimer, "intraday trades are flat by <the session's flat-by> IST" (15:05 for
-  sessions 2026-08-03 to 2026-12-04, 15:15 from 2026-12-07; from `/api/status`), long only, no leverage.
+  sessions 2026-08-03 to 2026-12-04, 15:15 from 2026-12-07; from `/api/status`), long by default (intraday
+  shorts only when asked), no leverage.
+- **Live check on every pick** (phase 2, 2026-12-01; docs/design/livecheck.md, app/README.md): a badge from
+  `live_check.badge` (tone good / warn / bad / neutral / muted, the reason as its tooltip) with "as of HH:MM IST,
+  provider, delayed" and the score, plus an expandable list of the same-day `signals` (+ for, - against, · info).
+  "Re-check now" on the card and "Re-check all" in the meta strip call `POST /api/livecheck {picks, mode, horizon}`
+  and redraw the card and the rows without reloading the chart. An invalidated pick gets a red ribbon, dimmed
+  levels and a dimmed, struck-through row with the reason; the best pick invalidated by a re-check puts a banner
+  above the cards. The page never re-ranks and never changes a probability.
+- **In the news** (per pick): "In the news · The Economic Times" with the headline count of the last 7 days, the
+  mean reading, the latest 3 with sentiment chips, and an engine chip ("Gemini · model", or "word-list fallback:
+  <reason>").
+- **Tabs and routes:** four tabs with hash routes: "Find a trade" `#find`, "Analyze a stock" `#analyze`, "News"
+  `#news` (`static/news.js`: `GET /api/news` market mood with the risk label and score on a diverging bar, themes,
+  sector tilts per NSE sectoral index, world and India headline columns; the news-based ideas as a
+  `POST /api/news-picks` job with the Find inputs, each idea's news reason beside the picker's own card or a
+  compact card saying why there is no trade plan) and "US stocks · US only" `#us` (`static/us.js`: dollars, ET with
+  IST, the NYSE clock from `GET /api/us-status`, `POST /api/us-pick` as a job; docs/design/us.md). A hash route
+  never jumps to an element. Demo URLs (mock server): `?demo=news`, `?demo=us`, and `&recheck=1` on any demo
+  (e.g. `?demo=intraday&recheck=1` runs "Re-check all" at once: the mock re-check invalidates BAJAJ-AUTO.NS and
+  TCS.NS).
+- **Shorts and zones (phase 3, contract only so far):** the side control, the "SHORT · intraday (MIS)" chip, the
+  zone bands and the zone-status chip follow [shorts-zones.md](design/shorts-zones.md) §1 and §7: a short's target
+  is BELOW its entry, so it is never coloured like a long's gain without its label.
 
 ## 8. Skills (`.claude/skills/trader-*`)
 
@@ -939,7 +1099,7 @@ own NYSE code. Everything user-facing says IST, ₹, NSE, `.NS`.
 | skill | change |
 | --- | --- |
 | trader-scanner | universe = NIFTY lists / EQUITY_L via `symbols.universe`; ORB 09:15-09:30; daily setups; `.NS` |
-| trader-news | headlines for `.NS` (Google News RSS and/or Yahoo RSS), NSE corporate announcements instead of SEC 8-Ks; IST |
+| trader-news | headlines for `.NS` from one source, The Economic Times (`nsetrader.newsfeed`; the multi-outlet Google News search only with `--sources ...,google`), NSE corporate announcements as official filings instead of SEC 8-Ks; IST |
 | trader-entry | 09:15 open, 15-minute ORB, NSE holidays, no early closes, data via `nsetrader.data` |
 | trader-exit | `flat_by` default 15:15; tick rounding via `market.round_to_tick`; IST |
 | trader-timemachine | 75 five-minute slots, horizon to 15:15, IST, `.NS` |
@@ -949,7 +1109,20 @@ own NYSE code. Everything user-facing says IST, ₹, NSE, `.NS`.
 | trader-alerts | NSE hours and holidays, opening bell 09:15, flat-by 15:15, quotes via `nsetrader.data` |
 | trader-analyst | NSE financial results if reachable; otherwise clearly marked US-only |
 | trader-pelosi | US Congress only; marked as not applicable to NSE, unchanged otherwise |
-| trader-pick (new) | `/trader-pick`: capital, percentage, period and risk (₹ or %) -> runs `python3 -m nsetrader pick --json` from PROJECT_ROOT (`pick.py` in the skill folder is the same command from anywhere), explains the result, can write `trader/plan.json` (`--write-plan`) for the rest of the pack |
+| trader-pick (new) | `/trader-pick`: capital, percentage, period and risk (₹ or %) -> runs `python3 -m nsetrader pick --json` from PROJECT_ROOT (`pick.py` in the skill folder is the same command from anywhere), explains the result, can write `trader/plan.json` (`--write-plan`) for the rest of the pack; `--side long\|short\|both` (intraday shorts only, 2026-12-01) |
+
+**Intraday shorts in the pack (2026-12-01, [shorts-zones.md](design/shorts-zones.md) §8).** A short plan.json
+(`picker.plan_json` of a short pick) has `"side": "sell"`, `"direction": "short"` (long plans: `"direction":
+"long"`), `"product": "MIS"`, the stop above the entry and the target below, plus `entry_limit`, `stop_limit` and
+`zones`. trader-budget sizes it into ONE order in Kite's shape: the SELL entry now, ONE SL BUY stop after the fill,
+the target and the flat-by as modifies of that stop (`"position_side": "short"`, `plan.direction` "short", which
+trader-risk and trader-broker add to `PLAN_FINGERPRINT_KEYS`). trader-risk passes a short only as an intraday MIS
+order with its SL BUY stop above the entry, within the max loss (sell limit to the stop's buy limit, both legs'
+charges), inside 09:30-14:30 and before the flat-by; a CNC or swing short is always blocked. trader-broker tickets
+it as a "SHORT SALE", paper-trades it in the falling direction and writes BUY-side protect / target / flatten
+tickets. trader-entry, trader-exit and trader-timemachine stay long only (exit.py show and the time machine refuse
+a short plan in plain words); trader-alerts `--from-plan` does not read `direction` yet (set a short's alerts by
+hand).
 
 `trader/config.json` defaults for India: `"currency": "INR"`, `"flat_by": "15:15"`,
 `"no_entries_before": "09:30"`, `"no_entries_after": "14:30"`, `"paper": true`, `"broker": "paper"`.
@@ -1290,3 +1463,75 @@ Everything above still holds; these are the additive keys and arguments the impl
   `symbol` (the .NS regex), `target_pct` in (0, 50], `horizon` in 1d|1w|2w|1m|3m; same CSRF / 415 / 413 rules as
   `/api/pick`; hosted mode answers inline. `/api/chart` takes `interval` 1d|60m|15m|5m and `smc=1|0`; a 5-minute
   chart gets the 15-minute structure. `/api/pick` takes `smc_filter` (bool).
+
+### 10.9 News source and sentiment (2026-12-01; contract: docs/design/news.md)
+
+Headlines come from one source, The Economic Times (`nsetrader/newsfeed.py`: ET section RSS feeds plus a
+per-company Google News search restricted to `site:economictimes.indiatimes.com`, ET hosts only, deduped by
+canonical URL and normalized title). NSE corporate announcements are the company's official filings,
+labelled "NSE filing" and counted apart from the headlines. `nsetrader/gemini.py` reads headline sentiment
+with Google Gemini (generateContent, JSON output, key in the `x-goog-api-key` header, 24-h cache, hourly cap,
+breaker); without a key or on failure the lexicon answers, labelled `engine: "lexicon"` with the reason. The
+news pillar's 0-100 score stays on the validated lexicon; Gemini's reading is shown beside it and never
+changes a probability or the score. `nsetrader/newspicks.py` gives world / India market news with a macro
+digest (`market_news`) and news-based candidates (`suggest`) whose `symbols` feed `picker.pick(symbols=...)`;
+every result says "news sentiment read by Gemini from headlines, not a forecast; it never changes a
+probability" and carries the disclaimer. The analysis tab's news block says "Economic Times headlines and
+NSE filings" (progress) and "headlines from The Economic Times" (data note), and adds `engine`,
+`engine_reason` and `gemini` (§10.3 keys unchanged). The picker's per-pick `news` block (§5, §6.1) reads the
+same feeds. Server: `GET /api/news`, `POST /api/news-picks` (§6.2). CLI: `python3 -m nsetrader news`,
+`news-picks`.
+
+## 11. US stocks (added 2026-12-01; contract: docs/design/us.md)
+
+`nsetrader/us/` recommends US large caps (the S&P 100, or the user's tickers) for a dollar capital, a target
+%, a swing horizon (2d-126 sessions, no intraday) and a dollar risk. It is isolated: NSE modules never import
+it and it changes no rule in §3; its own rules are America/New_York time shown with IST, the NYSE session
+09:30-16:00 ET with 13:00 early closes and NYSE holidays (`nsetrader/us/data/nyse_calendar.json`, 2026-2028
+from nyse.com), dollars `$1,234.56`, whole shares, long only. Prices: api.nasdaq.com historical (primary) and
+ts-api.cnbc.com (fallback), both through `nsetrader.net`; Yahoo (429) and stooq (JavaScript check page) are
+not used. Setups: 20-day breakout on volume and pullback to EMA20 in an uptrend, stop from structure clamped
+to [0.5 ATR, min(3 ATR, 10%)]. The probability is a block-bootstrap first-passage simulation from the
+stock's own daily history, shown as "about N%" with the horizon and a base rate (median over the scan with a
+2-ATR stop); eligibility and ranking follow §5 step 6. SEC fundamentals (0-100 with coverage), 13F copycat
+(Berkshire Hathaway and five other filers) and Nasdaq headlines are shown beside it with a verdict and never
+change it. Every result carries `DISCLAIMER` plus a US line (not a SEC/FINRA-registered adviser) and a
+neutral LRS note for India residents. API: `nsetrader.us.recommend(...)`, `format_text`, `python3 -m
+nsetrader.us` (also `python3 -m nsetrader us ...`); server `POST /api/us-pick`, `GET /api/us-status`
+(§6.2). Parts are ported from trader-skill (MIT; `nsetrader/us/LICENSE-trader-skill.txt`).
+
+## 12. Hosting (Vercel, added 2026-12-01)
+
+The app is published on Vercel from GitHub: `api/index.py` is one Python function (a `handler` class over
+`app/server.py`'s Handler) and `vercel.json` rewrites every path to it (`maxDuration` 300, region `bom1`;
+`tests/`, `docs/`, `.claude/`, `app/mock/` are not shipped). Hosted mode differs from `python3 app/server.py`
+only where serverless needs it:
+
+- **Inline jobs.** `POST /api/pick`, `/api/analyze`, `/api/news-picks` and `/api/us-pick` run inside the
+  request and answer the finished job (`{"job_id", "state", "progress", "result", "error"}`): the next
+  request may land on another instance and nothing runs between requests.
+- **Time budgets** under the 300 s ceiling: the picker's live check min(20 s, 280 s - elapsed - 10 s), its
+  news per pick 20 s (same cap), `/api/news` 20 s (`market_news(budget_s=20)`, cached 10 minutes per
+  instance), `/api/news-picks` 60 s for `suggest()` and then the picker on its few symbols,
+  `/api/us-pick` `deadline_s` 240 (a partial result past it, never an error), `/api/livecheck` 15 s.
+  Measured cold: NIFTY 200 swing pick about 62 s, S&P 100 US pick 29-43 s, `market_news` about 2 s.
+- **Filesystem.** Read-only except `/tmp`: `api/index.py` sets `NSETRADER_CACHE=/tmp/nsetrader-cache`, so
+  every cache (bars, ET feeds, Gemini answers, the news seen-store, US prices and SEC data) lives there per
+  instance; every cache write is best effort (a failed write only loses speed).
+- **Security.** The Host check is skipped (the platform routes by Host); the CSRF check compares `Origin`
+  with the deployment's own host (`NSETRADER_ALLOWED_HOSTS` adds more); error texts carry no paths or keys.
+  The site is public unless `NSETRADER_ACCESS_KEY` is set (HTTP Basic auth, any user name, the key as the
+  password); the owner chose to keep it public, so `GEMINI_MAX_CALLS_PER_HOUR` is the quota guard.
+- **Environment variables** (Vercel project settings; there is no `.env` on Vercel and `.env` is never
+  committed; `nsetrader.env.get` reads `os.environ` first):
+
+| variable | needed | meaning |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | for Gemini | the Google AI Studio key (secret). Unset = the lexicon reads the headlines and says so |
+| `GEMINI_MODEL` | optional | default `gemini-flash-lite-latest`; on 404 / 503 one retry with `gemini-flash-latest` |
+| `GEMINI_MAX_CALLS_PER_HOUR` | optional | live Gemini calls per instance per rolling hour (default 30); cached readings do not count |
+| `NSETRADER_ACCESS_KEY` | optional | require the key (Basic auth); unset = public |
+| `NSETRADER_SEC_USER_AGENT` | optional | a declared contact for SEC requests (US fundamentals / 13F) |
+| `VERCEL` | set by the platform | turns on the hosted budgets (picker, US 240 s) |
+
+Nothing else is needed: market data, ET news, NSE filings and US prices are free and keyless.
