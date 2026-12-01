@@ -16,7 +16,7 @@ universe  The NSE list for --universe (default nifty200) from nsetrader.symbols.
           from archives.nseindia.com first; --offline FILE reads one of those CSVs instead.
 
 daily     Pre-market scan of about 2 years of DAILY bars (nsetrader.data.get_many, interval 1d,
-          730 days; Yahoo, then Moneycontrol, then the NSE bhavcopy). Filters: last close >=
+          730 days; Moneycontrol, then the NSE bhavcopy). Filters: last close >=
           --min-price (Rs 50), 20-day median turnover (close x volume) >= --min-turnover (Rs 10
           crore), last session volume >= --min-volume (0 = off), at least 30 bars, last bar no more
           than 3 sessions old. Setups, from closes:
@@ -45,8 +45,8 @@ Clock: IST (UTC+05:30, no DST). --now "2026-11-23 10:15" pins the clock (also fo
 $NSETRADER_NOW); NSE holidays and weekends come from nsetrader.market. A bar counts only once it has
 closed (start + 5 minutes <= the clock).
 
-Data: nsetrader.data (TLS through nsetrader.net, Yahoo HTTP 429 trips a shared circuit breaker and the
-next provider answers). Coverage and the provider that served each chart are reported. --offline PATH
+Data: nsetrader.data (TLS through nsetrader.net; Moneycontrol, then the NSE bhavcopy for daily bars; a
+provider that fails trips a shared circuit breaker and the next one answers). Coverage and the provider that served each chart are reported. --offline PATH
 reads saved nsetrader fixtures (a folder of <SYMBOL>_<interval>.json[.gz] files, or one such file)
 instead of the network.
 
@@ -354,7 +354,7 @@ class Progress(object):
 
 def provider_label(interval, providers=None):
     """What the data layer will actually use, in order (nsetrader.data's own rule: --providers, else
-    $NSETRADER_PROVIDERS, else "fixture" alone when $NSETRADER_FIXTURES is set, else yahoo, moneycontrol; daily
+    $NSETRADER_PROVIDERS, else "fixture" alone when $NSETRADER_FIXTURES is set, else moneycontrol; daily
     bars add the NSE bhavcopy)."""
     try:
         names = data._provider_list(interval, providers)
@@ -368,7 +368,7 @@ def provider_label(interval, providers=None):
         elif os.environ.get("NSETRADER_FIXTURES"):
             names = ["fixture"]
         else:
-            names = ["yahoo", "moneycontrol"] + (["nse-bhavcopy"] if interval == "1d" else [])
+            names = list(getattr(data, "DEFAULT_PROVIDERS", ("moneycontrol",))) + (["nse-bhavcopy"] if interval == "1d" else [])
     names = [n.strip() for n in names if n and n.strip()]
     if names == ["fixture"]:
         return "saved fixtures, no network"
