@@ -1,0 +1,23 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "parts": [
+     {
+      "text": "{\"risk_score\": 0.3, \"label\": \"risk-on\", \"themes\": [{\"theme\": \"Record FII inflows into Indian stocks\", \"direction\": \"positive\", \"headlines\": [\"I2\"]}, {\"theme\": \"Oil prices edge higher\", \"direction\": \"mixed\", \"headlines\": [\"W1\"]}], \"sector_tilts\": [{\"index\": \"NIFTY AUTO\", \"tilt\": 0.45, \"reason\": \"I3: November auto sales rose\"}, {\"index\": \"NIFTY IT\", \"tilt\": -0.35, \"reason\": \"W2: US tech selloff\"}, {\"index\": \"NIFTY SPACE\", \"tilt\": 0.9, \"reason\": \"not an NSE sectoral index\"}], \"summary\": \"Foreign inflows and steady auto sales support Indian stocks; IT is weighed by US tech.\"}"
+     }
+    ],
+    "role": "model"
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 812,
+  "candidatesTokenCount": 214,
+  "totalTokenCount": 1026
+ },
+ "modelVersion": "gemini-flash-lite-latest",
+ "responseId": "fixture-constructed"
+}
