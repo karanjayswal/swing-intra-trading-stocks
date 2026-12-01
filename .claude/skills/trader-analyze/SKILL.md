@@ -12,8 +12,8 @@ description: >-
   fair value gaps, BOS / CHoCH, liquidity on 1D, 60m and 15m); fundamentals
   from NSE XBRL filings (quarterly results, P/E against the sector index,
   ROE, debt, shareholding and pledge, a 0-100 score with its coverage); news
-  (Google News India headlines and NSE announcements, scored and merged by
-  story, upcoming results); what the big money did (broker calls with
+  (The Economic Times headlines, read by Gemini when a key is set, and NSE
+  filings, scored and merged by story, upcoming results); what the big money did (broker calls with
   targets from headlines, FII / DII / mutual fund holding changes, bulk and
   block deals, insider and SAST filings); and a Bullish / Neutral / Bearish
   verdict with an agreement score. SMC, news, fundamentals and broker calls
@@ -123,9 +123,16 @@ Run `python3 -m nsetrader analyze <name> [--pct X --horizon H] --json` from
    `shareholding` (promoter, FII, DII, MF, retail, pledge and the QoQ
    changes), 2-3 `reasons` and every `warnings` line (EPS gaps, a lending arm
    scored on the standalone filing).
-6. **News**: `news.score` / `label`, `news.summary`, the top items with
-   their tone and source, `news.upcoming` (results dates). Headlines are
-   leads, not facts.
+6. **News**: `news.score` / `label`, `news.summary` ("N Economic Times
+   headline(s) and M NSE filing(s)"), the top items with their tone and
+   source (headlines come from one source, The Economic Times; NSE
+   corporate announcements are labelled "NSE filing", the company's own
+   disclosures, counted apart), `news.upcoming` (results dates). Say who
+   read the headlines: `news.engine` ("gemini", "lexicon" or "mixed") with
+   `news.engine_reason` when Gemini was not used, and `news.gemini.note`.
+   The 0-100 score stays on the validated lexicon; Gemini's reading is
+   shown beside it and never changes a probability or the score.
+   Headlines are leads, not facts.
 7. **Big money**: `big_money.score` / `label` with `coverage.text` ("2 of 4
    sources have something to say"), the broker calls (broker, rating,
    target, upside, date) and `consensus` with its note "From headlines in the
