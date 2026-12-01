@@ -856,7 +856,7 @@ def _analyze(q, pct, hz, progress, timeouts):
                                                           else time.time() - fund_t.t0)
 
     # ---- News (final pass with the filed numbers; the first pass warmed the feed cache)
-    news = _await(news_pre, T["news"], prog, "News", "Google News headlines and NSE announcements", t_start)
+    news = _await(news_pre, T["news"], prog, "News", "Economic Times headlines and NSE filings", t_start)
     if pillar_mods["newsscore"] is not None and news_pre is not None and news_pre.done.is_set() \
             and isinstance(fund, dict) and fund.get("available") and fund.get("quarters"):
         prog("News", 1, 2, "Reading results filings from the filed numbers")
@@ -927,7 +927,7 @@ def _analyze(q, pct, hz, progress, timeouts):
     dblock = _data_block([daily, index, intraday], timings, sources)
     if sources:
         dblock["notes"].append("Results, shareholding, deals and insider filings from NSE%s." % (
-            "; headlines from Google News (India)" if isinstance(news, dict) and news.get("available") else ""))
+            "; headlines from The Economic Times" if isinstance(news, dict) and news.get("available") else ""))
     dblock["notes"].extend(notes)
 
     result = {
@@ -1155,6 +1155,12 @@ def format_text(res):
         L.append("  %s/100 %s" % (n.get("score"), n.get("label")))
         if n.get("summary"):
             L.append(_wrap(n["summary"]))
+        g = n.get("gemini") or {}
+        if n.get("engine"):
+            L.append(_wrap("Headlines read by %s%s; the 0-100 score stays on the validated lexicon. %s" % (
+                "Gemini" if n["engine"] in ("gemini", "mixed") else "the lexicon",
+                (" (Gemini not used: %s)" % n["engine_reason"]) if n["engine"] == "lexicon" and n.get("engine_reason")
+                else "", g.get("note") or "")))
         for it in (n.get("items") or [])[:5]:
             L.append(_wrap("%+.1f %s (%s)" % (it.get("sentiment") or 0, it["title"], it.get("source") or "")))
         for e in (n.get("upcoming") or [])[:3]:
