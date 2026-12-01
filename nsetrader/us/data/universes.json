@@ -1,0 +1,11 @@
+{
+  "sp100": {
+    "file": "sp100.csv",
+    "label": "S&P 100",
+    "count": 101,
+    "source": "https://en.wikipedia.org/wiki/S%26P_100 (\"Components\" table, page last edited 2026-11-15), fetched 2026-12-01; CIK and SEC title from https://www.sec.gov/files/company_tickers.json the same day",
+    "as_of": "2026-11-15",
+    "fetched": "2026-12-01",
+    "note": "101 rows because Alphabet has two share classes (GOOGL, GOOG). Not S&P Dow Jones Indices' official file; refresh it when the index changes. Sectors are GICS sectors as listed there. Tickers use a dot for a share class (BRK.B)."
+  }
+}
