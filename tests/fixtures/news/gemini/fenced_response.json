@@ -1,0 +1,23 @@
+{
+ "candidates": [
+  {
+   "content": {
+    "parts": [
+     {
+      "text": "```json\n{\"items\": [{\"i\": 1, \"sentiment\": 0.55, \"label\": \"bullish\", \"relevance\": 0.95, \"symbols\": [\"BAJAJ-AUTO\"], \"sectors\": [\"NIFTY AUTO\"], \"horizon\": \"days\", \"reason\": \"Domestic sales rose 9% in November\"}, {\"i\": 2, \"sentiment\": -0.4, \"label\": \"bearish\", \"relevance\": 0.9, \"symbols\": [\"BAJAJ-AUTO\", \"NOTACODE\"], \"sectors\": [\"NIFTY AUTO\", \"NIFTY SPACE\"], \"horizon\": \"weeks\", \"reason\": \"Wage talks hit an impasse; workers threaten agitation\"}, {\"i\": 3, \"sentiment\": 0.1, \"label\": \"bullish\", \"relevance\": 0.6, \"symbols\": [], \"sectors\": [], \"horizon\": \"unclear\", \"reason\": \"Product showcase, no financial detail\"}]}\n```"
+     }
+    ],
+    "role": "model"
+   },
+   "finishReason": "STOP",
+   "index": 0
+  }
+ ],
+ "usageMetadata": {
+  "promptTokenCount": 812,
+  "candidatesTokenCount": 214,
+  "totalTokenCount": 1026
+ },
+ "modelVersion": "gemini-flash-lite-latest",
+ "responseId": "fixture-constructed"
+}
