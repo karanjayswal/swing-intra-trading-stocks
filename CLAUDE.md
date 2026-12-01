@@ -17,12 +17,16 @@ adapted to the Indian market. The full contract every module follows is in
 - **Symbols:** keep `.NS` symbols exactly as given (`RELIANCE.NS`, `M&M.NS`, `BAJAJ-AUTO.NS`). A bare
   symbol is normalized by appending `.NS`. Strip `.NS` only at the edge where a broker API needs the
   bare NSE code. URL-encode `&`.
-- **Money:** rupees, shown as `₹1,23,456.70` (Indian digit grouping). Whole shares. No leverage, no
-  shorting, by default.
+- **Money:** rupees, shown as `₹1,23,456.70` (Indian digit grouping). Whole shares. Long by default.
+  Intraday (MIS) shorts only when asked (side short/both); never swing shorts, never leverage.
 - **Network:** this machine is behind a TLS-intercepting proxy. All HTTPS goes through
   `nsetrader.net` (CA bundle: `$NSETRADER_CA_BUNDLE`, `$SSL_CERT_FILE`, then `./cacert.pem`). Never
-  disable certificate verification. Yahoo often answers HTTP 429 from this network; the data layer
-  falls back to Moneycontrol, then NSE archives.
+  disable certificate verification. Market data comes from Moneycontrol, then NSE archives (free,
+  keyless); Yahoo answers HTTP 429 here and is used only when named in `$NSETRADER_PROVIDERS`.
+- **News:** headlines from The Economic Times only, plus NSE filings; sentiment from Gemini
+  (`GEMINI_API_KEY`) or the lexicon without a key; it never changes a probability (docs/design/news.md).
+- **US stocks:** `nsetrader/us` is US-only (NYSE/Nasdaq, dollars, ET) and isolated: NSE modules never
+  import it and it changes no NSE rule (docs/design/us.md).
 - **Tests:** `python3 -m unittest discover -s tests -t .` runs offline on fixtures in `tests/fixtures/`.
   Tests that touch the network run only when `NSETRADER_LIVE=1`.
 - **Honesty:** probabilities are simulations from the stock's own history, never promises. Every
