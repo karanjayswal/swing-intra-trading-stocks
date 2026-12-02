@@ -25,6 +25,9 @@ Pipeline (each block fails soft: {"available": false, "reason"}, and the rest st
   News          newsscore.news(sym, horizon=, results=<fundamentals block>)
   Big money     bigmoney.big_money(sym, news_items=<news block>, shareholding=<fundamentals block>,
                 last_price=, daily=)
+  Analysts      analysts.analysts(sym, last_price=, broker_calls=<the big-money ET calls>): what analysts say, from
+                Trendlyne, StockAnalysis (S&P Global), Tickertape and Google News headlines (docs/design/analysts.md);
+                shown beside the verdict, it does not vote and never changes a probability
   Verdict       weights by horizon (method doc §5.1, DESIGN §10.3): 1d/1w technical .55 news .20 big money .15
                 fundamentals .10; 2w .50/.20/.15/.15; 1m .40/.15/.20/.25; 3m .25/.10/.25/.40. A pillar counts only
                 with coverage (fundamentals: a score, i.e. >= 50 points of coverage; news: >= 2 scored stories; big
@@ -33,6 +36,8 @@ Pipeline (each block fails soft: {"available": false, "reason"}, and the rest st
                 "leaning"). agreement = |overall - 50| x 2 x (share of the used weight pointing the same way,
                 neutral pillars (45-55) half) x (weight with data / total weight); Low < 35, Medium 35-65, High.
                 The verdict never changes a probability.
+  Summary       stocksummary.summarize: three to five plain sentences from the facts above plus the company
+                description (Tickertape); Gemini when a key is set, the rules without
 
 Concurrency: the slow pillars run in daemon threads, each with a deadline (TIMEOUTS), so a slow NSE answer
 cannot hold the page: news starts right after Search, fundamentals and a first big-money pass as soon as the
@@ -58,7 +63,8 @@ from nsetrader import indicators as ind
 __all__ = ["analyze", "format_text", "verdict", "technical", "price_block", "AnalyzeError", "STAGES", "HORIZONS",
            "WEIGHTS", "KEYS", "DISCLAIMER", "HONESTY", "TIMEOUTS"]
 
-STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Verdict")
+STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Analysts", "Verdict",
+          "Summary")
 HORIZONS = ("1d", "1w", "2w", "1m", "3m")
 HORIZON_LABEL = {"1d": "1 day", "1w": "1 week", "2w": "2 weeks", "1m": "1 month", "3m": "3 months"}
 PILLARS = ("technical", "news", "big_money", "fundamentals")
@@ -72,8 +78,8 @@ WEIGHTS = {
 }
 # the DESIGN §10.3 top-level keys, in order
 KEYS = ("ok", "kind", "generated_at", "query", "symbol", "name", "industry", "isin", "alternatives", "price",
-        "market", "odds", "technical", "smc", "fundamentals", "news", "big_money", "verdict", "warnings", "data",
-        "disclaimer")
+        "market", "summary", "odds", "technical", "smc", "fundamentals", "news", "big_money", "analysts", "verdict",
+        "warnings", "data", "disclaimer")
 DISCLAIMER = ("Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and "
               "unofficial. Probabilities are measured from past prices, not promises.")
 HONESTY = ("The probabilities come from price history only; the verdict adds the other pillars but never changes "
@@ -90,7 +96,7 @@ INTRADAY_LOOKBACK_DAYS = 120        # = smc.MTF_LOOKBACK["15m"]: 60m is built fr
 INDEX = "NIFTY 50"
 DEFAULT_PCT = 5.0                   # the question the page asks when the user gave no target
 TIMEOUTS = {"prices": 45.0, "index": 20.0, "intraday": 30.0, "events": 12.0, "fundamentals": 50.0,
-            "news": 30.0, "big_money": 30.0, "final": 15.0}
+            "news": 30.0, "big_money": 30.0, "final": 15.0, "analysts": 35.0, "summary": 25.0}
 UNLISTED_PRICES_WAIT = 15.0        # seconds to wait for the prices of a .NS symbol missing from NSE's list
 NEWS_MIN_STORIES = 2                # method doc §5.2: news needs >= 2 clusters
 FUND_MIN_COVERAGE = 50
@@ -729,7 +735,7 @@ def _analyze(q, pct, hz, progress, timeouts):
     prog("Search", 1, 1, "%s (%s)" % (short, sym))
 
     pillar_mods = {}
-    for mod in ("fundamentals", "newsscore", "bigmoney", "smc"):
+    for mod in ("fundamentals", "newsscore", "bigmoney", "smc", "analysts", "stocksummary"):
         try:
             pillar_mods[mod] = __import__("nsetrader." + mod, fromlist=[mod])
         except Exception as exc:  # noqa: BLE001 - a broken pillar module must not take the page down
@@ -788,6 +794,18 @@ def _analyze(q, pct, hz, progress, timeouts):
     big_pre = None
     if pillar_mods["bigmoney"] is not None:
         big_pre = _Task("big_money", pillar_mods["bigmoney"].big_money, sym, last_price=last, daily=daily)
+    an_t = None
+    if pillar_mods["analysts"] is not None:
+        def _et_calls(wait_s=min(20.0, T["analysts"] - 10.0)):
+            # the big-money first pass found the Economic Times broker calls; wait a little for them
+            if big_pre is None:
+                return None
+            big_pre.wait(max(0.0, wait_s - (time.time() - big_pre.t0)))
+            r = big_pre.result if big_pre.ok and isinstance(big_pre.result, dict) else None
+            return (r or {}).get("broker_calls") if r and r.get("available") else None
+        an_mod = pillar_mods["analysts"]
+        an_t = _Task("analysts", lambda: an_mod.analysts(sym, name=name, last_price=last, broker_calls=_et_calls,
+                                                         budget_s=max(5.0, T["analysts"] - 8.0)))
 
     # ---- Technical + SMC (SMC first: the technical score reads its daily structure)
     prog("Technical", 0, 1, "Trend, momentum, relative strength, SMC structure, volume")
@@ -889,11 +907,39 @@ def _analyze(q, pct, hz, progress, timeouts):
         big = _task_unavailable(big_pre, "big money", T["big_money"])
     timings["big_money"] = (time.time() - big_pre.t0) if big_pre else 0.0
 
+    # ---- Analysts (beside the verdict: it does not vote)
+    an = _await(an_t, T["analysts"], prog, "Analysts", "Trendlyne, StockAnalysis, Tickertape and headlines", t_start)
+    if an is None:
+        an = _task_unavailable(an_t, "analysts", T["analysts"])
+        an.setdefault("views", [])
+        an.setdefault("consensus", [])
+        an.setdefault("indicator", {"n": 0, "label": "Not available", "text": an.get("reason")})
+    timings["analysts"] = (an_t.elapsed if an_t is not None and an_t.elapsed is not None else
+                           (time.time() - an_t.t0 if an_t else 0.0))
+
     # ---- Verdict
     prog("Verdict", 0, 1, "Weighing the four readings")
     t0 = time.time()
     v = verdict({"technical": tech, "news": news, "big_money": big, "fundamentals": fund}, hz)
     timings["verdict"] = time.time() - t0
+    prog("Verdict", 1, 1, v.get("text", "")[:120])
+
+    # ---- Summary
+    prog("Summary", 0, 1, "Summing up the page")
+    t0 = time.time()
+    about = an.get("profile") if isinstance(an, dict) else None
+    if pillar_mods["stocksummary"] is not None:
+        try:
+            summ = pillar_mods["stocksummary"].summarize(
+                company=short, ticker=sym, market="NSE India", currency="Indian rupees",
+                facts=_facts(price, v, an, odds_block, tech, fund, news, big), about=about,
+                timeout=max(5.0, T["summary"] - 5.0))
+        except Exception as exc:  # noqa: BLE001
+            summ = _unavailable("the summary failed (%s)" % _plain(exc), text=None, about=about)
+    else:
+        summ = _unavailable("the summary module is not available", text=None, about=about)
+    timings["summary"] = time.time() - t0
+    prog("Summary", 1, 1, summ.get("engine") or "")
     timings["total"] = time.time() - t_start
 
     # ---- warnings, data, market
@@ -917,7 +963,7 @@ def _analyze(q, pct, hz, progress, timeouts):
         if isinstance(blk, dict):
             warnings.extend(blk.get("warnings") or [])
     for key, blk, label in (("fundamentals", fund, "Fundamentals"), ("news", news, "News"),
-                            ("big_money", big, "Big money")):
+                            ("big_money", big, "Big money"), ("analysts", an, "Analysts")):
         if isinstance(blk, dict) and not blk.get("available"):
             warnings.append("%s: %s" % (label, blk.get("reason") or "not available"))
     sources = []
@@ -928,17 +974,62 @@ def _analyze(q, pct, hz, progress, timeouts):
     if sources:
         dblock["notes"].append("Results, shareholding, deals and insider filings from NSE%s." % (
             "; headlines from The Economic Times" if isinstance(news, dict) and news.get("available") else ""))
+    if isinstance(an, dict) and an.get("available"):
+        used = [x["name"] for x in an.get("sources") or [] if x.get("ok")]
+        if used:
+            dblock["notes"].append("Analyst views from %s (beside the verdict; they never change a probability)."
+                                   % ", ".join(used))
     dblock["notes"].extend(notes)
 
     result = {
         "ok": True, "kind": "analysis", "generated_at": gen, "query": q, "symbol": sym, "name": name,
         "industry": industry, "isin": isin, "alternatives": res.get("alternatives") or [],
-        "price": price, "market": st, "odds": odds_block, "technical": tech, "smc": smc_out,
-        "fundamentals": fund, "news": news, "big_money": big, "verdict": v,
+        "price": price, "market": st, "summary": summ, "odds": odds_block, "technical": tech, "smc": smc_out,
+        "fundamentals": fund, "news": news, "big_money": big, "analysts": an, "verdict": v,
         "warnings": _dedupe(warnings), "data": dblock, "disclaimer": DISCLAIMER,
     }
-    prog("Verdict", 1, 1, v.get("text", "")[:120])
     return {k: result[k] for k in KEYS}
+
+
+def _facts(price, v, an, odds_block, tech, fund, news, big):
+    """Short plain sentences the page already shows, for the summary (stocksummary.summarize)."""
+    f = {}
+    if isinstance(price, dict) and price.get("last") is not None:
+        s = "Last %s (%+.2f%%)" % (_inr(price["last"]), price.get("change_pct") or 0)
+        if price.get("high_52w"):
+            s += ", %+.1f%% from the 52-week high of %s" % (price.get("from_52w_high_pct") or 0, _inr(price["high_52w"]))
+        f["price"] = s
+    if isinstance(v, dict) and v.get("overall") is not None:
+        f["verdict"] = "Overall reading %s%s (agreement %s)" % (v["label"], " (%s)" % v["lean"] if v.get("lean") else "",
+                                                               v.get("agreement_label"))
+    if isinstance(an, dict) and an.get("available"):
+        ind = an.get("indicator") or {}
+        s = "Analysts: %s — %s" % (ind.get("label"), ind.get("text"))
+        tg = an.get("targets") or {}
+        if tg.get("median") and tg.get("n", 0) >= 2:
+            s += " Median target %s (%+.1f%%)." % (_inr(tg["median"]), tg.get("upside_pct") or 0)
+        f["analysts"] = s
+        f["analysts_tone"] = ({"up": "positive", "down": "negative"}.get(ind.get("tone"), "neutral"),
+                              "Analysts %s: %s of %s in favour" % (str(ind.get("label")).lower(), ind.get("favor"),
+                                                                   ind.get("n")) if ind.get("n") else None)
+    q = (odds_block or {}).get("query") or {} if isinstance(odds_block, dict) else {}
+    if q.get("text"):
+        f["odds"] = q["text"] + ((" Base rate: " + q["base_rate"]["text"]) if (q.get("base_rate") or {}).get("text") else "")
+    if isinstance(tech, dict) and tech.get("available"):
+        f["technical"] = "Chart %s (%s/100), trend %s" % (tech.get("label"), tech.get("score"), tech.get("trend"))
+        f["technical_tone"] = ({"Bullish": "positive", "Bearish": "negative"}.get(tech.get("label"), "neutral"),
+                               "Chart %s, trend %s" % (str(tech.get("label")).lower(), tech.get("trend")))
+    if isinstance(fund, dict) and fund.get("available") and fund.get("score") is not None:
+        f["fundamentals"] = "Fundamentals %s (%d/100)%s" % (fund.get("label"), fund["score"],
+                                                           ": " + fund["reasons"][0] if fund.get("reasons") else "")
+        f["fundamentals_tone"] = ("positive" if fund["score"] >= 60 else "negative" if fund["score"] < 40 else "neutral",
+                                  "Results %s (%d/100)" % (str(fund.get("label")).lower(), fund["score"]))
+    if isinstance(news, dict) and news.get("available"):
+        f["news"] = "News %s (%s/100)%s" % (news.get("label"), news.get("score"),
+                                            ": " + news["summary"] if news.get("summary") else "")
+    if isinstance(big, dict) and big.get("available"):
+        f["big_money"] = "Big money %s%s" % (big.get("label"), ": " + big["reasons"][0] if big.get("reasons") else "")
+    return f
 
 
 def _await(task, timeout, prog, stage, what, t_start):
@@ -1036,6 +1127,14 @@ def format_text(res):
     if alts:
         L.append("Also matched: %s" % ", ".join(a["symbol"] for a in alts[:4]))
     L.append("")
+
+    sm = res.get("summary") or {}
+    if sm.get("text"):
+        L.append("SUMMARY (%s)" % ("Gemini" if sm.get("engine") == "gemini" else "rules"))
+        L.append(_wrap(sm["text"]))
+        for pt in sm.get("points") or []:
+            L.append(_wrap("%s %s" % ({"positive": "+", "negative": "-"}.get(pt.get("tone"), "·"), pt.get("text"))))
+        L.append("")
 
     v = res.get("verdict") or {}
     L.append("VERDICT (%s)" % HORIZON_LABEL.get(v.get("horizon"), v.get("horizon")))
@@ -1180,6 +1279,29 @@ def format_text(res):
             L.append(_wrap(cons["note"]))
     else:
         L.append("  Not available: %s" % bm.get("reason", "no data"))
+    L.append("")
+
+    an = res.get("analysts") or {}
+    L.append("WHAT ANALYSTS SAY")
+    if an.get("available"):
+        ind = an.get("indicator") or {}
+        L.append(_wrap("%s · %s" % (ind.get("label"), ind.get("text"))))
+        tg = an.get("targets") or {}
+        if tg.get("median"):
+            L.append("  Median target %s (%+.1f%%), range %s - %s (%d recent targets)" % (
+                _inr(tg["median"]), tg.get("upside_pct") or 0, _inr(tg["low"]), _inr(tg["high"]), tg["n"]))
+        for c in an.get("consensus") or []:
+            if c.get("n"):
+                L.append("  %s: %d analysts%s" % (c["source"], c["n"], ", consensus %s" % c["label"] if c.get("label") else ""))
+        for vw in (an.get("views") or [])[:12]:
+            L.append("    %-26s %-12s %-8s %12s  %s  (%s)" % (vw["firm"][:26], (vw.get("rating") or "—")[:12],
+                                                          vw.get("stance") or "—", _inr(vw.get("target"), 0),
+                                                          vw.get("date") or "", vw.get("source") or ""))
+        if (an.get("summary") or {}).get("text"):
+            L.append(_wrap(an["summary"]["text"]))
+        L.append(_wrap(an.get("note") or ""))
+    else:
+        L.append("  Not available: %s" % an.get("reason", "no data"))
     L.append("")
 
     if res.get("warnings"):
