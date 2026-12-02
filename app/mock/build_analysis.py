@@ -34,6 +34,8 @@ Sources, all offline and real (captured 24 Nov 2026, NSE holiday; last session M
                 and the NSE announcement captures, and recomputes the verdict with that score
   calls         broker calls from the headline captures (tests/fixtures/stock/google-news), broker_calls_extracted.jsonl
   big money     NSE PIT, bulk / block CSVs of 23 Nov (no RELIANCE or M&M deal), fiidiiTradeReact
+  analysts      build_analysts.py (run last): Trendlyne, StockAnalysis and Tickertape captures in tests/fixtures/analysts,
+                plus the summary; it also writes us_analysis_AAPL.json
 
 Educational tool, not investment advice.
 """
@@ -1072,6 +1074,8 @@ def main():
     build_pick_smc()
     # the news block: The Economic Times headlines and NSE filings through the real nsetrader.newsscore (offline)
     subprocess.run([sys.executable, os.path.join(HERE, "build_news_us.py"), "--only", "analysis"], check=True)
+    # what analysts say and the summary (docs/design/analysts.md), then the US analysis sample
+    subprocess.run([sys.executable, os.path.join(HERE, "build_analysts.py")], check=True)
 
 
 if __name__ == "__main__":
