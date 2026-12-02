@@ -16,10 +16,12 @@ description: >-
   changing it: SEC fundamentals (a 0-100 score with coverage), what notable
   13F filers such as Berkshire Hathaway held more or less of last quarter,
   and recent headlines, with a Bullish / Neutral / Bearish verdict. Times in
-  ET with IST next to them. Use when the user says "US stock pick", "which
+  ET with IST next to them. Also analyzes one US stock in depth (summary,
+  what analysts say with how many are in favour and against, odds, chart,
+  SEC fundamentals, 13F, headlines). Use when the user says "US stock pick", "which
   US stock should I buy", "best S&P 100 stock for 5% in 2 weeks", "I have
   $10,000 and can risk $100", "American stock swing trade", "is NYSE open",
-  or "pick a Nasdaq stock".
+  "pick a Nasdaq stock", "analyze AAPL", or "what do analysts say about Nvidia".
 argument-hint: "[--capital 10000] [--pct 5] [--horizon 2w] [--risk 100|--risk-pct 1] [--symbols AAPL MSFT]"
 ---
 
@@ -86,6 +88,26 @@ and the verdict; every warning.
 When `best` is null, say so plainly with `no_best_reason` and show the
 closest candidates as not recommended, with their reasons. Mention the time
 zone: entries are for the next NYSE session, shown in ET with IST.
+
+## Step 3: analyze one US stock (docs/design/analysts.md §5)
+
+For "analyze AAPL", "tell me about Nvidia", "what do analysts say about
+Apple": run `python3 -m nsetrader.us analyze <ticker or name> [--pct 5
+--horizon 1w] --json` (horizons 1d, 1w, 2w, 1m, 3m). Exit 0 done, 2 bad
+input, 3 the name matched no single US stock (show `message` and the
+`alternatives`, then run again with the ticker). Report in this order:
+`name` (`ticker`), `price` (last, change, `as_of_text` in ET with IST, the
+52-week range); `summary.text` (and `summary.about.text`, from Nasdaq);
+what analysts say: `analysts.indicator.label` and `.text` (how many in
+favour, neutral, against; named views or a site's count), the median target
+and range (`analysts.targets`), the `analysts.consensus` rows (Nasdaq, S&P
+Global via StockAnalysis), a few `analysts.views` and `analysts.note`; the
+`verdict.text` with `verdict.honesty`; the odds exactly as
+`odds.query.text` with `odds.query.base_rate.text` (SPY) and
+`odds.calibration.note` (not back-tested on US history: say so);
+`technical.summary`; `fundamentals` (score, coverage); `copycat.text`;
+`news.text`; every `warnings` line; `notes.lrs`; `disclaimer`. Analysts and
+the verdict never change the odds.
 
 ## Honesty rules (non-negotiable)
 
