@@ -245,7 +245,11 @@
   <section class="card az-search" aria-labelledby="az-title">
     <div class="az-search__head">
       <h1 class="az-search__title" id="az-title">Analyze a stock</h1>
-      <p class="az-search__lede">Type a company name or an NSE symbol. You get the odds of a move from history, the chart with Smart Money Concepts, the results, the news and what big investors are doing.</p>
+      <p class="az-search__lede" id="az-lede">Indian (NSE) or US (NYSE / Nasdaq) stocks. Type a company name or a symbol. You get a short summary, the odds of a move from history, what analysts say (how many are in favour and how many against), the chart, the results and the news.</p>
+    </div>
+    <div class="toggle az-market" id="az-market" role="group" aria-label="Market">
+      <button type="button" data-market="nse" aria-pressed="true">India <span class="az-market__x">(NSE)</span></button>
+      <button type="button" data-market="us" aria-pressed="false">US <span class="az-market__x">(NYSE / Nasdaq)</span></button>
     </div>
     <form class="az-form" id="az-form" role="search" novalidate>
       <div class="az-combo">
@@ -292,6 +296,8 @@
 <script src="/static/smc-overlay.js"></script>
 <script src="/static/money.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/analysts.js"></script>
+<script src="/static/us-analyze.js"></script>
 <script src="/static/analyze.js"></script>
 <script src="/static/news.js"></script>
 <script src="/static/us.js"></script>
