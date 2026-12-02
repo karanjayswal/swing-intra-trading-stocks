@@ -75,6 +75,18 @@ MAX_QUERY_LEN = 60
 SEARCH_LIMIT_MAX = 20
 # news, news-picks, live check, US (phase 2: docs/design/news.md, livecheck.md, us.md)
 NEWS_TTL_S = 10 * 60                # GET /api/news is cached in the server for 10 minutes
+HEATMAP_TTL_OPEN_S = 120            # GET /api/heatmap and /api/us-heatmap: cached 2 minutes in a session,
+HEATMAP_TTL_CLOSED_S = 15 * 60      # 15 minutes otherwise (docs/design/heatmap.md §7)
+HEATMAP_UNIVERSES = ("nifty50", "nifty100", "nifty200", "nifty500")
+US_HEATMAP_UNIVERSES = ("sp100", "us500")
+HEATMAP_PERIODS = ("1d", "1w", "1m", "3m", "6m", "ytd", "1y")
+HEATMAP_SECTORS = ("NIFTY BANK", "NIFTY PRIVATE BANK", "NIFTY PSU BANK", "NIFTY FINANCIAL SERVICES", "NIFTY IT",
+                   "NIFTY AUTO", "NIFTY PHARMA", "NIFTY HEALTHCARE INDEX", "NIFTY FMCG", "NIFTY METAL", "NIFTY ENERGY",
+                   "NIFTY OIL & GAS", "NIFTY POWER", "NIFTY REALTY", "NIFTY MEDIA", "NIFTY CAPITAL GOODS",
+                   "NIFTY INFRASTRUCTURE", "NIFTY TELECOMMUNICATIONS", "NIFTY CONSUMER SERVICES",
+                   "NIFTY INDIA CONSUMPTION", "NIFTY INDIA DEFENCE", "NIFTY PSE", "NIFTY COMMODITIES",
+                   "NIFTY MIDCAP 100", "NIFTY SMALLCAP 100")   # = nsetrader.heatmap.SECTOR_INDICES
+US_HEATMAP_SECTORS = ("XLK", "XLC", "XLY", "XLP", "XLF", "XLV", "XLI", "XLE", "XLB", "XLU", "XLRE", "QQQ")
 NEWS_BUDGET_S = 20.0                # newspicks.market_news budget (inline on Vercel)
 NEWS_PICKS_BUDGET_S = 60.0          # newspicks.suggest budget
 NEWS_UNIVERSES = ("nifty50", "nifty100", "nifty200", "nifty500", "custom")
@@ -1435,10 +1447,43 @@ def ticker_breadth(movers):
     return {"advances": adv, "declines": dec, "unchanged": len(movers) - adv - dec, "of": len(movers)}
 
 
-def build_ticker(data, symbols_mod, market=None):
+def ticker_adjust_splits(rows, symbols_mod, splits):
+    """Bhavcopy rows [(symbol, close, prev_close, date)] with the previous close corrected on a split / bonus day.
+    NSE's bhavcopy PREV_CLOSE is the raw close before the ex-date (TECHM's 1:1 bonus on 30 Nov 2026 read -47%),
+    so a share-count change of 20% or more (heatmap.share_changes) takes the previous close from the adjusted
+    daily bars (heatmap.adjusted_prev_close); a row that cannot be corrected is left out. -> (rows, notes)"""
+    if not rows or splits is None:
+        return rows, []
+    try:
+        day = dt.date.fromisoformat(rows[0][3])
+        changed = splits.share_changes([symbols_mod.nse_code(r[0]) for r in rows], day)
+    except Exception as exc:
+        return rows, ["Split / bonus check unavailable (%s)" % (exc if isinstance(exc, LookupError) else type(exc).__name__)]
+    out, notes = [], []
+    for sym, last, prev, as_of in rows:
+        ratio = changed.get(symbols_mod.nse_code(sym))
+        if not ratio:
+            out.append((sym, last, prev, as_of))
+            continue
+        try:
+            adj = splits.adjusted_prev_close(sym, day, ratio, prev)
+        except Exception:
+            adj = None
+        if adj:
+            out.append((sym, last, adj, as_of))
+            notes.append("%s: share count x%.2f on %s, previous close adjusted to %.2f" % (
+                symbols_mod.nse_code(sym), ratio, as_of, adj))
+        else:
+            notes.append("%s left out: share count x%.2f on %s and no adjusted previous close" % (
+                symbols_mod.nse_code(sym), ratio, as_of))
+    return out, notes
+
+
+def build_ticker(data, symbols_mod, market=None, splits="auto"):
     """The /api/ticker document from the real data layer: NIFTY 50 daily (index_series) and the NIFTY 50
     constituents' last close vs the previous close. Uses one NSE bhavcopy file when the network is in
-    play, the daily bars (get_many) under $NSETRADER_FIXTURES or when the bhavcopy fails."""
+    play, the daily bars (get_many) under $NSETRADER_FIXTURES or when the bhavcopy fails. Bhavcopy rows go
+    through ticker_adjust_splits (splits: the nsetrader.heatmap module by default, None to skip)."""
     notes = []
     index = None
     try:
@@ -1467,6 +1512,10 @@ def build_ticker(data, symbols_mod, market=None):
         except Exception as exc:
             notes.append("NSE bhavcopy unavailable (%s); used daily bars" % type(exc).__name__)
             rows = []
+        if rows:
+            rows, split_notes = ticker_adjust_splits(rows, symbols_mod,
+                                                     optional_module("heatmap") if splits == "auto" else splits)
+            notes.extend(split_notes)
     if members and not rows:
         got = data.get_many(members, "1d", 15, workers=8)
         for sym in members:
@@ -1701,6 +1750,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_us_status(query)
         if path == "/api/us-search" and method in ("GET", "HEAD"):
             return self.api_us_search(query)
+        if path == "/api/heatmap" and method in ("GET", "HEAD"):
+            return self.api_heatmap(query, "in")
+        if path == "/api/us-heatmap" and method in ("GET", "HEAD"):
+            return self.api_heatmap(query, "us")
         for name, fn in (("/api/news-picks", self.api_news_picks), ("/api/livecheck", self.api_livecheck),
                          ("/api/us-pick", self.api_us_pick), ("/api/us-analyze", self.api_us_analyze)):
             if path == name:
@@ -1708,7 +1761,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise ApiError(405, "Use POST for %s." % name)
                 return fn(query)
         if path in ("/api/status", "/api/chart", "/api/holidays", "/api/ticker", "/api/search", "/api/news",
-                    "/api/us-status", "/api/us-search") or path.startswith("/api/job/"):
+                    "/api/us-status", "/api/us-search", "/api/heatmap", "/api/us-heatmap") or path.startswith("/api/job/"):
             raise ApiError(405, "Method not allowed.")
         raise ApiError(404, "Unknown API path %s." % path[:60])
 
@@ -2001,6 +2054,84 @@ class Handler(BaseHTTPRequestHandler):
         doc["mock"] = False
         return self.send_json(200, doc)
 
+    def api_heatmap(self, query, mkt):
+        """GET /api/heatmap (NSE) and /api/us-heatmap (US only): the market heat map document
+        (docs/design/heatmap.md §6, §7), cached per (market, universe, period)."""
+        unis = HEATMAP_UNIVERSES if mkt == "in" else US_HEATMAP_UNIVERSES
+        universe = (query.get("universe") or [unis[0]])[0].strip().lower()
+        if universe not in unis:
+            raise InputError("universe", "universe must be one of: %s." % ", ".join(unis))
+        period = (query.get("period") or ["1d"])[0].strip().lower()
+        if period not in HEATMAP_PERIODS:
+            raise InputError("period", "period must be one of: %s." % ", ".join(HEATMAP_PERIODS))
+        sector = " ".join((query.get("sector") or [""])[0].upper().split())
+        if sector:
+            known = HEATMAP_SECTORS if mkt == "in" else US_HEATMAP_SECTORS
+            if sector not in known:
+                raise InputError("sector", "sector must be one of: %s." % ", ".join(known))
+            universe = "sector:" + sector
+        if mkt == "us" and universe == "us500" and period != "1d":
+            raise InputError("period", "The US top 500 map has 1 day only (one request for 500 stocks); "
+                                       "pick the S&P 100 for longer periods.")
+        if self.server.mock:
+            slug = re.sub(r"[^A-Z0-9]+", "_", sector).strip("_") if sector else universe
+            name = "%sheatmap_%s%s_%s.json" % ("us_" if mkt == "us" else "", "sector_" if sector else "", slug, period)
+            path = os.path.join(MOCK_DIR, name)
+            if not os.path.isfile(path):
+                pre = "us_heatmap_" if mkt == "us" else "heatmap_"
+                samples = sorted(f[len(pre):-5] for f in os.listdir(MOCK_DIR)
+                                 if f.startswith(pre) and f.endswith(".json"))
+                raise ApiError(404, "The mock server has no %s %s sample; start without --mock for live data."
+                               % (universe, period), samples=samples)
+            doc = read_json_file(path)
+            doc["mock"] = True
+            doc["cached"] = False
+            return self.send_json(200, doc)
+        if mkt == "in":
+            mod = require_module("heatmap", "The heat map")
+            market = optional_module("market")
+
+            def is_open():
+                return market is not None and market.session_status().get("state") in ("open", "pre_open")
+        else:
+            mod = require_module("us.heatmap", "The US heat map")
+            us_market = require_module("us.market", "The NYSE clock")
+
+            def is_open():
+                return us_market.market_status().get("state") == "open"
+        srv = self.server
+        if getattr(srv, "heatmap_lock", None) is None:
+            srv.heatmap_lock = threading.Lock()
+            srv.heatmap_cache = {}
+        key = (mkt, universe, period)
+        with srv.heatmap_lock:
+            entry = srv.heatmap_cache.setdefault(key, {"lock": threading.Lock(), "hit": None})
+        with entry["lock"]:
+            try:
+                ttl = HEATMAP_TTL_OPEN_S if is_open() else HEATMAP_TTL_CLOSED_S
+            except Exception:
+                ttl = HEATMAP_TTL_OPEN_S
+            hit = entry["hit"]
+            if hit is None or time.time() - hit[0] > ttl:
+                try:
+                    doc = clean_json(mod.build_sector(sector, period) if sector else mod.build(universe, period))
+                except ValueError as exc:
+                    raise InputError("period", str(exc))
+                except Exception as exc:
+                    traceback.print_exc()
+                    if hit is None:
+                        raise ApiError(502, "The heat map could not be built: %s: %s" % (type(exc).__name__, exc))
+                    doc = dict(hit[1], stale=True)
+                else:
+                    entry["hit"] = (time.time(), doc)
+                cached = False
+            else:
+                doc, cached = hit[1], True
+        doc = dict(doc)
+        doc["mock"] = False
+        doc["cached"] = cached
+        return self.send_json(200, doc)
+
     def api_job(self, job_id):
         if not JOB_ID_RE.match(job_id):
             raise ApiError(404, "Unknown job id.")
@@ -2152,6 +2283,8 @@ class AppServer(ThreadingHTTPServer):
         self.ticker_lock = threading.Lock()
         self.news_cache = {}                # hours -> (fetched_at, /api/news doc)
         self.news_lock = threading.Lock()
+        self.heatmap_cache = {}             # (market, universe, period) -> {"lock", "hit": (fetched_at, doc)}
+        self.heatmap_lock = threading.Lock()
 
     def handle_error(self, request, client_address):
         # a browser or client dropping a keep-alive connection is normal; anything else is logged
