@@ -112,6 +112,7 @@ What the page does with a result (DESIGN.md section 7):
 | `mock/build_analysts.py` | offline: the `analysts` and `summary` blocks of `analysis_*.json` from `tests/fixtures/analysts`, and `us_analysis_AAPL.json` from `tests/fixtures/us` (run last by `build_analysis.py`) |
 | `mock/build_news_us.py` | phase-2 samples, offline: the live check and news blocks of `pick_*.json`, `livecheck.json`, `news_market.json`, `news_picks.json`, `us_pick.json`, `us_status.json`, and the ET + NSE filing news of `analysis_*.json` |
 | `mock/ticker.json`, `mock/ticker_open.json`, `mock/build_ticker.py` | the `/api/ticker` samples (NSE closed / open), rebuilt offline from `tests/fixtures/market` through the server's own `build_ticker()` |
+| `mock/heatmap_*.json`, `mock/us_heatmap_*.json`, `mock/build_heatmap.py` | the `/api/heatmap` and `/api/us-heatmap` samples (NIFTY 50 every period, NIFTY 200 1D, S&P 100 1D/1W/1M/3M/YTD/1Y, US top 500 1D), captured live; `?demo=heatmap` opens the tab |
 
 ## Mock data
 
@@ -140,6 +141,7 @@ except the no-result one has an eligible best pick; the page's `?demo=` presets 
 ```
 python3 app/mock/build_shorts.py      # shorts + zones (phase 3), then the live check + news of every pick sample, offline
 python3 app/mock/build_ticker.py      # ticker.json + ticker_open.json from the market fixtures, offline
+python3 app/mock/build_heatmap.py     # heat map samples from live data (NSE archives, Nasdaq); --only in|us
 python3 app/mock/build_news_us.py     # live check + news on the pick samples, the News and US samples, offline
 ```
 
