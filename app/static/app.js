@@ -2544,6 +2544,12 @@
     }
     if (/^news$/i.test(raw)) return { tab: "news", arg: "" };
     if (/^us$/i.test(raw)) return { tab: "us", arg: "" };
+    const hm = /^heatmap(?:\/(us|in))?(?:\/sector\/(.+))?$/i.exec(raw);
+    if (hm) {
+      let sec = hm[2] || "";
+      try { sec = decodeURIComponent(sec); } catch (e) { /* keep as typed */ }
+      return { tab: "heatmap", arg: (hm[1] || "in").toLowerCase() + (sec ? "|" + sec : "") };
+    }
     return { tab: "find", arg: "" };
   }
   const TAB_INFO = {
@@ -2551,6 +2557,7 @@
     analyze: { el: "#az-tab", skip: "#az-q", skipText: "Skip to the stock search", title: "Analyze a stock · NSE Stock Finder" },
     news: { el: "#news-tab", skip: "#nw-main", skipText: "Skip to the news", title: "News · NSE Stock Finder" },
     us: { el: "#us-tab", skip: "#us-results", skipText: "Skip to the US results", title: "US stocks · NSE Stock Finder" },
+    heatmap: { el: "#heatmap-tab", skip: "#hm-body", skipText: "Skip to the heat map", title: "Heat map · NSE Stock Finder" },
   };
   function showTab(tab) {
     Object.keys(TAB_INFO).forEach((k) => { const el = $(TAB_INFO[k].el); if (el) el.hidden = k !== tab; });
@@ -2574,6 +2581,9 @@
       const mod = r.tab === "news" ? window.NSENews : window.NSEUS;
       if (mod) mod.show(changed);
       else { const v = $(TAB_INFO[r.tab].el); if (v) v.replaceChildren(h("p", { class: "muted", style: { padding: "24px" }, text: "This screen did not load (static/" + r.tab + ".js)." })); }
+    } else if (r.tab === "heatmap") {
+      if (window.NSEHeatmap) window.NSEHeatmap.show(changed, r.arg);
+      else { const v = $(TAB_INFO.heatmap.el); if (v) v.replaceChildren(h("p", { class: "muted", style: { padding: "24px" }, text: "This screen did not load (static/heatmap.js)." })); }
     }
   }
   window.addEventListener("hashchange", route);
@@ -2604,7 +2614,7 @@
     window.setInterval(loadStatus, 30000);
     window.setInterval(loadTicker, 120000);
     if (DEMO && routeOf().tab === "find" && applyDemo(DEMO)) runSearch();
-    else if ((DEMO === "news" || DEMO === "us") && routeOf().tab === "find") location.hash = "#" + DEMO;
+    else if ((DEMO === "news" || DEMO === "us" || DEMO === "heatmap") && routeOf().tab === "find") location.hash = "#" + DEMO;
   }
   boot();
 })();
