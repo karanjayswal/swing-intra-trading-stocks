@@ -12,7 +12,8 @@ the text to add there.
   `nsetrader.net` (HTTPS, CA bundle, cooldowns, disk cache), `nsetrader.env` (settings),
   `nsetrader.indicators` (pure maths) and `nsetrader.DISCLAIMER`; since 2026-12-02 also the market-neutral
   `nsetrader.analystcore` and `nsetrader.stocksummary` (they import only `net`, `env` and `gemini`; tested in
-  tests/test_analysts.py) for the US analysis page (docs/design/analysts.md).
+  tests/test_analysts.py) for the US analysis page (docs/design/analysts.md), and `nsetrader/us/smc.py` runs the
+  price-structure engine `nsetrader.smc` on daily bars, worded in dollars (`smc.money_format`).
 - `nsetrader.simulate` and `nsetrader.odds` are NOT reused: `simulate.first_passage` dates its horizon
   with the NSE calendar (`market.add_trading_days`, IST seeds) and `odds` (method V) is built from
   pooled NIFTY 500 excursion tables. `nsetrader/us/engine.py` has its own small block-bootstrap
