@@ -87,7 +87,7 @@ US_SIGNALS = ("fundamentals", "copycat", "news")
 US_HOSTED_DEADLINE_S = 240.0
 US_STAGES = ("Universe", "Prices", "Setups", "Done")
 # the US half of "Analyze a stock" (docs/design/analysts.md 5)
-US_ANALYZE_STAGES = ("Search", "Prices", "Technical", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict",
+US_ANALYZE_STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict",
                      "Summary")
 
 CONTENT_TYPES = {
@@ -950,6 +950,7 @@ def run_mock_us_analysis(job, params, delay):
         except Exception:
             traceback.print_exc()          # without the fixtures the sample's own question stays
     plan = [("Prices", 2, 0.12, "Daily bars and SPY"), ("Technical", 1, 0.04, "Trend, momentum, volume"),
+            ("SMC", 1, 0.03, "Structure, order blocks, gaps and liquidity on the daily bars"),
             ("Odds", 1, 0.06, "3,000 paths from the stock's own history"),
             ("Fundamentals", 1, 0.2, "SEC company facts"),
             ("Analysts", 2, 0.2, "Nasdaq, Finviz, StockAnalysis, Zacks and headlines"),
