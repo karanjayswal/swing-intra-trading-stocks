@@ -13,7 +13,7 @@ Verified from this network on 2026-12-01 (through nsetrader.net and the proxy CA
     an HTML "requires JavaScript to verify your browser" page (also with &apikey=); stooq's quote CSV
     /q/l/: 404. cdn.cboe.com delayed_quotes historical: 403. priceapi.moneycontrol.com usMarket: 404.
 
-    load(ticker, *, now=None, source=None, providers=("nasdaq", "cnbc"), breaker=None) -> Bars
+    load(ticker, *, now=None, source=None, providers=("nasdaq", "cnbc"), breaker=None, assetclass="stocks") -> Bars
     parse_nasdaq(raw, ticker) -> Bars;  parse_cnbc(raw, ticker) -> Bars;  parse_csv(raw, ticker) -> Bars
     Breaker()  per run: a provider that answers 429 (or 4 failures in a row) is skipped for the rest
 
@@ -85,10 +85,10 @@ def normalize_ticker(t):
     return t
 
 
-def nasdaq_url(ticker, today):
+def nasdaq_url(ticker, today, assetclass="stocks"):
     frm = today - _dt.timedelta(days=LOOKBACK_DAYS)
-    return ("https://api.nasdaq.com/api/quote/%s/historical?assetclass=stocks&fromdate=%s&limit=9999&todate=%s"
-            % (urllib.parse.quote(ticker, safe="."), frm.isoformat(), today.isoformat()))
+    return ("https://api.nasdaq.com/api/quote/%s/historical?assetclass=%s&fromdate=%s&limit=9999&todate=%s"
+            % (urllib.parse.quote(ticker, safe="."), assetclass, frm.isoformat(), today.isoformat()))
 
 
 def cnbc_url(ticker):
@@ -225,9 +225,9 @@ class Breaker:
             return dict(self.open)
 
 
-def _fetch(provider, ticker, today, source):
+def _fetch(provider, ticker, today, source, assetclass="stocks"):
     if provider == "nasdaq":
-        raw = source.get(nasdaq_url(ticker, today), headers=NASDAQ_HEADERS, name="prices/nasdaq-%s.json" % ticker,
+        raw = source.get(nasdaq_url(ticker, today, assetclass), headers=NASDAQ_HEADERS, name="prices/nasdaq-%s.json" % ticker,
                          timeout=25)
         return parse_nasdaq(raw, ticker)
     if provider == "cnbc":
@@ -236,8 +236,9 @@ def _fetch(provider, ticker, today, source):
     raise ValueError("unknown provider %r" % provider)
 
 
-def load(ticker, *, now=None, source=None, providers=PROVIDERS, breaker=None, use_cache=True):
+def load(ticker, *, now=None, source=None, providers=PROVIDERS, breaker=None, use_cache=True, assetclass="stocks"):
     """Completed daily bars for `ticker` (about two years). Raises PriceError when nothing works.
+    assetclass: "stocks", or "etf" for an exchange-traded fund such as SPY (Nasdaq's historical API needs it).
 
     Offline (source.offline): prices/<TICKER>.csv first, then prices/nasdaq-<T>.json, prices/cnbc-<T>.json."""
     ticker = normalize_ticker(ticker)
@@ -272,7 +273,7 @@ def load(ticker, *, now=None, source=None, providers=PROVIDERS, breaker=None, us
             errors.append("%s skipped (%s)" % (provider, breaker.state().get(provider)))
             continue
         try:
-            bars = _fetch(provider, ticker, n.date(), source).upto(last_session)
+            bars = _fetch(provider, ticker, n.date(), source, assetclass).upto(last_session)
             breaker.ok(provider)
         except (net.NetError, PriceError) as e:
             if not isinstance(e, OfflineMissing):
