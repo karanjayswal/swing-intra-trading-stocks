@@ -51,6 +51,8 @@ element improved the odds of a rise beyond chance, so nothing here may change a 
 this module writes carries EVIDENCE_NOTE.
 """
 
+import contextlib
+import contextvars
 import datetime
 import os
 import threading
@@ -59,7 +61,7 @@ from collections import namedtuple
 from nsetrader import indicators as ind
 from nsetrader import market
 
-__all__ = ["Engine", "Timeline", "PARAMS", "EVIDENCE_NOTE", "analyze_series", "multi_timeframe",
+__all__ = ["Engine", "Timeline", "PARAMS", "EVIDENCE_NOTE", "analyze_series", "multi_timeframe", "money_format",
            "state_features", "features", "drawables", "combine_bias", "pick_block", "lwc_time", "describe",
            "unadjusted_start", "FEATURE_KEYS", "MIN_BARS"]
 
@@ -146,8 +148,23 @@ def _r2(x):
     return None if x is None else round(float(x), 2)
 
 
+_MONEY = contextvars.ContextVar("smc_money", default=None)
+
+
+@contextlib.contextmanager
+def money_format(fn):
+    """Word prices with fn(x) instead of rupees inside this block (this thread only). The US analysis page uses
+    it for dollars (nsetrader/us/smc.py); NSE callers never set it, so their text is unchanged."""
+    tok = _MONEY.set(fn)
+    try:
+        yield
+    finally:
+        _MONEY.reset(tok)
+
+
 def _inr(x):
-    return market.format_inr(x)
+    fn = _MONEY.get()
+    return fn(x) if fn is not None else market.format_inr(x)
 
 
 def _day_txt(iso):
