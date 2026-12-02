@@ -32,6 +32,8 @@ the page tells you to try `--mock`. Nothing else is needed: no pip, no build ste
 | `/?demo=short` | intraday short sales (phase 3, `pick_intraday_short.json`, the real picker on the offline captures at 11:21 IST on Mon 23 Nov): 1% fall, KOTAKBANK.NS (a VWAP rejection short) best, AXISBANK.NS and ICICIBANK.NS not recommended; the SHORT chip, the "sell short / buy back" tiles, the short-sale rules, the orders in sequence (SELL, then the SL BUY) and the sell zone |
 | `/?demo=both` | Long and Short ranked together (`pick_intraday_both.json`, 0.6% at 09:46 IST): RELIANCE.NS long best, a TATASTEEL.NS short among the alternatives, each row tagged with its side. Until the server routes side both to this file (see Mock data), the mock answers side both with the short sample |
 | `/?demo=swing` (any long sample) | the zones on a long pick: buy zone, target zone with your target vs the chart's and the optional partial exit; the Side control with Short disabled (shorts are intraday only) |
+| `/#analyze/RELIANCE.NS`, `/#analyze/M%26M.NS` | the NSE analysis samples, now with the summary card and "what analysts say" (10+ named views from the Trendlyne, StockAnalysis, Tickertape and headline captures of 2 Dec 2026) |
+| `/#analyze/us/AAPL` | the US analysis sample (`us_analysis_AAPL.json`: `nsetrader.us.analyze` on `tests/fixtures/us`, Tue 1 Dec 2026 10:00 ET): 17 named analysts, Nasdaq and S&P Global counts, the SPY base rate; switch the tab to US and type "apple" |
 | `?state=open\|closed\|holiday` | the market moment the mock reports (top bar, intraday vs next-session plan) |
 | `?theme=light\|dark` | theme for this visit only; otherwise the page follows the OS and the Light / Dark switch remembers your choice in `localStorage` |
 
@@ -101,11 +103,13 @@ What the page does with a result (DESIGN.md section 7):
 | `server.py` | `ThreadingHTTPServer`, endpoints, input validation, job registry (results kept 30 min), mock mode |
 | `static/index.html`, `styles.css`, `app.js`, `theme.js` | the UI (plain ES2020, no build). Dark and light themes; the OS preference is the default |
 | `static/money.js` | rupee text for the Capital and Max loss fields, plus `usd()` / `parseUsd()` for the US tab (no DOM; the tests run it under JavaScriptCore) |
+| `static/analysts.js`, `static/us-analyze.js` | the "what analysts say" and summary cards (both markets, `window.NSEAnalysts`) and the US analysis page (`window.NSEUSAnalyze`, route `#analyze/us/<TICKER>`, `GET /api/us-search`, `POST /api/us-analyze`) |
 | `static/news.js`, `static/us.js` | the News and US stocks tabs (hash routes `#news`, `#us`; they reuse app.js's helpers and pick card through `window.NSEApp`) |
 | `static/vendor/lightweight-charts.standalone.production.js` | TradingView Lightweight Charts v4.2.3 (Apache-2.0); attribution logo kept on every chart |
 | `mock/*.json` | `/api/status`, `/api/job` results and `/api/chart` answers for `--mock` and the tests |
 | `mock/build_mock.py` | rebuilds every mock file from real Moneycontrol bars |
 | `mock/build_shorts.py` | phase-3 samples, offline: `pick_intraday_short.json` and `pick_intraday_both.json` from `nsetrader.picker.pick(side=...)` on `tests/fixtures/market`, the charts of their new symbols, `side` / `texts` / `zones` on the long samples (`picker._texts`, `picker._zones` on each pick's own levels), then `build_news_us.py`'s live check + news step over every pick sample and `livecheck.json` |
+| `mock/build_analysts.py` | offline: the `analysts` and `summary` blocks of `analysis_*.json` from `tests/fixtures/analysts`, and `us_analysis_AAPL.json` from `tests/fixtures/us` (run last by `build_analysis.py`) |
 | `mock/build_news_us.py` | phase-2 samples, offline: the live check and news blocks of `pick_*.json`, `livecheck.json`, `news_market.json`, `news_picks.json`, `us_pick.json`, `us_status.json`, and the ET + NSE filing news of `analysis_*.json` |
 | `mock/ticker.json`, `mock/ticker_open.json`, `mock/build_ticker.py` | the `/api/ticker` samples (NSE closed / open), rebuilt offline from `tests/fixtures/market` through the server's own `build_ticker()` |
 
