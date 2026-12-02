@@ -1384,6 +1384,8 @@ Weights by horizon (method doc §5): 1d/1w technical .55, news .20, big money .1
 | GET | `/api/search` | `q` (2+ chars), `limit` | `{"query", "results": [{"symbol","name","industry","match","score"}]}` |
 | POST | `/api/analyze` | JSON `{query or symbol, target_pct?, horizon?}` | local: `{"job_id"}`; hosted: the finished job (as `/api/pick`) |
 | GET | `/api/chart` | adds `interval=15m|60m` and `smc=1` | adds `"smc": {"drawables": [...], "summary": "..."}` |
+| GET | `/api/us-search` | `q` (1-60 chars), `limit` 1-20 | `{"query", "results": [{"ticker","name","sector","match","score","in_universe"}]}` (analysts.md §6) |
+| POST | `/api/us-analyze` | JSON `{query or ticker, target_pct?, horizon?}` | as `/api/analyze`; `result.kind == "us-analysis"` |
 
 ### 10.5 UI: second tab "Analyze a stock"
 
@@ -1482,6 +1484,20 @@ NSE filings" (progress) and "headlines from The Economic Times" (data note), and
 same feeds. Server: `GET /api/news`, `POST /api/news-picks` (§6.2). CLI: `python3 -m nsetrader news`,
 `news-picks`.
 
+### 10.10 What analysts say and the summary (2026-12-02; contract: docs/design/analysts.md)
+
+Two blocks are added to the analysis (§10.3): `summary` (after `market`) and `analysts` (after `big_money`); the
+stages become `Search, Prices, Technical, SMC, Odds, Fundamentals, News, Big money, Analysts, Verdict, Summary`.
+`nsetrader/analysts.py` gathers what analysts say from free sites (Trendlyne broker reports, StockAnalysis with S&P
+Global's count, Tickertape's count, Google News headlines from every publisher, and the big-money ET broker calls),
+one view per firm (its newest rated call), and `nsetrader/analystcore.py` (market-neutral, shared with the US page)
+counts how many are in favour, neutral and against: the named views when there are at least 10, else the largest
+site count, and says which. Gemini reads the headlines (which are a named firm's call) and sums the views up; the
+rules answer without a key. `nsetrader/stocksummary.py` writes three to five plain sentences from the facts the page
+already shows plus the company description. Both blocks are shown beside the verdict: they do not vote, and they
+never change a probability (§10.1). Sources are switchable with `NSETRADER_ANALYST_SOURCES`; the owner chose all on
+after being told each site's terms (analysts.md §2). The news pillar stays The Economic Times only (§10.9).
+
 ## 11. US stocks (added 2026-12-01; contract: docs/design/us.md)
 
 `nsetrader/us/` recommends US large caps (the S&P 100, or the user's tickers) for a dollar capital, a target
@@ -1499,6 +1515,19 @@ change it. Every result carries `DISCLAIMER` plus a US line (not a SEC/FINRA-reg
 neutral LRS note for India residents. API: `nsetrader.us.recommend(...)`, `format_text`, `python3 -m
 nsetrader.us` (also `python3 -m nsetrader us ...`); server `POST /api/us-pick`, `GET /api/us-status`
 (§6.2). Parts are ported from trader-skill (MIT; `nsetrader/us/LICENSE-trader-skill.txt`).
+
+### 11.1 Analyze a US stock (2026-12-02; contract: docs/design/analysts.md §5)
+
+The "Analyze a stock" tab has a market switch: India (NSE) | US (NYSE / Nasdaq), routes `#analyze/us/<TICKER>`.
+`nsetrader/us/analyze.py` builds the US page (`kind: "us-analysis"`): search (`us/search.py`: S&P 100, then SEC's
+tickers), price and 52-week range, a technical score, the odds (`us/odds.py`: a block bootstrap of the stock's own
+daily bars, SPY as the base rate, "about N%", not back-tested on US history and said so), SEC fundamentals, what
+analysts say (`us/analysts.py`: Nasdaq counts and covering brokers, Finviz rating changes, StockAnalysis, Zacks
+Rank, headlines), 13F filers, Nasdaq headlines, the picker's verdict (analysts do not vote) and the summary. US
+rules as §11 (dollars, ET with IST). Server: `GET /api/us-search`, `POST /api/us-analyze` (inline on Vercel,
+`deadline_s` 240); CLI `python3 -m nsetrader.us analyze <name>`. US modules may import the market-neutral
+`nsetrader.analystcore` and `nsetrader.stocksummary` (which import only `net`, `env`, `gemini`); NSE modules still
+never import `nsetrader.us`.
 
 ## 12. Hosting (Vercel, added 2026-12-01)
 
@@ -1532,6 +1561,7 @@ only where serverless needs it:
 | `GEMINI_MAX_CALLS_PER_HOUR` | optional | live Gemini calls per instance per rolling hour (default 30); cached readings do not count |
 | `NSETRADER_ACCESS_KEY` | optional | require the key (Basic auth); unset = public |
 | `NSETRADER_SEC_USER_AGENT` | optional | a declared contact for SEC requests (US fundamentals / 13F) |
+| `NSETRADER_ANALYST_SOURCES` | optional | analyst sources: `all` (default), `-finviz,-trendlyne`, `nasdaq,headlines` or `none` (analysts.md §2) |
 | `VERCEL` | set by the platform | turns on the hosted budgets (picker, US 240 s) |
 
 Nothing else is needed: market data, ET news, NSE filings and US prices are free and keyless.
