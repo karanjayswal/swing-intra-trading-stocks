@@ -18,6 +18,10 @@
   const NF = {};
   const nf = (d) => NF[d] || (NF[d] = new Intl.NumberFormat("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }));
   const LWC = window.LightweightCharts;
+  const SMC = window.NSESmc;
+  const SMC_LAYER_LABEL = { zones: "Zones", structure: "Structure", liquidity: "Liquidity", range: "Range" };
+  // US wording of the evidence note (nsetrader/us/smc.py EVIDENCE_NOTE_US): SMC was never tested on US history
+  const SMC_NOTE_US = "SMC levels are descriptive. They have not been tested on US history; on NSE history they did not improve the odds of a rise beyond chance (see docs/research/smc-spec.md). They never change the chances above.";
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const usd = (x, d) => (ok(x) ? Money.usd(x, d) : "—");
@@ -26,7 +30,7 @@
   const HZ_SPAN = { "1d": "the next session", "1w": "the week", "2w": "the two weeks", "1m": "the month", "3m": "the three months" };
   const PART_NAME = { technical: "Technical", fundamentals: "Fundamentals", copycat: "13F filers", news: "News" };
   const CAL_NOTE = "Not yet back-tested on US history: these are simulations from this stock's last two years, not a calibrated forecast.";
-  const U = { r: null, ctx: null, chart: null, askReq: 0 };
+  const U = { r: null, ctx: null, chart: null, askReq: 0, layers: { zones: true, structure: true, liquidity: true, range: true } };
 
   function put(el) { el.replaceChildren.apply(el, Array.from(arguments).slice(1).flat(Infinity).filter((k) => k != null && k !== false)); return el; }
   function pWord(p) { if (!ok(p)) return "—"; if (p < 0.03) return "under 3%"; if (p > 0.97) return "over 97%"; return "about " + Math.round(p * 100) + "%"; }
@@ -303,12 +307,13 @@
     const c = r.chart || {};
     return h("section", { class: "card chart-card az-chart usa-chart", "aria-labelledby": "usa-chart-title" },
       h("div", { class: "chart-card__head" },
-        h("div", { class: "chart-card__title" }, h("h2", { class: "section-title", id: "usa-chart-title", text: r.ticker + " daily chart" }),
-          h("span", { class: "muted", style: { "font-size": "12.5px" }, text: "Daily candles · EMA 20 / 50 / 200 · US dollars" }))),
+        h("div", { class: "chart-card__title" }, h("h2", { class: "section-title", id: "usa-chart-title", text: r.ticker + " daily chart with Smart Money Concepts" }),
+          h("span", { class: "muted", style: { "font-size": "12.5px" }, text: "Daily candles · EMA 20 / 50 / 200 · SMC zones, structure and liquidity · US dollars" }))),
       h("div", { class: "chart-readout", id: "usa-readout", "aria-hidden": "true" }),
       h("ul", { class: "chart-legend", id: "usa-legend", "aria-label": "Chart legend" }),
       h("div", { class: "chart-box", id: "usa-chart-box", role: "img", "aria-label": "Daily price chart of " + r.ticker + " with EMA 20, 50 and 200" },
         c.available === false || !(c.bars || []).length ? h("div", { class: "chart-box__msg", text: "No chart: " + (c.reason || "no daily bars") + "." }) : h("div", { class: "chart-box__msg", text: "Loading chart…" })),
+      h("p", { class: "smc-note", id: "usa-smc-note" }),
       h("div", { class: "chart-foot" }, h("span", { text: (c.provider === "fixture" ? "Offline sample" : c.provider ? upFirst(c.provider) : "Nasdaq") + " · delayed daily bars" }),
         h("span", null, "Charts by ", h("a", { href: "https://www.tradingview.com/", target: "_blank", rel: "noopener noreferrer", text: "TradingView" }), " Lightweight Charts™")));
   }
@@ -355,17 +360,47 @@
       x.series.setData(pts);
       x.on = true;
     });
+    // SMC overlay on the daily candles (nsetrader/us/smc.py drawables, the same primitive as the NSE chart)
+    const sm = r.smc || {};
+    const draw = sm.available && sm.drawables && sm.drawables["1d"];
+    let overlay = null, colours = null;
+    if (SMC && draw && draw.length) {
+      colours = SMC.colours(tok);
+      overlay = new SMC.Overlay(draw, colours, { times: bars.map((b) => b.time), labels: !narrow, layers: U.layers });
+      candles.attachPrimitive(overlay);
+      candles.setMarkers(SMC.markers(draw, colours, U.layers, !narrow));
+    }
     const n = bars.length;
     chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - (narrow ? 70 : 130)), to: n + 4 });
     const legend = $("#usa-legend");
     const vals = {};
-    if (legend) legend.replaceChildren.apply(legend, lines.map((x) => {
+    const items = lines.map((x) => {
       const b = h("b", { text: "" });
       vals[x.key] = b;
       const btn = h("button", { type: "button", "aria-pressed": "true", title: "Show or hide " + x.name }, h("span", { class: "linekey", style: { "--c": tok(x.c) } }), x.name + " ", b);
       btn.addEventListener("click", () => { x.on = !x.on; x.series.applyOptions({ visible: x.on }); btn.setAttribute("aria-pressed", String(x.on)); });
       return h("li", null, btn);
-    }));
+    });
+    if (overlay) {
+      const cnt = SMC.counts(draw);
+      items.push(h("li", { class: "sep", "aria-hidden": "true" }));
+      items.push(h("li", { class: "lv smc-legend__label" }, h("span", { class: "eyebrow", text: "SMC" })));
+      SMC.LAYERS.forEach((k) => {
+        const btn = h("button", { type: "button", class: "smc-toggle smc-toggle--" + k, "aria-pressed": String(U.layers[k] !== false), title: "Show or hide SMC " + SMC_LAYER_LABEL[k].toLowerCase() },
+          h("span", { class: "smc-glyph smc-glyph--" + k, "aria-hidden": "true" }), SMC_LAYER_LABEL[k], h("small", { text: String(cnt[k] || 0) }));
+        btn.addEventListener("click", () => {
+          U.layers[k] = U.layers[k] === false;
+          btn.setAttribute("aria-pressed", String(U.layers[k]));
+          overlay.setLayers(U.layers);
+          candles.setMarkers(SMC.markers(draw, colours, U.layers, !narrow));
+        });
+        items.push(h("li", null, btn));
+      });
+    }
+    if (legend) legend.replaceChildren.apply(legend, items);
+    const note = $("#usa-smc-note");
+    if (note) put(note, sm.available ? h("span", { class: "smc-note__text", text: smcText(sm) }) : h("span", { class: "smc-note__text", text: "SMC: " + (sm.reason || "not available") + "." }),
+      h("span", { class: "smc-note__ev" }, icon("info"), h("span", { text: sm.evidence_note || SMC_NOTE_US })));
     const readout = $("#usa-readout");
     const byTime = new Map(bars.map((b, i) => [b.time, i]));
     const show = (i) => {
@@ -384,6 +419,46 @@
   }
 
   // ------------------------------------------------------------------ technical, fundamentals, 13F, news
+  // the summary without the evidence note (it is shown once, on its own line)
+  function smcText(sm) {
+    const s = String(sm.summary || "");
+    const ev = sm.evidence_note || SMC_NOTE_US;
+    const i = s.indexOf(ev);
+    return (i >= 0 ? s.slice(0, i) : s).trim();
+  }
+  function zoneTxt(z) {
+    if (!z) return null;
+    const d = ok(z.dist_atr) ? (z.inside ? "price is inside it" : trimNum(Math.abs(z.dist_atr), 1) + " ATR " + (z.dist_atr < 0 ? "below" : "above")) : null;
+    return usd(z.bottom) + " – " + usd(z.top) + (d ? " · " + d : "") + (z.status && z.status !== "fresh" ? " · " + z.status : "");
+  }
+  function poolTxt(q) {
+    if (!q) return null;
+    const kind = q.kind === "equal" ? (q.side === "bsl" ? "equal highs " : "equal lows ") : q.kind === "swing" ? (q.side === "bsl" ? "swing high " : "swing low ") : "";
+    return kind + usd(q.level);
+  }
+  function smcBlock(r) {
+    const sm = r.smc || {};
+    if (!sm.available) return h("div", { class: "usa-smc" }, h("span", { class: "eyebrow", text: "Smart Money Concepts (1D)" }),
+      h("p", { class: "muted", text: "Not available: " + (sm.reason || "no daily bars") + "." }), h("p", { class: "az-small", text: sm.evidence_note || SMC_NOTE_US }));
+    const z = sm.zones || {}, liq = sm.liquidity || {}, pd = sm.premium_discount || {}, le = sm.last_event;
+    const rows = [
+      ["Structure", (sm.bias ? upFirst(sm.bias) : "—") + (sm.internal_trend ? " · internal " + sm.internal_trend : "")],
+      ["Last break", le ? (le.scope === "internal" ? "Internal " : "") + le.type + " " + (le.dir === "up" ? "up" : "down") + " at " + usd(le.level) + " · " + dayUS(le.time) + (ok(le.bars_ago) ? " (" + le.bars_ago + " bars ago)" : "") : "none yet"],
+      ["Range", pd.zone ? upFirst(pd.zone) + " of " + usd((pd.range || [])[0]) + " – " + usd((pd.range || [])[1]) + (ok(pd.eq) ? " · equilibrium " + usd(pd.eq) : "") : "—"],
+      ["Bullish order block", zoneTxt((z.bullish_ob || [])[0]) || "none near"],
+      ["Bearish order block", zoneTxt((z.bearish_ob || [])[0]) || "none near"],
+      ["Fair value gap below", zoneTxt((z.bullish_fvg || [])[0]) || "none open"],
+      ["Fair value gap above", zoneTxt((z.bearish_fvg || [])[0]) || "none open"],
+      ["Liquidity below", poolTxt((liq.sell_side || [])[0]) || "—"],
+      ["Liquidity above", poolTxt((liq.buy_side || [])[0]) || "—"],
+    ];
+    if (sm.recent_sweep) rows.push(["Recent sweep", (sm.recent_sweep.side === "bsl" ? "Buy-side " : "Sell-side ") + usd(sm.recent_sweep.level) + " · " + dayUS(sm.recent_sweep.time)]);
+    return h("div", { class: "usa-smc" },
+      h("span", { class: "eyebrow", text: "Smart Money Concepts (1D)" }),
+      h("p", { class: "az-lede", text: smcText(sm) }),
+      h("dl", { class: "usa-smc__rows" }, rows.map((x) => h("div", null, h("dt", { text: x[0] }), h("dd", { text: x[1] })))),
+      h("p", { class: "smc-note__ev" }, icon("info"), h("span", { text: sm.evidence_note || SMC_NOTE_US })));
+  }
   function techCard(r) {
     const t = r.technical || {};
     if (t.available === false) return card("usa-tech", "usa-tech-title", [head("usa-tech-title", "Technical"), unavailable(t, "The technical reading is")]);
@@ -392,7 +467,7 @@
       ["EMA 20", usd(ind.ema20)], ["EMA 50", usd(ind.ema50)], ["EMA 200", usd(ind.ema200)], ["3-month return", ok(ind.return_3m_pct) ? sgn(ind.return_3m_pct, 1, "%") : "—"],
       ["vs S&P 500", ok(ind.vs_spy_3m_pp) ? sgn(ind.vs_spy_3m_pp, 1, " pp") : "—"]];
     return card("usa-tech", "usa-tech-title", [
-      head("usa-tech-title", "Technical", scoreChip(t.score, t.label), "Trend 35, momentum 20, vs the S&P 500 20, volume 10, 52-week range 15 points"),
+      head("usa-tech-title", "Technical + SMC", scoreChip(t.score, t.label), "Trend 35, momentum 20, vs the S&P 500 20, volume 10, 52-week range 15 points; SMC is shown beside the score, not in it"),
       t.summary ? h("p", { class: "az-lede", text: t.summary }) : null,
       h("ul", { class: "checklist" }, (t.signals || []).map((x) => h("li", null,
         h("span", { class: "ci ci--" + (x.ok ? "ok" : "no"), title: x.ok ? "Supports a rise" : "Does not" }, icon(x.ok ? "check" : "minus")),
@@ -402,6 +477,7 @@
       (t.setups || []).length ? h("div", { class: "az-setups" }, h("span", { class: "eyebrow", text: "Chart setups at the last close" }),
         h("ul", null, t.setups.map((x) => h("li", null, h("b", { text: x.label }), " · " + (x.mode === "pending" ? "waiting: " : "") + "entry " + usd(x.entry) + ", stop " + usd(x.stop) + (ok(x.score) ? " · score " + trimNum(x.score, 0) : "")))),
         h("p", { class: "az-small", text: "These are the US stocks tab's setups; use that tab for a plan sized to your dollars and risk." })) : null,
+      smcBlock(r),
     ]);
   }
   function fundCard(r) {
