@@ -238,6 +238,36 @@ class Page(_Env):
         self.assertTrue(s["text"].startswith("Apple revolutionized personal technology"))
         self.assertEqual(s["about"]["source"], "Nasdaq")
 
+    def test_smc_in_dollars_never_changes_the_odds(self):
+        sm = self.r["smc"]
+        self.assertTrue(sm["available"], sm.get("reason"))
+        self.assertEqual(sm["timeframe"], "1d")
+        self.assertIn(sm["bias"], ("bullish", "bearish", "neutral"))
+        self.assertTrue(sm["summary"].endswith(sm["evidence_note"]))
+        self.assertIn("not been tested on US history", sm["evidence_note"])
+        self.assertIn("$", sm["summary"])
+        blob = json.dumps(sm, ensure_ascii=False)
+        self.assertNotIn("₹", blob)
+        times = {b["time"] for b in self.r["chart"]["bars"]}
+        draw = sm["drawables"]["1d"]
+        self.assertTrue(draw)
+        for d in draw:                                                   # the overlay sits on the chart's bars
+            for k in ("from", "time"):
+                if d.get(k):
+                    self.assertIn(d[k], times, d)
+        self.assertNotIn("smc", self.r["verdict"]["parts"])
+        from nsetrader.us import smc as usmc
+        bars = prices.load("AAPL", now=NOW, source=Source(offline=FIX))
+        again = usmc.analyze(bars)
+        self.assertEqual(again["drawables"], sm["drawables"])
+        self.assertFalse(usmc.analyze(None)["available"])
+        # the NSE text is untouched by the dollar wording (a context, per thread)
+        from nsetrader import smc as nsmc
+        self.assertEqual(nsmc._inr(1234.5), "₹1,234.50")
+        with nsmc.money_format(lambda x: "$%.2f" % x):
+            self.assertEqual(nsmc._inr(1234.5), "$1234.50")
+        self.assertEqual(nsmc._inr(1234.5), "₹1,234.50")
+
     def test_analysts_never_change_the_odds(self):
         os.environ["NSETRADER_ANALYST_SOURCES"] = "none"
         r2 = UZ.analyze("AAPL", offline=FIX, now=NOW)
@@ -265,7 +295,7 @@ class Page(_Env):
             code = ucli.main(["analyze", "apple", "--offline", FIX, "--now", NOW, "--quiet"])
         self.assertEqual(code, 0, err.getvalue())
         text = out.getvalue()
-        order = ["Apple Inc. (AAPL)", "SUMMARY", "WHAT ANALYSTS SAY", "VERDICT", "HOW FAR COULD IT GO?", "TECHNICAL",
+        order = ["Apple Inc. (AAPL)", "SUMMARY", "WHAT ANALYSTS SAY", "VERDICT", "HOW FAR COULD IT GO?", "TECHNICAL + SMC",
                  "FUNDAMENTALS (SEC)", "13F FILERS", "NEWS", "Educational tool"]
         pos = [text.index(x) for x in order]
         self.assertEqual(pos, sorted(pos))
