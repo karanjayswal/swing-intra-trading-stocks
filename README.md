@@ -245,7 +245,8 @@ bottom:
 
 **US stocks on the same tab.** Switch to **US (NYSE / Nasdaq)** and type a ticker or a name. The US page shows
 the same parts in dollars, with New York times and IST: summary, verdict (technical, SEC fundamentals, 13F
-filers, news), how far it could go (simulated from the stock's own two years, with the S&P 500 itself as the
+filers, news), Smart Money Concepts on the daily chart (order blocks, fair value gaps, BOS / CHoCH, liquidity;
+not tested on US history, and it says so), how far it could go (simulated from the stock's own two years, with the S&P 500 itself as the
 base rate; not back-tested on US history yet, and the page says so), what analysts say, the chart, technical,
 fundamentals, 13F holdings and Nasdaq headlines.
 
