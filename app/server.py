@@ -16,6 +16,8 @@ The "Analyze a stock" tab in --mock mode (DESIGN 10; samples built by app/mock/b
 /#analyze/RELIANCE.NS, /#analyze/M%26M.NS, /#analyze/tata%20motors (two listings: the choice screen),
 /#analyze/qqxqzz (not found), /#analyze/ETERNAL.NS (no sample: the error screen). The result chart's SMC
 overlay (first screen) reads app/mock/smc_<SYM>_<interval>.json through /api/chart?smc=1.
+US analysis (docs/design/analysts.md): /#analyze/us/AAPL (app/mock/us_analysis_AAPL.json); GET /api/us-search ranks
+the S&P 100 offline in --mock mode.
 """
 
 import argparse
@@ -66,7 +68,8 @@ BARS_PER_SESSION = {"5m": 75, "15m": 25, "60m": 7}
 MOCK_STATES = ("open", "closed", "holiday")
 STAGES = ("Universe", "Prices", "Setups", "Simulation", "Ranking")
 # the "Analyze a stock" tab (DESIGN 10)
-ANALYZE_STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Verdict")
+ANALYZE_STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Analysts",
+                  "Verdict", "Summary")
 ANALYZE_HORIZONS = ("1d", "1w", "2w", "1m", "3m")
 MAX_QUERY_LEN = 60
 SEARCH_LIMIT_MAX = 20
@@ -83,6 +86,9 @@ MAX_US_SYMBOLS = 50
 US_SIGNALS = ("fundamentals", "copycat", "news")
 US_HOSTED_DEADLINE_S = 240.0
 US_STAGES = ("Universe", "Prices", "Setups", "Done")
+# the US half of "Analyze a stock" (docs/design/analysts.md 5)
+US_ANALYZE_STAGES = ("Search", "Prices", "Technical", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict",
+                     "Summary")
 
 CONTENT_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -374,6 +380,44 @@ def parse_analyze_request(body):
     if horizon not in ANALYZE_HORIZONS:
         raise InputError("horizon", "horizon must be one of: %s." % ", ".join(ANALYZE_HORIZONS))
     return {"query": query or symbol, "symbol": symbol, "target_pct": target_pct, "horizon": horizon}
+
+
+def parse_us_analyze_request(body):
+    """Validate the POST /api/us-analyze body: {query or ticker, target_pct?, horizon?} (US only)."""
+    if not isinstance(body, dict):
+        raise InputError(None, "The request body must be a JSON object.")
+    ticker = None
+    raw_t = body.get("ticker")
+    if raw_t not in (None, ""):
+        if not isinstance(raw_t, str):
+            raise InputError("ticker", "ticker must be text, like AAPL or BRK.B.")
+        t = raw_t.strip().upper().replace("/", ".")
+        if "-" in t and len(t.split("-")[-1]) == 1:
+            t = t.replace("-", ".")
+        if not US_TICKER_RE.match(t):
+            raise InputError("ticker", "“%s” is not a US ticker (letters, like AAPL or BRK.B)." % raw_t.strip()[:20])
+        ticker = t
+    query = None
+    raw_q = body.get("query")
+    if raw_q not in (None, ""):
+        if not isinstance(raw_q, str):
+            raise InputError("query", "query must be text, like a company name.")
+        query = " ".join(raw_q.split())
+        if len(query) > MAX_QUERY_LEN:
+            raise InputError("query", "Type at most %d characters." % MAX_QUERY_LEN)
+        if any(ord(ch) < 32 for ch in query):
+            raise InputError("query", "The name has control characters.")
+    if not ticker and not query:
+        raise InputError("query", "Type a US company name or ticker, like Apple or AAPL.")
+    target_pct = None
+    if body.get("target_pct") not in (None, ""):
+        target_pct = _number(body.get("target_pct"), "target_pct", "Target %")
+        if not 0 < target_pct <= 50:
+            raise InputError("target_pct", "Target % must be more than 0 and at most 50.")
+    horizon = str(body.get("horizon") or "1w").strip().lower()
+    if horizon not in ANALYZE_HORIZONS:
+        raise InputError("horizon", "horizon must be one of: %s." % ", ".join(ANALYZE_HORIZONS))
+    return {"query": ticker or query, "ticker": ticker, "target_pct": target_pct, "horizon": horizon}
 
 
 def _int_field(value, field, label, lo, hi, default):
@@ -842,6 +886,78 @@ def run_real_us_pick(job, params, hosted=False):
         job.fail("%s: %s" % (type(exc).__name__, exc))
 
 
+def run_real_us_analysis(job, params, hosted=False):
+    try:
+        mod = importlib.import_module("nsetrader.us.analyze")
+    except Exception as exc:
+        job.fail("The US analysis is not available: %s: %s" % (type(exc).__name__, exc))
+        return
+
+    def progress(stage, done=0, total=0, message=""):
+        job.set_progress(stage, done, total, message)
+    try:
+        job.set_progress("Search", 0, 0, "Matching the name")
+        res = mod.analyze(params["ticker"] or params["query"], target_pct=params["target_pct"],
+                          horizon=params["horizon"], progress=progress,
+                          deadline_s=US_HOSTED_DEADLINE_S if hosted else None)
+        job.finish(clean_json(res))
+    except Exception as exc:
+        if isinstance(exc, getattr(mod, "AnalyzeError", ())):
+            job.fail("Cannot analyze that: %s." % str(exc).rstrip("."))
+            return
+        traceback.print_exc()
+        job.fail("%s: %s" % (type(exc).__name__, exc))
+
+
+def mock_us_rows():
+    """The S&P 100 rows (no network) for the US typeahead in --mock mode."""
+    us_search = importlib.import_module("nsetrader.us.search")
+    us_sources = importlib.import_module("nsetrader.us.sources")
+    return us_search, us_sources.Source(offline=MOCK_DIR)
+
+
+def run_mock_us_analysis(job, params, delay):
+    us_search, src = mock_us_rows()
+    job.set_progress("Search", 1, 1, "Matching “%s” to a US ticker" % params["query"][:40])
+    time.sleep(delay * 0.05)
+    res = us_search.resolve(params["ticker"] or params["query"], source=src)
+    if res["status"] != "ok":
+        job.finish({"ok": False, "kind": "us-analysis", "market": "US", "reason": res["status"],
+                    "query": params["query"], "message": res["message"], "alternatives": clean_json(res["alternatives"]),
+                    "disclaimer": "Educational tool, not investment advice."})
+        return
+    name = "us_analysis_%s.json" % re.sub(r"[^A-Z0-9]", "_", res["ticker"])
+    path = os.path.join(MOCK_DIR, name)
+    if not os.path.isfile(path):
+        job.fail("Mock mode has a sample US analysis for AAPL only (try “apple”). Start the server without "
+                 "--mock to analyze %s with live data." % res["ticker"])
+        return
+    result = read_json_file(path)
+    result["query"] = params["query"]
+    if params["target_pct"] is not None or params["horizon"] != "1w":
+        # answer the question asked: the same US odds on the sample's own fixture bars (offline, well under a second)
+        try:
+            us_odds = importlib.import_module("nsetrader.us.odds")
+            us_prices = importlib.import_module("nsetrader.us.prices")
+            fix = os.path.join(PROJECT_ROOT, "tests", "fixtures", "us")
+            src = mock_us_rows()[1].__class__(offline=fix)
+            bars = us_prices.load(res["ticker"], now="2026-12-01 10:00", source=src)
+            spy = us_prices.load("SPY", now="2026-12-01 10:00", source=src, assetclass="etf")
+            odds = clean_json(us_odds.odds(bars, query={"pct": params["target_pct"] or 5.0, "horizon": params["horizon"]},
+                                           base_bars=spy, name=result.get("name")))
+            odds["query"]["default"] = params["target_pct"] is None
+            result["odds"] = odds
+        except Exception:
+            traceback.print_exc()          # without the fixtures the sample's own question stays
+    plan = [("Prices", 2, 0.12, "Daily bars and SPY"), ("Technical", 1, 0.04, "Trend, momentum, volume"),
+            ("Odds", 1, 0.06, "3,000 paths from the stock's own history"),
+            ("Fundamentals", 1, 0.2, "SEC company facts"),
+            ("Analysts", 2, 0.2, "Nasdaq, Finviz, StockAnalysis, Zacks and headlines"),
+            ("13F", 1, 0.14, "Notable 13F filers"), ("News", 1, 0.08, "Nasdaq headlines"),
+            ("Verdict", 1, 0.03, "Four signals"), ("Summary", 1, 0.08, "Summing up the page")]
+    mock_staged(job, plan, delay, result)
+
+
 def mock_doc(name):
     """An app/mock sample, or 404 when the sample is not there yet (the UI agent writes them)."""
     path = os.path.join(MOCK_DIR, name)
@@ -1165,7 +1281,9 @@ def run_mock_analysis(job, params, delay):
             ("Fundamentals", 4, 0.42, "NSE results filings (XBRL) and shareholding"),
             ("News", 2, 0.14, "Economic Times headlines and NSE filings"),
             ("Big money", 4, 0.12, "Broker calls, holdings, deals, insider filings"),
-            ("Verdict", 1, 0.04, "Weighing the four readings")]
+            ("Analysts", 2, 0.06, "Trendlyne, StockAnalysis, Tickertape and headlines"),
+            ("Verdict", 1, 0.04, "Weighing the four readings"),
+            ("Summary", 1, 0.03, "Summing up the page")]
     for stage, total, share, msg in plan:
         for k in range(1, total + 1):
             job.set_progress(stage, k, total, "%s · %s" % (msg, symbol))
@@ -1580,14 +1698,16 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_news(query)
         if path == "/api/us-status" and method in ("GET", "HEAD"):
             return self.api_us_status(query)
+        if path == "/api/us-search" and method in ("GET", "HEAD"):
+            return self.api_us_search(query)
         for name, fn in (("/api/news-picks", self.api_news_picks), ("/api/livecheck", self.api_livecheck),
-                         ("/api/us-pick", self.api_us_pick)):
+                         ("/api/us-pick", self.api_us_pick), ("/api/us-analyze", self.api_us_analyze)):
             if path == name:
                 if method != "POST":
                     raise ApiError(405, "Use POST for %s." % name)
                 return fn(query)
         if path in ("/api/status", "/api/chart", "/api/holidays", "/api/ticker", "/api/search", "/api/news",
-                    "/api/us-status") or path.startswith("/api/job/"):
+                    "/api/us-status", "/api/us-search") or path.startswith("/api/job/"):
             raise ApiError(405, "Method not allowed.")
         raise ApiError(404, "Unknown API path %s." % path[:60])
 
@@ -1828,6 +1948,43 @@ class Handler(BaseHTTPRequestHandler):
         job = self.server.jobs.create()
         return self._start_job(run_real_us_pick, (job, params, bool(getattr(self.server, "hosted", False))),
                                "us-pick")
+
+    def api_us_search(self, query):
+        """US name -> ticker typeahead: {"query", "results": [{"ticker", "name", "sector", "match", "score"}]}."""
+        q = " ".join((query.get("q") or [""])[0].split())
+        if len(q) < 1:
+            raise InputError("q", "Type at least 1 character.")
+        if len(q) > MAX_QUERY_LEN or any(ord(ch) < 32 for ch in q):
+            raise InputError("q", "Type at most %d characters of a company name or ticker." % MAX_QUERY_LEN)
+        try:
+            limit = int((query.get("limit") or ["8"])[0])
+        except ValueError:
+            raise InputError("limit", "limit must be a whole number.")
+        if not 1 <= limit <= SEARCH_LIMIT_MAX:
+            raise InputError("limit", "limit must be between 1 and %d." % SEARCH_LIMIT_MAX)
+        try:
+            if self.server.mock:
+                us_search, src = mock_us_rows()
+                rows = us_search.search(q, limit=limit, source=src)
+            else:
+                us_search = importlib.import_module("nsetrader.us.search")
+                rows = us_search.search(q, limit=limit)
+        except Exception as exc:
+            traceback.print_exc()
+            raise ApiError(502, "US name search failed: %s" % type(exc).__name__)
+        keep = ("ticker", "name", "sector", "match", "score", "in_universe")
+        return self.send_json(200, {"query": q, "results": [{k: r.get(k) for k in keep} for r in rows],
+                                    "mock": bool(self.server.mock)})
+
+    def api_us_analyze(self, query):
+        if not self.origin_ok():
+            raise ApiError(403, "Cross-site requests are not allowed.")
+        params = parse_us_analyze_request(self.read_body())
+        job = self.server.jobs.create()
+        if self.server.mock:
+            return self._start_job(run_mock_us_analysis, (job, params, self.server.mock_delay), "us-analyze")
+        return self._start_job(run_real_us_analysis, (job, params, bool(getattr(self.server, "hosted", False))),
+                               "us-analyze")
 
     def api_us_status(self, query):
         if self.server.mock:
