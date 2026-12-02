@@ -31,12 +31,15 @@ from tests.test_newsscore import FakeNet as NewsNet
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MARKET = os.path.join(ROOT, "tests", "fixtures", "market")
 STOCK = os.path.join(ROOT, "tests", "fixtures", "stock")
+ANALYSTS = os.path.join(ROOT, "tests", "fixtures", "analysts")
 LIVE = os.environ.get("NSETRADER_LIVE") == "1"
 NOW = "2026-11-24 10:00"
 EMPTY_RSS = b"<?xml version='1.0'?><rss><channel><title>none</title></channel></rss>"
 ALLOWED_HOSTS = {"news.google.com", "www.nseindia.com", "www.nseindia.in", "archives.nseindia.com",
                  "nsearchives.nseindia.com", "nsearchives.nseindia.in",
-                 "economictimes.indiatimes.com"}     # the one news source since 2026-12-01 (ET section feeds)
+                 "economictimes.indiatimes.com",     # the one news source since 2026-12-01 (ET section feeds)
+                 # what analysts say (docs/design/analysts.md): broker reports, S&P Global counts, Tickertape
+                 "trendlyne.com", "stockanalysis.com", "api.tickertape.in", "www.tickertape.in"}
 _ENV = ("NSETRADER_NOW", "NSETRADER_FIXTURES", "NSETRADER_PROVIDERS", "NSETRADER_CACHE", "NSETRADER_GEMINI")
 
 
@@ -65,6 +68,9 @@ class StockNet(object):
             if frag in url:
                 raise net.NetError("HTTP 503 from fake", status=503, url=url, host="fake")
         u = urllib.parse.unquote_plus(url)
+        host = urllib.parse.urlsplit(url).netloc
+        if host in ("trendlyne.com", "stockanalysis.com", "api.tickertape.in", "www.tickertape.in"):
+            return analyst_fixture(url)
         if "economictimes" in u:              # one news source since 2026-12-01: ET site search + section feeds
             return self.big(url, session=session) if "target price" in u else self.etnews(url, session=session)
         if "news.google.com" in url:
@@ -90,6 +96,24 @@ class StockNet(object):
 
     def hosts(self):
         return {urllib.parse.urlsplit(u).netloc for u in self.urls}
+
+
+def analyst_fixture(url):
+    """The captured analyst pages (tests/fixtures/analysts, RELIANCE and M&M); anything else is an HTTP 404."""
+    u = urllib.parse.unquote(url)
+    for code in ("RELIANCE", "M&M"):
+        stem = code.replace("&", "_and_")
+        if "trendlyne.com/research-reports/stock/%s/" % code in u:
+            return _raw(ANALYSTS, "trendlyne-%s.html" % stem)
+        if "stockanalysis.com/quote/nse/%s/" % code in u:
+            return _raw(ANALYSTS, "stockanalysis-nse-%s.html" % stem)
+        if "api.tickertape.in/search" in u and "text=%s&" % code in u:
+            return _raw(ANALYSTS, "tickertape-search-%s.json" % stem)
+    if "www.tickertape.in/stocks/reliance-industries-RELI" in u:
+        return _raw(ANALYSTS, "tickertape-RELIANCE.html")
+    if "www.tickertape.in/stocks/mahindra-and-mahindra-MAHM" in u:
+        return _raw(ANALYSTS, "tickertape-M_and_M.html")
+    raise net.NetError("HTTP 404 from fake", status=404, url=url, host=urllib.parse.urlsplit(url).netloc)
 
 
 class Offline(unittest.TestCase):
@@ -133,8 +157,9 @@ class EndToEnd(Offline):
         r = self.res
         self.assertEqual(tuple(r.keys()), A.KEYS)
         self.assertEqual(set(A.KEYS), {"ok", "kind", "generated_at", "query", "symbol", "name", "industry", "isin",
-                                       "alternatives", "price", "market", "odds", "technical", "smc", "fundamentals",
-                                       "news", "big_money", "verdict", "warnings", "data", "disclaimer"})
+                                       "alternatives", "price", "market", "summary", "odds", "technical", "smc",
+                                       "fundamentals", "news", "big_money", "analysts", "verdict", "warnings", "data",
+                                       "disclaimer"})
         self.assertTrue(r["ok"])
         self.assertEqual(r["kind"], "analysis")
         self.assertEqual((r["query"], r["symbol"], r["isin"]), ("reliance", "RELIANCE.NS", "INE002A01018"))
@@ -236,6 +261,24 @@ class EndToEnd(Offline):
         self.assertIn(v["label"], ("Bullish", "Neutral", "Bearish"))
         self.assertTrue(v["text"].startswith("Overall: %s" % v["label"]))
         self.assertTrue(0 <= v["agreement"] <= 100)
+
+    def test_analysts_and_summary_beside_the_verdict(self):
+        an = self.res["analysts"]
+        self.assertTrue(an["available"], an.get("reason"))
+        ok = {x["id"] for x in an["sources"] if x["ok"]}
+        self.assertTrue({"trendlyne", "stockanalysis", "tickertape"} <= ok, an["sources"])
+        self.assertTrue(an["views"])
+        self.assertIn("never changes a probability", an["note"])
+        self.assertEqual(an["currency"], "INR")
+        self.assertNotIn("analysts", self.res["verdict"]["pillars"])          # beside the verdict, not a pillar
+        s = self.res["summary"]
+        self.assertEqual(s["engine"], "rules")                                 # NSETRADER_GEMINI=0
+        self.assertTrue(s["text"].startswith("Reliance Industries Limited is engaged in refining"))
+        self.assertNotRegex(s["text"].lower(), r"\bwill\b")
+        self.assertIn("never changes a probability", s["note"])
+        for k in ("analysts", "summary"):
+            self.assertIn(k, self.res["data"]["timings_s"])
+        self.assertTrue(any(n.startswith("Analyst views from ") for n in self.res["data"]["notes"]))
 
     def test_progress_stages_in_order(self):
         seen = []
@@ -518,8 +561,9 @@ class Cli(Offline):
     def test_text_in_design_order(self):
         code, out, _err = self.run_cli("analyze", "m&m", "--quiet")
         self.assertEqual(code, 0)
-        order = ["Mahindra & Mahindra Ltd. (M&M.NS)", "VERDICT (1 week)", "HOW FAR COULD IT GO?",
-                 "TECHNICAL + SMC", "FUNDAMENTALS", "NEWS", "BIG MONEY", "WARNINGS", "Educational tool"]
+        order = ["Mahindra & Mahindra Ltd. (M&M.NS)", "SUMMARY (rules)", "VERDICT (1 week)", "HOW FAR COULD IT GO?",
+                 "TECHNICAL + SMC", "FUNDAMENTALS", "NEWS", "BIG MONEY", "WHAT ANALYSTS SAY", "WARNINGS",
+                 "Educational tool"]
         pos = [out.index(x) for x in order]
         self.assertEqual(pos, sorted(pos))
         self.assertRegex(out, r"About \d+% chance of touching \+5%")
