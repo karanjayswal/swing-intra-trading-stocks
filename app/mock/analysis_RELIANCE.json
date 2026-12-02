@@ -101,6 +101,34 @@
   "next_session_date": "2026-11-25",
   "flat_by": "15:05"
  },
+ "summary": {
+  "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Overall reading Bullish (agreement Low). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 10 in favour, 0 neutral, 0 against. Median target ₹1,540.00 (+14.0%). About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it. Chart Bullish (75/100), trend up.",
+  "points": [
+   {
+    "tone": "positive",
+    "text": "Analysts strongly in favour: 10 of 10 in favour"
+   },
+   {
+    "tone": "positive",
+    "text": "Chart bullish, trend up"
+   },
+   {
+    "tone": "positive",
+    "text": "Results fair (68/100)"
+   }
+  ],
+  "about": {
+   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms.",
+   "source": "Tickertape",
+   "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+   "sector": "Oil & Gas - Refining & Marketing"
+  },
+  "engine": "rules",
+  "model": null,
+  "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+  "cached": false,
+  "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability."
+ },
  "odds": {
   "available": true,
   "method": "volatility-scaled pooled history (method V)",
@@ -3576,6 +3604,428 @@
    "Domestic institutions +0.54 points, foreign investors -0.50 points in the September quarter.",
    "No promoter pledge; no bulk or block deal recorded."
   ]
+ },
+ "analysts": {
+  "available": true,
+  "market": "NSE",
+  "currency": "INR",
+  "company": "Reliance Industries",
+  "ticker": "RELIANCE.NS",
+  "views": [
+   {
+    "firm": "Macquarie",
+    "analyst": null,
+    "rating": null,
+    "stance": null,
+    "action": "downgrade, target cut",
+    "target": null,
+    "prev_target": null,
+    "date": "2026-11-23",
+    "source": "ad-hoc-news.de",
+    "url": "https://news.google.com/rss/articles/CBMiyAFBVV95cUxObHBGOFRta2RRb0kxYVVxbVlITTJwS2d4TmkyNTBrMUQ2T1VhT2t3a2R6MWU2WHhsTnc3R2NNb1ZpOWJoYlRIR2FiOENnblM3RzVXcUtpaXZsN050U0NCU0hWem5ERGxfQTZxT1dMUHkwaWpaaDJSVl9CMU5KczBRQ0RTTU5IRWoxMW10dUdXMU1DUWZMSzBidWlrck1sclZ6VlZZMjgtaUtURHRCdDNMZHZaSm1WWnNoZjNHNVhSWDRjcjQydzZmSg?oc=5",
+    "title": "Reliance Industries stock faces Macquarie downgrade and target cut",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "ad-hoc-news.de"
+    ],
+    "calls": 1,
+    "age_days": 1,
+    "stale": false
+   },
+   {
+    "firm": "JPMorgan",
+    "analyst": null,
+    "rating": "Overweight",
+    "stance": "favor",
+    "action": null,
+    "target": 1675.0,
+    "prev_target": null,
+    "date": "2026-11-19",
+    "source": "The Economic Times",
+    "url": "https://news.google.com/rss/articles/CBMi-AFBVV95cUxPb1A5RUMzWGVEVThVXzYwY2ZKUHZtLUEtdW5wN284NC1qWVRnbndHcmRjT3RZY0RYZXRVb01DNlZhQXBERHRGZFc5dGFOUjVPOHVtTUJiOGdVaXJrbDZwUFhEUmxJbktySzFKanRsQXBlaWFJTW9vN0tMQXZCUmEyZUNvT1R0elFvUmM3Skh2MzhyVjlOd3U2Y1huVWp3R202emFoMTNOYXJ1UzVmcVM1Y0h3aURIVHkwU1hyNlFJX2ROT1JFM1ZaWHVIYmh0RTRHZzFTSUxNNjZuc2I4b3VnS09XU2JINUJfaUI3ZUk2WGJqQ29qUF9fUtIB_gFBVV95cUxPVjVoVUhQWk9JN0NCeXdLTzdsX2dkZmxzOF9fdnJXZ2kyRW4xYW9UYnZqdkVIbDJra0ZnVnFaamk1OGJfcXJMX19mWFp4TUtmZVdOX2dyYUs0elJKY3cxWmFDTnJBU2xnSEt1Vy1TMVFhMHNyeFNNQkI4OWJEbjR5eVZtVkxRNWFfYkdBcTdOUHhNZzZmemJoVnN5azRDMkFubjVhbkw5cnl6bU5uVFc1SXdJTzBjLXFCU0g1ZlJHN0tlVFQzbU9NN1llbFctZjg0RzFsci1oQjFDaXFNSHg5MkprSU5CRVQzcGZ2WXlybkt1M2h1NVFSaTVnWXNpUQ?oc=5",
+    "title": "Reliance Industries share rebound is not over yet, says JPMorgan. Target price set at Rs 1,675",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "The Economic Times",
+     "StockAnalysis"
+    ],
+    "calls": 2,
+    "age_days": 5,
+    "stale": false
+   },
+   {
+    "firm": "Prabhudas Lilladher",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": 1490.0,
+    "prev_target": null,
+    "date": "2026-11-02",
+    "source": "Investment Guru India",
+    "url": "https://news.google.com/rss/articles/CBMixAFBVV95cUxPWHFZVFdCZTRzQUZJOC1CX2xQTmZybksyWl9UWTVFWkdNR3pmWE9nZFZuN2VHdkZTNlc5Sm1QZHVIMGQ1cDhYb2NMX3A4dDJvMHo0N3RMdDV5MDduTU0zUEY4X3QyTEFQYTlLTUdMcnVZSVJ1Vk5taVBoNnZBSlFfSzF0UVB2bTZ3WGdjMkt3dkJGbjJVNWt2bXlUM29oU2s4OEZRVTBPNDRsRGRoUXJRcUtHX09HTHhGcEhXNkZ4ay1yeVB2?oc=5",
+    "title": "Buy Reliance Industries Ltd for the Target Rs 1,490 by Prabhudas Liladhar Ltd",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "Investment Guru India",
+     "Trendlyne"
+    ],
+    "calls": 3,
+    "age_days": 22,
+    "stale": false
+   },
+   {
+    "firm": "Motilal Oswal",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": 1520.0,
+    "prev_target": null,
+    "date": "2026-11-02",
+    "source": "Investment Guru India",
+    "url": "https://news.google.com/rss/articles/CBMi0gFBVV95cUxPVUpDRHFwTXA5dy1pQ1Fjbnc0bGs4ZTV6dEh6alA3UHl1TDgzOFdOTEtvZV81cnp0TjZaaFlSRGdBU3ktVThCVjlOdW15MkdBQ0VRa2pHSVRlejN0dXRWQkFFWlgzZFRYUHdadldVbWx0QjJpQm1iUV9FLUE1ZmhBcFpWdjBwbXUwb3drTjVaVzUwbFJXSE14SFU5dFZBYUtGSE1vREFiSWYtSTFMZ0VOR3dwWVA3N2pzTkt5NzRpRTJYTkQ1MC1ua3RtcE9YU0J3a0E?oc=5",
+    "title": "Buy Reliance Industries Ltd For Target Rs.1,520 by Motilal Oswal Financial Services Ltd",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "Investment Guru India",
+     "Trendlyne"
+    ],
+    "calls": 3,
+    "age_days": 22,
+    "stale": false
+   },
+   {
+    "firm": "Emkay",
+    "analyst": null,
+    "rating": "Buy",
+    "prev_rating": null,
+    "stance": "favor",
+    "action": "maintains",
+    "target": 1550.0,
+    "prev_target": null,
+    "date": "2026-11-02",
+    "source": "StockAnalysis",
+    "url": "https://stockanalysis.com/quote/nse/RELIANCE/forecast/",
+    "kind": "rating",
+    "sources": [
+     "StockAnalysis",
+     "Investment Guru India"
+    ],
+    "calls": 2,
+    "age_days": 22,
+    "stale": false
+   },
+   {
+    "firm": "Goldman Sachs",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": null,
+    "prev_target": null,
+    "date": "2026-11-02",
+    "source": "Business Today",
+    "url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxQQlVsNDRxYzc1VHZUSHNOaGdDUzBKWC01SV8xcndsbnk5eXlERWM3RkF0blNIcFB4dVNhZ1IxZ1RjVWpTS0RMZlY5UDVEUGJkYUNqY3RxX1NPRjhUb2VZWGRhdk9OS25SWTc4WDhzYVBrOWxqNTd2Ny1fZzZPc2VxU0JQUFhkVnBmZVZGeDF5VGxQU1JGbW1YcmdPaklGR0pGRTJFdkFVYTl2VWUxazZkaVYwZm9RNnBPcmlCLW5QLXc3NVM0dXB4cGt1aWV4Z21iaXJaTEdPa1lHeUZyNERPbW40dDF1bjQ5UUl3MFpJLXJuWm9q0gH6AUFVX3lxTE01dnQ3SVh3dm1fcXpfYjgzU0FxamlidWRmeFRGZXBmQnZ1NEgyel9ZRjFkYXFkOU81cXlWUjJyUDQzRzJYOUY5NlEyMDBqLS1LSHVjVTZvZnliS3FicHJuZzBhUnhWdVVkR25Nc1JTSktmeE42Q2lpZFFPQk9mRjZWUmNNc0FBbWtwY2FaNmF2NDBiQmRkVkd0TzI3a0V4V1g4TjRIektMRkgtRkE3bWpRR01pdVh1cjBGZTFTY29xWVU5bHptQS1TMUsyVjBXYjRzRmVBVjNMa1dxa21ZaEg0dE9HNWdKMjViWmkzeFRBa3REZ3MwcFdIR3c?oc=5",
+    "title": "RIL shares jump 6%, add Rs 86,400 crore in m-cap; Goldman Sachs sets highest target, sees 58% upside",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "Business Today",
+     "India Infoline",
+     "StockAnalysis"
+    ],
+    "calls": 3,
+    "age_days": 22,
+    "stale": false
+   },
+   {
+    "firm": "Jefferies",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": 1530.0,
+    "prev_target": null,
+    "date": "2026-11-02",
+    "source": "The Financial Express",
+    "url": "https://news.google.com/rss/articles/CBMivgFBVV95cUxNZDdEcFlyYm85ZGMwTTQ1RVNJVjZtYUtiSUEzQ2ptMFN0TzIwU0lvdGsyQnF4V3NZV3ZwUUY0dm1hdE12RXFIWTAyMF83MFYwdi1WaUppZmNuYjRRaVl1MVljQmpQX0RDNUZSZmRUTkVvU2FwUjZGVkhiaFpXMWc1YkdjVDE2b0s4cnR1WVlOOGRja1pOME5yTkdtQk1SWjJXYUluUHplQ2U5SnNtMGl3aEd4OHRnMTBwREREdENR0gHEAUFVX3lxTE9sazJvb3l5cEZxa2NJTWdoS0NFTW0wSjFSRjRyTTFQbi1PNm1NRWZHREFScUZfcTNfYzh1OTFBWWRWM0M3aERzTEVfaVhuYzl6WVlURWF3clUzRUZDR2FVUU5VN19Cckt3MHEwdGw4anczM2ZKeVZvRnRNdDRXanA1QmVyeHMzbElXOVhYT1JSbTdQYVg5RkllcURGWEJTWWRJcnIyYWJNVXh3djRBTjkwUmstWm9BbTB4MnpRTllvUXpWeWE?oc=5",
+    "title": "RIL shares surge 8%: Why Jefferies sees 47% upside but Nomura cuts target by 7%",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "The Financial Express",
+     "TradingView",
+     "StockAnalysis"
+    ],
+    "calls": 3,
+    "age_days": 22,
+    "stale": false
+   },
+   {
+    "firm": "Nuvama",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": null,
+    "prev_target": null,
+    "date": "2026-11-01",
+    "source": "ET Now",
+    "url": "https://news.google.com/rss/articles/CBMiggJBVV95cUxNRk10dERraHhza05obDlfNHVUbWNNYk9GM18wR0dGY1cyYXFuMV9jSWNMY2VOSktOV1dBVk94Q0hkcVRYWC16YWRYTWRkRU95TE4ySndPQ2pMQjFRdlFxTURUMll0c2NKSUQ0cjFmX0lQTFQzRWFhR1NVdGdISi1jZTFIVkFPQU9mM2I1enFObWY4NHN2UmFsUHBMaEExZjZZc2hfT3NGMzZaQTJBNTFHdTVOUHVHbGRYeTd0YXVZYzc5SDR1REFaZmk2NDktZjNibTJISWNqd2xiZWdrVFI2WHgxeDZncnVIakpmc0RJUFl1NDJPWjBHZmVlN29BM3BobVHSAYcCQVVfeXFMTUo5bW15WG5OakhWRTBNRXUxX1NoeHRYeG5HZzNaMkEwWFhzSi10Ri1HNGRKRnFqUVczT01XaFpJSFlOYnIxZnNzSkl5SDREQU85NUVJdV9pWVpOZVluQmVuLVZyMmVQVGlnUTl2b1J5X3Vna1Z3aU5acEtYUGs2S1AzSFBUN2tNcWxPb0NDVkxvU2wtQUZPOFZ4SEZDTG5JQWtxVnZwZUViTnJ4bnM5TkU1QkZrNnlKLTJIR0RZX3I0VlgtZVdBOFJ6RTU4ZDBOWUljVjFZMUU3akRNNFhhT2E0eHBoSHFpb1ROV2p0TkVvLVZBYjlveVBTaWYtcmdPWUxVQ19rZE0?oc=5",
+    "title": "RIL share price: Can Mukesh Ambani's Reliance Industries deliver 46% returns? Nuvama retains BUY rating, revises target price",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "ET Now"
+    ],
+    "calls": 1,
+    "age_days": 23,
+    "stale": false
+   },
+   {
+    "firm": "Religare",
+    "analyst": null,
+    "rating": null,
+    "stance": null,
+    "action": null,
+    "target": null,
+    "prev_target": null,
+    "date": "2026-10-14",
+    "source": "Moneycontrol.com",
+    "url": "https://news.google.com/rss/articles/CBMi2wFBVV95cUxNbnB2LWcyVlZtVFhQUExaaDRhd1l3Q3VJT1NWSzkza1F5MU1ULWNEN2RzTGZVNlBoVE9iaXBJQ29LZHNaX01DMkJvazlWRzgxbmx5M05Rd1FSSEhxbldoWm5scDlwTVFWMV9tWEFpenlDRXVxbExhLS1iNTMyM09obTBIZWlySDZWbFM4RjdCTUN3bWxJX2NNRTRCcVJCOXBMM0VaNjlvVzVtMHloZFhaMGk1VUVOazh0QmxENnBWOU1IN1pwRjJVNXhKekdIOC1PdXpZR1VsS3p3OHfSAeABQVVfeXFMTjlhanlBYXNpMUNiZmFDSmxySUpHN1hZYzM3NEFCeUFBdWFFdHNweHpHRDVTOUt2T0s4RG5IeG1kUl9LNzk4Z1gwb08xUEQtV0pKdnlBVG1lS0VKUmxRb2RuUE05c3l3YzJlZ28wazBlQ2lHVzdpaC1rNXBGVXVhaklybWJLN1pvWlRkYjJtOTNwQlNNYkxsbkZoNktiLXVraE1IQXdsTXhTWVlxMWlRY2J1OXhzbHBldjQ4Vm9xbUo2R0tXYXdvWlpCZjhYV2tQYm9VclhLRGFrX2hrZDZyYzE?oc=5",
+    "title": "Jio listing could trigger 47% upside in Reliance Industries stock, says Religare",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "Moneycontrol.com"
+    ],
+    "calls": 1,
+    "age_days": 41,
+    "stale": false
+   },
+   {
+    "firm": "BOB Capital Markets",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": 1610.0,
+    "prev_target": null,
+    "date": "2026-06-22",
+    "source": "Trendlyne",
+    "url": "https://trendlyne.com/posts/5697255/reliance-industries-buy-to-drive-value-creation-over-long-term-through-5-pathways",
+    "kind": "report",
+    "note": null,
+    "sources": [
+     "Trendlyne",
+     "StockAnalysis"
+    ],
+    "calls": 4,
+    "age_days": 155,
+    "stale": false
+   },
+   {
+    "firm": "AUM Capital",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": 1797.0,
+    "prev_target": null,
+    "date": "2026-02-01",
+    "source": "Trendlyne",
+    "url": "https://trendlyne.com/posts/5517701/reliance-industries-ltd",
+    "kind": "report",
+    "note": null,
+    "sources": [
+     "Trendlyne"
+    ],
+    "calls": 1,
+    "age_days": 296,
+    "stale": true
+   },
+   {
+    "firm": "Geojit",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": "target cut",
+    "target": 1541.0,
+    "prev_target": null,
+    "date": "2026-01-30",
+    "source": "Trendlyne",
+    "url": "https://trendlyne.com/posts/5510236/reliance-industries-limited",
+    "kind": "report",
+    "note": null,
+    "sources": [
+     "Trendlyne"
+    ],
+    "calls": 1,
+    "age_days": 298,
+    "stale": true
+   }
+  ],
+  "views_total": 12,
+  "named": {
+   "n": 10,
+   "favor": 10,
+   "neutral": 0,
+   "against": 0,
+   "unrated": 2,
+   "recent": 8
+  },
+  "consensus": [
+   {
+    "source": "Trendlyne consensus",
+    "provider": "trendlyne",
+    "n": null,
+    "favor": null,
+    "neutral": null,
+    "against": null,
+    "label": "Buy",
+    "target_mean": 1610.0,
+    "target_low": null,
+    "target_high": null,
+    "as_of": "2026-12-02",
+    "url": "https://trendlyne.com/research-reports/stock/RELIANCE/",
+    "note": "Trendlyne's consensus target; it does not show the number of analysts free."
+   },
+   {
+    "source": "StockAnalysis (S&P Global)",
+    "provider": "stockanalysis",
+    "n": 25,
+    "strong_buy": 18,
+    "buy": 6,
+    "hold": 1,
+    "sell": 0,
+    "strong_sell": 0,
+    "favor": 24,
+    "neutral": 1,
+    "against": 0,
+    "label": "Strong Buy",
+    "target_mean": 1610.0,
+    "target_low": 1280.0,
+    "target_high": 1890.0,
+    "as_of": "2026-11-30",
+    "url": "https://stockanalysis.com/quote/nse/RELIANCE/forecast/",
+    "note": "Counts as of the latest month StockAnalysis shows."
+   },
+   {
+    "source": "Tickertape (Refinitiv)",
+    "provider": "tickertape",
+    "n": 25,
+    "favor": 24,
+    "neutral": null,
+    "against": null,
+    "not_favor": 1,
+    "buy_pct": 96.0,
+    "label": null,
+    "target_mean": null,
+    "target_low": null,
+    "target_high": null,
+    "as_of": null,
+    "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+    "note": "Tickertape shows the share with a buy rating; hold and sell are not split."
+   }
+  ],
+  "indicator": {
+   "basis": "named",
+   "source": null,
+   "n": 10,
+   "favor": 10,
+   "neutral": 0,
+   "against": 0,
+   "favor_pct": 100.0,
+   "neutral_pct": 0.0,
+   "against_pct": 0.0,
+   "net": 100,
+   "label": "Strongly in favour",
+   "tone": "up",
+   "enough": true,
+   "named_n": 10,
+   "text": "10 analysts and brokerages we found by name: 10 in favour, 0 neutral, 0 against."
+  },
+  "targets": {
+   "n": 6,
+   "median": 1540.0,
+   "low": 1490.0,
+   "high": 1675.0,
+   "upside_pct": 14.0,
+   "last_price": 1351.0,
+   "low_pct": 10.3,
+   "high_pct": 24.0
+  },
+  "covering": [],
+  "summary": {
+   "text": "Strongly in favour: 10 analysts and brokerages we found by name: 10 in favour, 0 neutral, 0 against. The median target of 6 recent targets is ₹1,540.00 (+14.0% from the last price), range ₹1,490.00 to ₹1,675.00. StockAnalysis (S&P Global) reports a consensus of Strong Buy from 25 analysts.",
+   "favor_points": [],
+   "against_points": [],
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false
+  },
+  "headlines_read": 32,
+  "headline_calls": 6,
+  "sources": [
+   {
+    "id": "trendlyne",
+    "name": "Trendlyne research reports",
+    "ok": true,
+    "items": 20,
+    "url": "https://trendlyne.com/research-reports/stock/RELIANCE/"
+   },
+   {
+    "id": "stockanalysis",
+    "name": "StockAnalysis (S&P Global)",
+    "ok": true,
+    "items": 5,
+    "count": 25,
+    "url": "https://stockanalysis.com/quote/nse/RELIANCE/forecast/"
+   },
+   {
+    "id": "tickertape",
+    "name": "Tickertape (Refinitiv)",
+    "ok": true,
+    "items": 25,
+    "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+    "error": null
+   },
+   {
+    "id": "headlines",
+    "name": "Google News headlines (all publishers)",
+    "ok": true,
+    "items": 32,
+    "url": "https://news.google.com/rss/search?q=%22Reliance+Industries%22+%28target+OR+rating+OR+brokerage+OR+upgrade+OR+downgrade%29+when%3A90d&hl=en-IN&gl=IN&ceid=IN:en"
+   },
+   {
+    "id": "et",
+    "name": "Economic Times broker calls",
+    "ok": true,
+    "items": 5
+   }
+  ],
+  "window_days": 365,
+  "headline_days": 90,
+  "min_analysts": 10,
+  "enough": true,
+  "note": "What analysts published, gathered from free sites and headlines: not a full consensus and not a forecast. It never changes a probability.",
+  "notes": [
+   "Headlines read by rules (Gemini is turned off (NSETRADER_GEMINI=0)): set GEMINI_API_KEY for Gemini to read and sum them up."
+  ],
+  "profile": {
+   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms.",
+   "source": "Tickertape",
+   "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+   "sector": "Oil & Gas - Refining & Marketing"
+  },
+  "as_of": "2026-11-24",
+  "symbol": "RELIANCE.NS"
  },
  "verdict": {
   "label": "Bullish",
