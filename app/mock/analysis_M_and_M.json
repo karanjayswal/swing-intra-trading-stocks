@@ -97,6 +97,34 @@
   "next_session_date": "2026-11-25",
   "flat_by": "15:05"
  },
+ "summary": {
+  "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Overall reading Bullish (agreement Low). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against. Median target ₹4,000.00 (+14.7%). About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it. Chart Bullish (75/100), trend up.",
+  "points": [
+   {
+    "tone": "positive",
+    "text": "Analysts strongly in favour: 9 of 10 in favour"
+   },
+   {
+    "tone": "positive",
+    "text": "Chart bullish, trend up"
+   },
+   {
+    "tone": "positive",
+    "text": "Results fair (69/100)"
+   }
+  ],
+  "about": {
+   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors.",
+   "source": "Tickertape",
+   "url": "https://www.tickertape.in/stocks/mahindra-and-mahindra-MAHM",
+   "sector": "Four Wheelers"
+  },
+  "engine": "rules",
+  "model": null,
+  "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+  "cached": false,
+  "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability."
+ },
  "odds": {
   "available": true,
   "method": "volatility-scaled pooled history (method V)",
@@ -3290,6 +3318,379 @@
    "Median of the 4 rupee targets ₹4,065.00 (+16.6% from ₹3,487.40).",
    "No bulk or block deal recorded; insider feed empty (incomplete)."
   ]
+ },
+ "analysts": {
+  "available": true,
+  "market": "NSE",
+  "currency": "INR",
+  "company": "Mahindra & Mahindra",
+  "ticker": "M&M.NS",
+  "views": [
+   {
+    "firm": "Motilal Oswal",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": null,
+    "prev_target": null,
+    "date": "2026-11-16",
+    "source": "CNBC TV18",
+    "url": "https://news.google.com/rss/articles/CBMilwJBVV95cUxQemxRb25VdWJ3SUtYN2NZWk12Nm5tam04UUMtUXFxNVdrXzhEaUVrUzZ5eG1rRWJyR0hZUmY2QjFCS0o0VGtuNGxpazByVWVROXpjTkp0eGlweHhzWmN4OFUyLXdPbThwR2dLSzhLYnRRajhzNkRvRVdHRmVpUHB2NVFidVg1djlDT3c4NnVlV1Y1N1RMRldhUG16Mlc2TWVEVmxOVW1ER2VZSXpSRi1mMXE4SGNoOWhMOFJ5Y1NRTUwxOEJBWmdzS255UmR1bmR5dldINzk4Ym92aUFROG50T3VJNTFpdzlsM2dxSG9Mcm5lMFdFYmdpTzVqR1VWWmJnSXQ1a2tnanlBVDdFOWdoUGlUQzEycUXSAZwCQVVfeXFMTTg2NFVycDd6ZzhVaDBsaXBGLXJCcHhXbURZZFlnZ0tqUTFQd21NSW9fSjRYWTdRWEV3YXA3cHktM1lULUR0clU4TGNqbnRUU0JYYUxXMjlKVS1Kc2VhcDNrb2JrOEt4RDFPZEV6d05VbkhMWk9SX3R5MzhsanNWNXZGQlJaT25lZTIyS1JHWkNmR3hOSGFSUEdSS2dGMFFIYTZhbmxudHYtT003N3pCbTBsV2Z0NUlKZHdJNjhaWG9hSmN3cTFZZ3doWGRVNGRvcmoydTYwVVItN1pNNW5hdHBqMjVvQ29fT2V0ZzhSeWJoRU5wTi0xSm1oU3g5SGxyU3RPUHhINWdGV1ppaE9KOFk3U1V0dkEzcXNnREw?oc=5",
+    "title": "9 stocks to buy for the long term: Motilal Oswal bullish on BEL, M&M and BSE; sees up to 45% upside",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "CNBC TV18",
+     "Trendlyne"
+    ],
+    "calls": 6,
+    "age_days": 8,
+    "stale": false
+   },
+   {
+    "firm": "ICICI Securities",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": 3800.0,
+    "prev_target": null,
+    "date": "2026-11-07",
+    "source": "Moneycontrol.com",
+    "url": "https://news.google.com/rss/articles/CBMiuAFBVV95cUxQb1diVjlDZDJuMXVPV2FZRWxSaHVlOGZyVElGWTlIRjhidlh3dlBHUFhBR2pzLUhIQVBWeGVoVkFxcE1qazNBTEU5SXkzTDJzOU1lU1FRaFpqNTdNUkQyNHIwV1J6emk5cG04SHlCWEc5dUVoaFVXRXhQUDVMTlM2OXVsLTFPdEItRWhkVkhHT01UbW9BYlNnWDdQRDhEcEtfWXQ0MkhZX0x0bk1KcmpYdHN0WnFYbWxY0gG-AUFVX3lxTE1UZ05Mck5adWl2eERGWWFFRjJiaEx4b1RPMjhLQlRrUmFXZjV0Mk5icGNnbGlEeTQ2X1V1OU5vQmo0VVY1RlhHdDNWZkU5aHAwckNYd3dGY0pPTWtOMkF3OFNhUmgyNTVKZmllWk0yQUVQYnl5VmVCdlNmUmtpZmxEeU1GdkNNMHpzX1U0NTQxY1ZkZVlTWnlEUWdKLW9vODY5QWRkYUVDa0d4SUk3QVJ2WnlzS0tWT21BbTRkT2c?oc=5",
+    "title": "Buy Mahindra and Mahindra; target of Rs 3800: ICICI Securities",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "Moneycontrol.com",
+     "Trendlyne"
+    ],
+    "calls": 6,
+    "age_days": 17,
+    "stale": false
+   },
+   {
+    "firm": "BOB Capital Markets",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": "target raised",
+    "target": 4387.0,
+    "prev_target": null,
+    "date": "2026-11-06",
+    "source": "Trendlyne",
+    "url": "https://trendlyne.com/posts/5938524/mahindra-mahindra-buy-tractor-segment-muted-auto-to-continue-the-healthy-path-buyautomotive-momentum-strong-pacing-above-supply-volumes-up-26-yoy-driving-revenue-by-36-yoy-5-price-hike-support-realisationsview-report",
+    "kind": "report",
+    "note": null,
+    "sources": [
+     "Trendlyne"
+    ],
+    "calls": 3,
+    "age_days": 18,
+    "stale": false
+   },
+   {
+    "firm": "Choice",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": 4000.0,
+    "prev_target": null,
+    "date": "2026-11-06",
+    "source": "Investment Guru India",
+    "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxQQlAwbDM4UE1HNmdoSjI1WlVhdUxIVHpxV0l3MGstN0JzbXBWWUVwM1VUNUVhNzZ5UlJFcDI5aEhGWXdaTHo2SWhzdzFldktVbEJnU2VvdTAtNm5oNHpsQnhwRTlVcmh2cnh1WXE0SVJkenpIZ0FxYnF0dzV3bHlySEpjUm80czNiMlJUSlZYU1lOcHRNRnd3RnhXZkFfRUJiUGFGdW5qNFQzZlRuR0pWNllWRFhqMmNUN1dFNmU5eWFOTDlTTnRIRW8zVEhzLUV3?oc=5",
+    "title": "Buy Mahindra & Mahindra Ltd for the Target Rs. 4,000 by Choice Institutional Equities Ltd",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "Investment Guru India"
+    ],
+    "calls": 1,
+    "age_days": 18,
+    "stale": false
+   },
+   {
+    "firm": "Elara",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": 4130.0,
+    "prev_target": null,
+    "date": "2026-11-06",
+    "source": "Investment Guru India",
+    "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNRlJJcWV4cXhnR0hGSnFnbjQzb2hacFI5SldBZFVpVDkyZnZLQWNZa0Z5YVhXS2QtZDBLeE54SXdzZUR4dUdwdkdxYl8xVUY2a1FsMV9kd0lJWDRQMmZNV1ZIREFBa3BKYjg4YXhydjVCMEE3T211OGpudnkzTVI4ZlJVakJHQlZ4eU90RUVMbzlZRERER2c4bVFucklJSmtXVGlpWWNlcF9pZ1pDdFdscA?oc=5",
+    "title": "Buy Mahindra & Mahindra Ltd for Target Rs 4,130 by Elara Capital",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "Investment Guru India"
+    ],
+    "calls": 1,
+    "age_days": 18,
+    "stale": false
+   },
+   {
+    "firm": "Bajaj Broking",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": null,
+    "target": null,
+    "prev_target": null,
+    "date": "2026-11-03",
+    "source": "CNBC TV18",
+    "url": "https://news.google.com/rss/articles/CBMiwwFBVV95cUxQblMwMnJWQUVlWE5oZGdLdnMtQmRvOWZqVmlTQ2s1aG1Da3p5N1pNeEh4MDJsVUlsa2ZRMmJGUUl0ZmZZT1cwRVJUZmxqMENFNUdxQzFaU3BpX3BNd3dKbEotTDBGUVM3dzVGVFVJUWdxNV9zLXZNVTFMZEJvZUFBT2Y0UVJiUk9Mb29OZVoxVHBoQXRVZFRYSlVqYlBxNk81U2FaSE80ak9sVENXSF9NSURCelZWR3BJRUgxZERHazM3dmfSAcgBQVVfeXFMTzhuaklvU0VGakU1TkgxX1JMYVVQUjdYaGRlZ1oyVHNiNzRocUItU19OMUhWSGltSndMcWllRWtnOEdFbkFXaFRYQWlZb0RHaFpsRmNTZUd3OUZlbzVsTGZFREJFVXI5eVJMbG1CdkdxMTNEdUJoSW5MSnZ6SzMxenUwa1k3NWFpV2VWZXE2OG5MX1diVEFjVkRMdHJRRlE2SEsxdmpJZXd5NmpDN2JQLVlTeHRmSmpJT09KSk1rbFhSdG5UeGJHRDM?oc=5",
+    "title": "9 Stocks to Buy for Diwali 2026: Bajaj Broking picks M&M, ICICI Bank, Adani Power; check upside",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "CNBC TV18"
+    ],
+    "calls": 1,
+    "age_days": 21,
+    "stale": false
+   },
+   {
+    "firm": "Axis Securities",
+    "analyst": null,
+    "rating": null,
+    "stance": "favor",
+    "action": null,
+    "target": 4377.0,
+    "prev_target": null,
+    "date": "2026-11-02",
+    "source": "Investment Guru India",
+    "url": "https://news.google.com/rss/articles/CBMi0AFBVV95cUxPbUlmbERoRzN4cXgtV01GSm9hYlhubTFneUVtZmowWmNscG9KUUFSQkk5UHhEbERHWGxrQlVydkdwWHVSX3d2Sm5DQlBSQndDWGV2dGlLQjRoZjh3dGxQU0ZvMXgtYWt6RlhfZ0tsdVNyN3J6c3p1NW4ybG95SlYwSm1seDN0WDl0Y2pMYkJ6d3RiQm9aSTY0WWtaYTlJY3lYMEZ1dkdPOUJ6OWhrQmNQMmNRbkVuR2xoYUpWQXFRM1lQc2dXdnBiejZYUXdQVFdv?oc=5",
+    "title": "Diwali Picks 2026 : Mahindra & Mahindra Ltd for the Target Rs.4,377 by Axis Securities Ltd",
+    "kind": "headline",
+    "read_by": "rules",
+    "sources": [
+     "Investment Guru India"
+    ],
+    "calls": 1,
+    "age_days": 22,
+    "stale": false
+   },
+   {
+    "firm": "Anand Rathi",
+    "analyst": null,
+    "rating": "Hold",
+    "stance": "neutral",
+    "action": "downgrade",
+    "target": 3675.0,
+    "prev_target": null,
+    "date": "2026-07-30",
+    "source": "Trendlyne",
+    "url": "https://trendlyne.com/posts/5757285/growth-to-taper-down-limited-upside-potential-maintain-hold",
+    "kind": "report",
+    "note": null,
+    "sources": [
+     "Trendlyne"
+    ],
+    "calls": 1,
+    "age_days": 117,
+    "stale": false
+   },
+   {
+    "firm": "Geojit",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": "target cut",
+    "target": 3508.0,
+    "prev_target": null,
+    "date": "2026-06-10",
+    "source": "Trendlyne",
+    "url": "https://trendlyne.com/posts/5687731/mahindra-and-mahindra-limited",
+    "kind": "report",
+    "note": null,
+    "sources": [
+     "Trendlyne"
+    ],
+    "calls": 1,
+    "age_days": 167,
+    "stale": false
+   },
+   {
+    "firm": "FundsIndia",
+    "analyst": null,
+    "rating": "Buy",
+    "stance": "favor",
+    "action": "target cut",
+    "target": 3573.0,
+    "prev_target": null,
+    "date": "2026-04-24",
+    "source": "Trendlyne",
+    "url": "https://trendlyne.com/posts/5691518/bold-by-design",
+    "kind": "report",
+    "note": null,
+    "sources": [
+     "Trendlyne"
+    ],
+    "calls": 1,
+    "age_days": 214,
+    "stale": true
+   }
+  ],
+  "views_total": 10,
+  "named": {
+   "n": 10,
+   "favor": 9,
+   "neutral": 1,
+   "against": 0,
+   "unrated": 0,
+   "recent": 9
+  },
+  "consensus": [
+   {
+    "source": "Trendlyne consensus",
+    "provider": "trendlyne",
+    "n": null,
+    "favor": null,
+    "neutral": null,
+    "against": null,
+    "label": "Buy",
+    "target_mean": 4002.58,
+    "target_low": null,
+    "target_high": null,
+    "as_of": "2026-12-02",
+    "url": "https://trendlyne.com/research-reports/stock/M%26M/",
+    "note": "Trendlyne's consensus target; it does not show the number of analysts free."
+   },
+   {
+    "source": "StockAnalysis (S&P Global)",
+    "provider": "stockanalysis",
+    "n": 36,
+    "strong_buy": 28,
+    "buy": 6,
+    "hold": 2,
+    "sell": 0,
+    "strong_sell": 0,
+    "favor": 34,
+    "neutral": 2,
+    "against": 0,
+    "label": "Strong Buy",
+    "target_mean": 4003.0,
+    "target_low": 3224.0,
+    "target_high": 4650.0,
+    "as_of": "2026-12-01",
+    "url": "https://stockanalysis.com/quote/nse/M%26M/forecast/",
+    "note": "Counts as of the latest month StockAnalysis shows."
+   },
+   {
+    "source": "Tickertape (Refinitiv)",
+    "provider": "tickertape",
+    "n": 36,
+    "favor": 34,
+    "neutral": null,
+    "against": null,
+    "not_favor": 2,
+    "buy_pct": 94.4,
+    "label": null,
+    "target_mean": null,
+    "target_low": null,
+    "target_high": null,
+    "as_of": null,
+    "url": "https://www.tickertape.in/stocks/mahindra-and-mahindra-MAHM",
+    "note": "Tickertape shows the share with a buy rating; hold and sell are not split."
+   }
+  ],
+  "indicator": {
+   "basis": "named",
+   "source": null,
+   "n": 10,
+   "favor": 9,
+   "neutral": 1,
+   "against": 0,
+   "favor_pct": 90.0,
+   "neutral_pct": 10.0,
+   "against_pct": 0.0,
+   "net": 90,
+   "label": "Strongly in favour",
+   "tone": "up",
+   "enough": true,
+   "named_n": 10,
+   "text": "10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against."
+  },
+  "targets": {
+   "n": 7,
+   "median": 4000.0,
+   "low": 3508.0,
+   "high": 4387.0,
+   "upside_pct": 14.7,
+   "last_price": 3487.4,
+   "low_pct": 0.6,
+   "high_pct": 25.8
+  },
+  "covering": [],
+  "summary": {
+   "text": "Strongly in favour: 10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against. The median target of 7 recent targets is ₹4,000.00 (+14.7% from the last price), range ₹3,508.00 to ₹4,387.00. Recent changes: BOB Capital Markets (target raised, Buy, 2026-11-06); Anand Rathi (downgrade, Hold, 2026-07-30); Geojit (target cut, Buy, 2026-06-10). StockAnalysis (S&P Global) reports a consensus of Strong Buy from 36 analysts.",
+   "favor_points": [],
+   "against_points": [],
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false
+  },
+  "headlines_read": 0,
+  "headline_calls": 0,
+  "sources": [
+   {
+    "id": "trendlyne",
+    "name": "Trendlyne research reports",
+    "ok": true,
+    "items": 20,
+    "url": "https://trendlyne.com/research-reports/stock/M%26M/"
+   },
+   {
+    "id": "stockanalysis",
+    "name": "StockAnalysis (S&P Global)",
+    "ok": true,
+    "items": 0,
+    "count": 36,
+    "url": "https://stockanalysis.com/quote/nse/M%26M/forecast/"
+   },
+   {
+    "id": "tickertape",
+    "name": "Tickertape (Refinitiv)",
+    "ok": true,
+    "items": 36,
+    "url": "https://www.tickertape.in/stocks/mahindra-and-mahindra-MAHM",
+    "error": null
+   },
+   {
+    "id": "headlines",
+    "name": "Google News headlines (all publishers)",
+    "ok": true,
+    "items": 0,
+    "url": "https://news.google.com/rss/search?q=%22Mahindra+%26+Mahindra%22+%28target+OR+rating+OR+brokerage+OR+upgrade+OR+downgrade%29+when%3A90d&hl=en-IN&gl=IN&ceid=IN:en"
+   },
+   {
+    "id": "et",
+    "name": "Economic Times broker calls",
+    "ok": true,
+    "items": 6
+   }
+  ],
+  "window_days": 365,
+  "headline_days": 90,
+  "min_analysts": 10,
+  "enough": true,
+  "note": "What analysts published, gathered from free sites and headlines: not a full consensus and not a forecast. It never changes a probability.",
+  "notes": [
+   "Headlines read by rules (Gemini is turned off (NSETRADER_GEMINI=0)): set GEMINI_API_KEY for Gemini to read and sum them up."
+  ],
+  "profile": {
+   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors.",
+   "source": "Tickertape",
+   "url": "https://www.tickertape.in/stocks/mahindra-and-mahindra-MAHM",
+   "sector": "Four Wheelers"
+  },
+  "as_of": "2026-11-24",
+  "symbol": "M&M.NS"
  },
  "verdict": {
   "label": "Bullish",
