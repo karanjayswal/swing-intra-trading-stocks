@@ -29,7 +29,10 @@ held more or less of, and recent headlines next to the odds. It is kept apart fr
 A second tab, **Analyze a stock**, takes one company name ("reliance", "tata motors", "m&m") and writes
 one honest page about it: the chance of a move measured from history (with the base rate of a typical
 stock next to it), the chart with Smart Money Concepts, the results NSE has on file, the news and what
-the big money did. See [Analyze a stock](#analyze-a-stock-the-second-tab).
+the big money did, with a short summary of the stock and **what analysts say**: views of named brokerages
+and banks gathered from free sites (at least 10 where they exist), summed up by Gemini, with a count of how
+many are in favour and how many against. A switch on the same tab analyzes a **US stock** (AAPL, "apple",
+BRK.B) the same way, in dollars. See [Analyze a stock](#analyze-a-stock-the-second-tab).
 
 > Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and
 > unofficial. Probabilities are simulations from past prices, not promises. SEBI's own study found that
@@ -116,6 +119,7 @@ python3 -m nsetrader livecheck HDFCBANK.NS --entry 818.95 --stop 812.6 --target 
 # US stocks: $10,000, +5% in 2 weeks, at most $100 at risk (the S&P 100 by default)
 python3 -m nsetrader us --capital 10000 --pct 5 --horizon 2w --risk 100
 python3 -m nsetrader us status                                     # is NYSE open, in ET and IST
+python3 -m nsetrader us analyze apple --pct 5 --horizon 1w         # one US stock in depth, analysts included
 ```
 
 `pick --no-live-check` skips the check against today's session (`NSETRADER_LIVECHECK=0` does the same),
@@ -229,6 +233,7 @@ bottom:
 | part | what it shows |
 | --- | --- |
 | **Header** | last price (delayed), the day's change and where it sits in its 52-week range |
+| **Summary** | what the company does (its description from Tickertape, Nasdaq for US stocks) and three to five plain sentences that sum up the page, with a few key points; written by Gemini from the page's own facts when a key is set, by simple rules without one |
 | **Verdict** | Bullish / Neutral / Bearish from four readings (technical, news, big money, fundamentals) weighted by your horizon, an agreement score (how strongly and consistently they point the same way; **not a probability**), and which readings had no data |
 | **How far could it go?** | "Will it go up by [5]% in [1 week]?" answered as **about N%**, a grid of the chance of touching +X% within 1 day, 1 week, 2 weeks, 1 month and 3 months, the moves reached with 80 / 50 / 20% confidence, and (behind a toggle) the chance of closing at or above a level and of dipping |
 | **Chart** | daily, 60-minute and 15-minute candles with Smart Money Concepts drawn on them: order blocks and fair value gaps as boxes, BOS / CHoCH lines, liquidity pools as dashed lines, sweeps as markers |
@@ -236,6 +241,13 @@ bottom:
 | **Fundamentals** | the quarterly results NSE has on file (XBRL), P/E against the sector index, P/B, ROE, debt, dividend yield, shareholding (promoter, FII, DII, mutual funds, retail) with quarter-on-quarter changes and pledges, and a 0-100 score that counts only items the filings answer (no score below 50 points of coverage) |
 | **News** | The Economic Times headlines that name the company (one source, each story once; Gemini reads each headline's sentiment when a key is set) and the company's own NSE filings, scored, merged by story, and upcoming results dates |
 | **Big money** | broker calls and targets found in headlines (shown with their source; "from headlines, not a full analyst consensus"), FII / DII / mutual fund holding changes, bulk and block deals, insider (PIT) and takeover (SAST) filings, and the day's market-wide FII / DII flow as context |
+| **What analysts say** | one view per brokerage or bank (its latest rating and target, with the date and a link) from Trendlyne research reports, StockAnalysis (S&P Global's count), Tickertape's count and headlines from every publisher (for US stocks: Nasdaq, Finviz, StockAnalysis, Zacks Rank and headlines); a bar of how many are **in favour, neutral and against** (the named views when there are 10 or more, else the largest count a site reports, and it says which), the median and range of targets, and a summary of what they say. Shown beside the verdict: it does not vote and never changes a probability |
+
+**US stocks on the same tab.** Switch to **US (NYSE / Nasdaq)** and type a ticker or a name. The US page shows
+the same parts in dollars, with New York times and IST: summary, verdict (technical, SEC fundamentals, 13F
+filers, news), how far it could go (simulated from the stock's own two years, with the S&P 500 itself as the
+base rate; not back-tested on US history yet, and the page says so), what analysts say, the chart, technical,
+fundamentals, 13F holdings and Nasdaq headlines.
 
 **How to read the odds honestly.** Every probability on the page comes from one method only (method V):
 the stock's move is measured in units of its own daily range (ATR) and read against about 11 lakh past
@@ -373,6 +385,7 @@ section 8 and `docs/skills/*.md`.
 | Google Gemini API (optional, your key) | reads the sentiment of each headline and a short world / India digest | only public headlines are sent; answers cached 24 h; at most 30 calls an hour by default; without a key a built-in word list answers |
 | Nasdaq and CNBC (US tab) | US daily bars | Nasdaq first, CNBC if it fails |
 | SEC EDGAR (US tab) | US company fundamentals and 13F holdings of large investors | public filings, paced under SEC's limit |
+| Trendlyne, StockAnalysis, Tickertape (NSE) and Nasdaq, Finviz, StockAnalysis, Zacks (US), plus Google News headlines from every publisher | "what analysts say": named firms' ratings and targets, and analyst counts | one stock at a time, cached 6 h (headlines 1 h), one request a second to each HTML site; StockAnalysis's terms allow only personal manual use (and crawlers that follow robots.txt) and Trendlyne's forbid republishing: the owner chose to keep them on; switch any off with `NSETRADER_ANALYST_SOURCES=-finviz,-trendlyne` (docs/design/analysts.md §2) |
 
 All data is **free, delayed and unofficial**. It is good enough to plan; it is not a live trading feed.
 Check the price in your broker's app before you place anything. Each result lists which provider served
@@ -401,7 +414,8 @@ NSETRADER_LIVE=1 python3 -m unittest discover -s tests -t .   # adds the network
 
 The offline suite runs on real market data saved in `tests/fixtures/` (NIFTY 50 daily bars for two years
 and 5-minute bars for 15 stocks, captured 24 Nov 2026; NSE filings, news and deal answers for the analysis
-tab in `tests/fixtures/stock/` and `tests/fixtures/fundamentals/`), with the clock pinned. To replay a past moment by
+tab in `tests/fixtures/stock/` and `tests/fixtures/fundamentals/`; the analyst pages in `tests/fixtures/analysts/`
+and `tests/fixtures/us/analysts/`), with the clock pinned. To replay a past moment by
 hand:
 
 ```sh
@@ -419,10 +433,11 @@ The same app runs as one Vercel Python Function (`api/index.py`, configured by `
 
    | variable | |
    | --- | --- |
-   | `GEMINI_API_KEY` | **required for Gemini** news sentiment (your Google AI Studio key). Without it the site works and the news is read by the built-in word list |
+   | `GEMINI_API_KEY` | **required for Gemini** news sentiment, the analysts summary and the stock summary (your Google AI Studio key). Without it the site works: the news is read by the built-in word list and the summaries by simple rules |
    | `GEMINI_MODEL` | optional, default `gemini-flash-lite-latest` |
    | `GEMINI_MAX_CALLS_PER_HOUR` | optional, default 30 per instance; set it lower to protect your Gemini quota on a public site |
    | `NSETRADER_ACCESS_KEY` | optional: with it, the browser asks for the key (any user name, the key as the password). Without it the site is public and anyone with the URL can run scans |
+   | `NSETRADER_ANALYST_SOURCES` | optional: which analyst sites to read, `all` by default; `-finviz,-trendlyne` turns two off, `none` all (docs/design/analysts.md §2) |
 
    Nothing else is needed: the market data, the news and the US prices are free and need no keys. There
    is no `.env` on Vercel, and `.env` must never be committed (it is in `.gitignore`).
@@ -465,12 +480,14 @@ nsetrader/     the engine (stdlib only): net, market (IST, NSE calendar, ticks),
                setups, simulate, costs (Indian charges, sizing), picker, cli; for the analysis tab:
                search (name -> .NS), analyze (the orchestrator), odds (method V, tables in
                data/excursion_tables.json), smc, fundamentals + xbrl, newsscore, bigmoney; livecheck
-               (today's session), newsfeed (The Economic Times), gemini (sentiment), newspicks, env (.env)
-nsetrader/us/  US stocks only (NYSE / Nasdaq, dollars, ET), kept apart from the NSE engine
+               (today's session), newsfeed (The Economic Times), gemini (sentiment), newspicks, env (.env);
+               analysts (what analysts say, NSE), analystcore + stocksummary (market-neutral, shared with US)
+nsetrader/us/  US stocks only (NYSE / Nasdaq, dollars, ET), kept apart from the NSE engine; analyze, analysts,
+               odds and search for the US analysis page
 scripts/       build_excursion_tables.py (rebuilds the odds tables; refresh yearly)
 app/           the local web app: server.py + static/ (plain JavaScript, no build) + mock/ samples
 .claude/skills/ the trader-* skills
-docs/          DESIGN.md (the full contract), design/ (live check, news, today's data, US), research notes,
+docs/          DESIGN.md (the full contract), design/ (live check, news, today's data, US, analysts), research notes,
                per-skill notes, screenshots
 tests/         unittest suites and the saved real-data fixtures
 ```
