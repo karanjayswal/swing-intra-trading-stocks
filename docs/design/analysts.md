@@ -129,7 +129,7 @@ fold in its ET broker calls.
 ## 5. Analyze a US stock (`nsetrader/us/analyze.py`)
 
 US rules as us.md §1 (dollars, ET with IST, NYSE calendar, long only, daily bars). Pipeline and stages:
-`Search, Prices, Technical, Odds, Fundamentals, Analysts, 13F, News, Verdict, Summary`.
+`Search, Prices, Technical, SMC, Odds, Fundamentals, Analysts, 13F, News, Verdict, Summary`.
 
 - **Search**: `us.search.resolve`: an exact ticker wins (`aapl`, `brk-b`, `BRK/B` -> `BRK.B`); names match the
   S&P 100 first, then SEC's `company_tickers.json` (cached 7 days, retried after 10 minutes when SEC did not answer),
@@ -138,6 +138,15 @@ US rules as us.md §1 (dollars, ET with IST, NYSE calendar, long only, daily bar
 - **Prices**: `us.prices.load` (Nasdaq, then CNBC) and SPY (`assetclass="etf"`: Nasdaq's historical API needs it).
 - **Technical** (0-100): trend 35 (EMA 20/50/200 as the picker), RSI zone 20, 3-month return vs SPY 20, volume 10,
   position in the 52-week range 15 (over the parts with data); >= 60 Bullish, <= 40 Bearish; the picker's setups.
+- **SMC** (`us/smc.py`, added 2026-12-02 on the owner's request): the NSE engine `nsetrader.smc` (pure price
+  structure: pivots, BOS / CHoCH, order blocks, fair value gaps, liquidity and sweeps, premium / discount, OTE) run
+  on the daily bars through a small adapter (`BarsSeries`: 12:00 UTC per session date), worded in dollars via
+  `smc.money_format` (a per-thread context; NSE text unchanged) and with its own evidence note: "SMC levels are
+  descriptive. They have not been tested on US history; on NSE history they did not improve the odds of a rise
+  beyond chance ... They never change the chances above." 1D only (US bars are daily). The block is the NSE
+  timeframe block plus `drawables["1d"]` clipped to the chart's 260 bars; the page draws it on the daily chart
+  with the NSE overlay primitive and lists it in the "Technical + SMC" card. It does not enter the technical
+  score or the verdict.
 - **Odds** (`us.odds`): 3,000 block-bootstrap paths (blocks of 5 consecutive daily bars of the last 500, seeded by
   ticker and last date) of 63 sessions; touch / close-at / dip probabilities for 1 day, 1 week, 2 weeks, 1 month,
   3 months x +1, 2, 3, 5, 7.5, 10, 15, 20, 30%; the 80 / 50 / 20% upside per horizon; the base rate is the same on
@@ -146,10 +155,11 @@ US rules as us.md §1 (dollars, ET with IST, NYSE calendar, long only, daily bar
 - **Fundamentals** (SEC 0-100 with coverage), **13F** (copycat signal), **News** (Nasdaq RSS, 14 days), as the picker.
 - **Verdict**: the picker's four signals (us.md §5 step 8) with this page's technical score; analysts shown apart.
 - **Summary**: as §4 with the Nasdaq description.
-- **Chart**: the last 260 daily bars with EMA 20/50/200 in the result (`chart.bars`), no SMC (NSE only).
+- **Chart**: the last 260 daily bars with EMA 20/50/200 in the result (`chart.bars`); the SMC overlay comes from
+  `smc.drawables["1d"]`.
 
 Result keys (`KEYS`): `ok, kind ("us-analysis"), market ("US"), generated_at {et, ist, text}, query, ticker, name,
-sector, industry, cik, alternatives, price, market_status, summary, analysts, odds, technical, fundamentals,
+sector, industry, cik, alternatives, price, market_status, summary, analysts, odds, technical, smc, fundamentals,
 copycat, news, verdict, chart, warnings, notes {lrs, probability, analysts}, data {providers, timings_s, offline,
 notes, price_error}, disclaimer` (nsetrader.DISCLAIMER + DISCLAIMER_US). `offline=` reads every request from a
 folder laid out like `tests/fixtures/us/` (analyst pages under `analysts/`). Hosted: `deadline_s` 240.
