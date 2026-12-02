@@ -28,7 +28,8 @@ adapted to the Indian market. The full contract every module follows is in
   Only the "what analysts say" block reads headlines from every publisher (docs/design/analysts.md).
 - **US stocks:** `nsetrader/us` is US-only (NYSE/Nasdaq, dollars, ET) and isolated: NSE modules never
   import it and it changes no NSE rule (docs/design/us.md). It may use the market-neutral `analystcore` and
-  `stocksummary`, which import only `net`, `env` and `gemini`.
+  `stocksummary`, which import only `net`, `env` and `gemini`, and `us/smc` runs the `smc` engine on daily bars
+  in dollars (its note: not tested on US history).
 - **Tests:** `python3 -m unittest discover -s tests -t .` runs offline on fixtures in `tests/fixtures/`.
   Tests that touch the network run only when `NSETRADER_LIVE=1`.
 - **Honesty:** probabilities are simulations from the stock's own history, never promises. Every
