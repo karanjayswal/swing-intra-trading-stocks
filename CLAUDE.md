@@ -25,8 +25,10 @@ adapted to the Indian market. The full contract every module follows is in
   keyless); Yahoo answers HTTP 429 here and is used only when named in `$NSETRADER_PROVIDERS`.
 - **News:** headlines from The Economic Times only, plus NSE filings; sentiment from Gemini
   (`GEMINI_API_KEY`) or the lexicon without a key; it never changes a probability (docs/design/news.md).
+  Only the "what analysts say" block reads headlines from every publisher (docs/design/analysts.md).
 - **US stocks:** `nsetrader/us` is US-only (NYSE/Nasdaq, dollars, ET) and isolated: NSE modules never
-  import it and it changes no NSE rule (docs/design/us.md).
+  import it and it changes no NSE rule (docs/design/us.md). It may use the market-neutral `analystcore` and
+  `stocksummary`, which import only `net`, `env` and `gemini`.
 - **Tests:** `python3 -m unittest discover -s tests -t .` runs offline on fixtures in `tests/fixtures/`.
   Tests that touch the network run only when `NSETRADER_LIVE=1`.
 - **Honesty:** probabilities are simulations from the stock's own history, never promises. Every
@@ -35,3 +37,8 @@ adapted to the Indian market. The full contract every module follows is in
   + `xbrl`, `newsscore`, `bigmoney`. Probabilities come from `odds` (method V) only, as "about N%" with the
   horizon and the base rate, never "will"; SMC, news, fundamentals, broker calls and the verdict never change
   a probability, and every SMC text carries `smc.EVIDENCE_NOTE`. No new Moneycontrol endpoints for this tab.
+- **Analysts and summary (docs/design/analysts.md), NSE and US:** `analysts` / `us/analysts` (Trendlyne,
+  StockAnalysis, Tickertape, Nasdaq, Finviz, Zacks, Google News; switch with `NSETRADER_ANALYST_SOURCES`, the
+  owner chose all on), `analystcore` (one view per firm, favour / neutral / against, at least 10 analysts or the
+  site count it used), `stocksummary`. Gemini sums up, the rules without a key. Shown beside the verdict: they
+  never vote and never change a probability. The US page is `us/analyze` (`#analyze/us/<TICKER>`).
