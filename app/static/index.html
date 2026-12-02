@@ -83,6 +83,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 9.5h9M7.5 13h9M7.5 16.2h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <span>News</span>
     </a>
+    <a class="tab" href="#heatmap" data-tab="heatmap">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="4.5" width="9" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14.5" y="4.5" width="6" height="5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14.5" y="11.5" width="6" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="14.5" width="9" height="5" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+      <span>Heat map</span>
+    </a>
     <a class="tab" href="#us" data-tab="us">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12h17M12 3.5c2.6 2.4 3.8 5.2 3.8 8.5s-1.2 6.1-3.8 8.5c-2.6-2.4-3.8-5.2-3.8-8.5S9.4 5.9 12 3.5z" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
       <span>US stocks</span><span class="tab__tag">US only</span>
@@ -276,6 +280,8 @@
 
 <main class="layout us" id="us-tab" aria-labelledby="us-title" hidden></main>
 
+<main class="hm" id="heatmap-tab" aria-labelledby="hm-title" hidden></main>
+
 <footer class="footer" role="contentinfo">
   <div class="footer__inner">
     <p class="footer__disclaimer" id="disclaimer">Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises.</p>
@@ -301,5 +307,6 @@
 <script src="/static/analyze.js"></script>
 <script src="/static/news.js"></script>
 <script src="/static/us.js"></script>
+<script src="/static/heatmap.js"></script>
 </body>
 </html>
