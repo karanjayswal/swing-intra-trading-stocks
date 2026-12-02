@@ -293,6 +293,32 @@ More: [SMC chips on the candidates](docs/screenshots/find-smc-light-desktop.png)
 [the chart, dark](docs/screenshots/find-smc-chart-dark-desktop.png),
 [phone](docs/screenshots/find-smc-dark-phone.png), [the filter on](docs/screenshots/find-smc-filter-light-desktop.png).
 
+## Heat map (India and US)
+
+The **Heat map** tab (`#heatmap`, `#heatmap/us`) draws every stock of NIFTY 50 / 100 / 200 / 500, the S&P 100 or the
+500 largest US companies as one tile: the bigger the company, the bigger the tile; the colour is its move over 1D,
+1W, 1M, 3M, 6M, YTD or 1Y. You can also colour by the move against the index (relative strength) or against the
+stock's own usual move (to spot moves that are large *for that stock*), switch to equal tile sizes (a few giants
+dominate a cap-sized map), and use a blue / orange palette for red-green colour blindness.
+
+Around the map:
+- **Breadth:** how many rose and fell, the size-weighted move against the typical stock and the index, the share above
+  their 20-day average, and which stocks contributed the points ("narrow move" when a few giants set the colour).
+- **Lists:** leaders, laggards, strong stocks in the strongest sectors, stocks near their 52-week high, unusual moves
+  and unusual volume.
+- **Sector table:** NSE sector indices or the US SPDR sector ETFs over every period, each labelled Leading, Weakening,
+  Lagging or Improving against NIFTY 50 / SPY over 1 month and 1 week.
+- **Sector drill-down:** choose a sector in that table to see the heat map of its own stocks (the 20 largest by
+  weight when it has more): NSE's member list for each sector index, or the fund's holdings and weights for the US
+  sector ETFs and QQQ.
+- **How to use it:** breadth first, then sectors over two windows, then strong stocks in strong sectors. Read one day's
+  colour as mostly noise, then open the stock in **Analyze** for the odds. Sources are on the page.
+
+The colours describe the past. The heat map is not a forecast and never changes a probability. Data: NSE's daily
+archive files (market cap, bhavcopy, 52-week highs, index closes; live delayed prices for NIFTY 50 / 100 during the
+session), and Nasdaq's screener plus daily bars for the US. API: `GET /api/heatmap?universe=nifty50&period=1m`,
+`GET /api/us-heatmap?universe=sp100&period=1w`. Contract: [docs/design/heatmap.md](docs/design/heatmap.md).
+
 ## Indian market rules it follows
 
 - **India Standard Time** (IST, UTC+05:30, no daylight saving) everywhere.
@@ -482,13 +508,14 @@ nsetrader/     the engine (stdlib only): net, market (IST, NSE calendar, ticks),
                search (name -> .NS), analyze (the orchestrator), odds (method V, tables in
                data/excursion_tables.json), smc, fundamentals + xbrl, newsscore, bigmoney; livecheck
                (today's session), newsfeed (The Economic Times), gemini (sentiment), newspicks, env (.env);
-               analysts (what analysts say, NSE), analystcore + stocksummary (market-neutral, shared with US)
+               analysts (what analysts say, NSE), analystcore + stocksummary (market-neutral, shared with US);
+               heatmap (the NSE heat map) + mapcore (market-neutral heat map arithmetic, shared with US)
 nsetrader/us/  US stocks only (NYSE / Nasdaq, dollars, ET), kept apart from the NSE engine; analyze, analysts,
-               odds and search for the US analysis page
+               odds and search for the US analysis page; heatmap for the US heat map
 scripts/       build_excursion_tables.py (rebuilds the odds tables; refresh yearly)
 app/           the local web app: server.py + static/ (plain JavaScript, no build) + mock/ samples
 .claude/skills/ the trader-* skills
-docs/          DESIGN.md (the full contract), design/ (live check, news, today's data, US, analysts), research notes,
+docs/          DESIGN.md (the full contract), design/ (live check, news, today's data, US, analysts, heat map), research notes,
                per-skill notes, screenshots
 tests/         unittest suites and the saved real-data fixtures
 ```
