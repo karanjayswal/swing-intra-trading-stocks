@@ -76,7 +76,7 @@ class AnalystsFrontEnd(unittest.TestCase):
                                   "Analysts", "Verdict", "Summary"])
         m = re.search(r"const STAGES_US = \[([^\]]+)\]", self.az)
         self.assertEqual(re.findall(r'"([^"]+)"', m.group(1)),
-                         ["Search", "Prices", "Technical", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict",
+                         ["Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict",
                           "Summary"])
         try:
             from nsetrader import analyze as A
