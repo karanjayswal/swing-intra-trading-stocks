@@ -29,7 +29,8 @@ adapted to the Indian market. The full contract every module follows is in
 - **US stocks:** `nsetrader/us` is US-only (NYSE/Nasdaq, dollars, ET) and isolated: NSE modules never
   import it and it changes no NSE rule (docs/design/us.md). It may use the market-neutral `analystcore` and
   `stocksummary`, which import only `net`, `env` and `gemini`, and `us/smc` runs the `smc` engine on daily bars
-  in dollars (its note: not tested on US history).
+  in dollars (its note: not tested on US history). The US heat map (`us/heatmap`) may use the market-neutral
+  `mapcore`, which imports nothing from nsetrader.
 - **Tests:** `python3 -m unittest discover -s tests -t .` runs offline on fixtures in `tests/fixtures/`.
   Tests that touch the network run only when `NSETRADER_LIVE=1`.
 - **Honesty:** probabilities are simulations from the stock's own history, never promises. Every
@@ -43,3 +44,8 @@ adapted to the Indian market. The full contract every module follows is in
   owner chose all on), `analystcore` (one view per firm, favour / neutral / against, at least 10 analysts or the
   site count it used), `stocksummary`. Gemini sums up, the rules without a key. Shown beside the verdict: they
   never vote and never change a probability. The US page is `us/analyze` (`#analyze/us/<TICKER>`).
+- **Heat map (docs/design/heatmap.md), NSE and US:** `mapcore` (market-neutral), `heatmap` (NSE archive files:
+  PR market cap, bhavcopy, 52-week, index closes; a share-count change of 20% or more reads the adjusted daily bars,
+  never the raw bhavcopy), `us/heatmap` (Nasdaq screener + cached bars). Colours describe the past: no forecast,
+  no "will", never changes a probability; every map carries the note and the disclaimer, and 3M+ maps the
+  survivorship note.
