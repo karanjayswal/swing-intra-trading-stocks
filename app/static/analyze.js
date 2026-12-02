@@ -21,7 +21,7 @@
   const SYMBOL_RE = /^[A-Z0-9&-]{1,20}\.NS$/;
   const US_TICKER_RE = /^[A-Z][A-Z0-9]{0,5}(\.[A-Z])?$/;
   const STAGES_NSE = ["Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Analysts", "Verdict", "Summary"];
-  const STAGES_US = ["Search", "Prices", "Technical", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict", "Summary"];
+  const STAGES_US = ["Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict", "Summary"];
   let STAGES = STAGES_NSE;
   const HZ = { "1d": "1 day", "1w": "1 week", "2w": "2 weeks", "1m": "1 month", "3m": "3 months" };
   const HZ_SPAN = { "1d": "the next session", "1w": "the week", "2w": "the two weeks", "1m": "the month", "3m": "the three months" };
