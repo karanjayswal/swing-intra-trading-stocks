@@ -909,6 +909,8 @@ is `market.flat_by(session date)`, i.e. `"15:05"` for sessions 2026-08-03 to 202
 | POST | `/api/livecheck` | JSON `{"pick": <Pick>}` or `{"symbol", "plan"}` or `{"picks": [...]}` (<= 10); optional `horizon`, `mode` | synchronous "re-check now" (`livecheck.check_many`, 15 s): `{"symbol", "live_check": summary, "check": full result, "checks": {symbol: summary}, "seconds", "budget_s", "note", "disclaimer"}`; 400 `field` pick / picks / plan / symbol / mode |
 | POST | `/api/us-pick` | JSON `{capital_usd, target_pct, horizon, risk_usd?, risk_pct?, top?, universe?: "sp100", symbols?, signals?}` | a job running `nsetrader.us.recommend` (`result.kind == "us-pick"`, docs/design/us.md §4; hosted: inline, `deadline_s` 240); 400 `field` capital_usd / target_pct / horizon / risk_usd / risk_pct / top / universe / symbols / signals; 503 `{"missing": "nsetrader.us"}` |
 | GET | `/api/us-status` | | `nsetrader.us.market.market_status()` (NYSE open / closed / holiday in ET with IST) |
+| GET | `/api/heatmap` | `universe` (nifty50/100/200/500), `period` (1d/1w/1m/3m/6m/ytd/1y) | the NSE heat map (docs/design/heatmap.md §6, §7), cached per pair |
+| GET | `/api/us-heatmap` | `universe` (sp100, us500 = 1d only), `period` | the US heat map (US only; heatmap.md §5) |
 
 Chart times: daily bars use `"YYYY-MM-DD"` strings; intraday bars use epoch seconds **shifted by
 +19800** so Lightweight Charts (which renders UTC) shows IST on the axis.
@@ -970,7 +972,9 @@ Server details pinned by the app (additions, nothing above changes):
   "mock": bool}`. Real mode: `data.index_series("NIFTY 50", "1d")`; constituents from one NSE bhavcopy
   (`data.latest_bhavcopy()`), or from `data.get_many(..., "1d")` under `$NSETRADER_FIXTURES`, when the
   bhavcopy fails, or while the index's daily bar is still forming (`live`, so every row is from the
-  same moment). Cached in the server for 2 minutes during a session, 15 minutes otherwise; 502 when
+  same moment). The bhavcopy's PREV_CLOSE is unadjusted on a split / bonus day, so a share-count change of 20% or
+  more (`heatmap.share_changes`) takes the previous close from the adjusted daily bars, or leaves the row out with
+  a note (`ticker_adjust_splits`, 2026-12-02). Cached in the server for 2 minutes during a session, 15 minutes otherwise; 502 when
   nothing can be built. Mock mode: `ticker_open.json` for `?state=open` (the intraday sample's
   10:12 moment: 15 stocks with 5-minute fixtures), else `ticker.json` (the 23 Nov close);
   `app/mock/build_ticker.py` rebuilds both from `tests/fixtures/market` through the server's own code.
@@ -1566,3 +1570,15 @@ only where serverless needs it:
 | `VERCEL` | set by the platform | turns on the hosted budgets (picker, US 240 s) |
 
 Nothing else is needed: market data, ET news, NSE filings and US prices are free and keyless.
+
+## 13. Market heat map, India and US (added 2026-12-02; contract: docs/design/heatmap.md)
+
+Fifth tab "Heat map" (`#heatmap`, `#heatmap/us`): one tile per stock, sized by market cap (or equal), coloured by the
+move over 1D to 1Y, the move against the index, or the move against the stock's own usual move; grouped by sector;
+with breadth, contributors, lists, the sector table with a rotation label (leading / weakening / lagging /
+improving over 1 month and 1 week) and a guide. `nsetrader.mapcore` is market-neutral (imports nothing from
+nsetrader) and is shared; `nsetrader.heatmap` reads NSE's daily archive files (PR market cap, bhavcopy, 52-week,
+index closes), with split / bonus handling by share count; `nsetrader.us.heatmap` (US only) reads Nasdaq's screener
+and the cached daily bars. Colours describe the past: nothing on the page is a forecast or changes a probability,
+every document carries the note and the disclaimer, and maps of 3 months or more carry the survivorship note.
+Choosing a sector in the sector table opens that sector's own stocks (its 20 largest by weight; heatmap.md §10).
