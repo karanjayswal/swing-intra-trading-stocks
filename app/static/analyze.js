@@ -1,7 +1,10 @@
 /* "Analyze a stock" tab (DESIGN.md 10.5). Plain ES2020, no build step. Uses the helpers app.js exposes as
    window.NSEApp and the SMC primitive in smc-overlay.js (window.NSESmc). Everything from the API is inserted
    with textContent. Honesty rules (DESIGN 10.1): probabilities are method V only and read "about N%" with the
-   horizon and the base rate; SMC, news, fundamentals and broker calls never change them. */
+   horizon and the base rate; SMC, news, fundamentals, broker calls and what analysts say never change them.
+   Two markets (docs/design/analysts.md): India (NSE, this file's own cards) and US (#analyze/us/AAPL: POST
+   /api/us-analyze, GET /api/us-search, rendered by us-analyze.js). The summary and "What analysts say" cards come
+   from analysts.js (window.NSEAnalysts), read when a result is drawn. */
 (function () {
   "use strict";
 
@@ -16,7 +19,10 @@
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
   const SYMBOL_RE = /^[A-Z0-9&-]{1,20}\.NS$/;
-  const STAGES = ["Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Verdict"];
+  const US_TICKER_RE = /^[A-Z][A-Z0-9]{0,5}(\.[A-Z])?$/;
+  const STAGES_NSE = ["Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Analysts", "Verdict", "Summary"];
+  const STAGES_US = ["Search", "Prices", "Technical", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict", "Summary"];
+  let STAGES = STAGES_NSE;
   const HZ = { "1d": "1 day", "1w": "1 week", "2w": "2 weeks", "1m": "1 month", "3m": "3 months" };
   const HZ_SPAN = { "1d": "the next session", "1w": "the week", "2w": "the two weeks", "1m": "the month", "3m": "the three months" };
   const PILLARS = [["technical", "Technical"], ["news", "News"], ["big_money", "Big money"], ["fundamentals", "Fundamentals"]];
@@ -32,9 +38,42 @@
     result: null, job: null, poll: 0, started: 0, stageIdx: -1, req: 0, params: null,
     chart: null, chartData: null, chartReq: 0, interval: "1d", overlay: null,
     layers: { zones: true, structure: true, liquidity: true, range: true }, off: {},
-    list: [], active: -1, searchReq: 0, searchT: 0, askReq: 0,
+    list: [], active: -1, searchReq: 0, searchT: 0, askReq: 0, market: "nse",
   };
-  const E = { form: $("#az-form"), q: $("#az-q"), list: $("#az-list"), clear: $("#az-clear"), recent: $("#az-recent"), view: $("#az-view"), hint: $("#az-hint") };
+  const E = { form: $("#az-form"), q: $("#az-q"), list: $("#az-list"), clear: $("#az-clear"), recent: $("#az-recent"), view: $("#az-view"), hint: $("#az-hint"),
+    market: $("#az-market"), lede: $("#az-lede") };
+  const HINT = "↑ ↓ to choose, Enter to analyze, Esc to close the list.";
+  const MARKET_TEXT = {
+    nse: { ph: "Reliance, HDFC Bank, M&M, TCS.NS…", label: "Company name or NSE symbol", list: "Matching NSE stocks" },
+    us: { ph: "Apple, Microsoft, NVDA, BRK.B…", label: "US company name or ticker", list: "Matching US stocks" },
+  };
+  function isUS() { return Z.market === "us"; }
+  function usSym(t) { return String(t || "").trim().toUpperCase().replace("/", ".").replace(/-([A-Z])$/, ".$1"); }
+  // India (NSE) | US (NYSE / Nasdaq): the search, the routes, the API and the cards follow the market
+  function setMarket(m, quiet) {
+    const next = m === "us" ? "us" : "nse";
+    const changed = next !== Z.market;
+    Z.market = next;
+    STAGES = next === "us" ? STAGES_US : STAGES_NSE;
+    if (E.market) $$("button[data-market]", E.market).forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.market === next)));
+    const t = MARKET_TEXT[next];
+    E.q.setAttribute("placeholder", t.ph);
+    E.list.setAttribute("aria-label", t.list);
+    const lab = $("label[for='az-q']");
+    if (lab) lab.textContent = t.label;
+    if (changed) { Z.list = []; setExpanded(false); }
+    if (changed && !quiet) {
+      E.q.value = "";
+      E.clear.hidden = true;
+      Z.result = null;
+      stopPoll();
+      renderEmpty();
+      const target = next === "us" ? "#analyze/us" : "#analyze";
+      if (location.hash !== target) { try { history.replaceState(null, "", target); } catch (e) { /* file:// */ } }
+    }
+    renderRecent();
+  }
+  if (E.market) $$("button[data-market]", E.market).forEach((b) => b.addEventListener("click", () => { setMarket(b.dataset.market); E.q.focus(); }));
 
   // ------------------------------------------------------------------ small formatters
   function pWord(p) { if (!ok(p)) return "—"; if (p < 0.03) return "under 3%"; if (p > 0.97) return "over 97%"; return "about " + Math.round(p * 100) + "%"; }
@@ -101,11 +140,13 @@
   function recentList() {
     try {
       const v = JSON.parse(window.localStorage.getItem(RECENT_KEY) || "[]");
-      return Array.isArray(v) ? v.filter((x) => x && SYMBOL_RE.test(x.symbol)).slice(0, 6) : [];
+      return Array.isArray(v) ? v.filter((x) => x && (x.market === "us" ? US_TICKER_RE.test(x.symbol) : SYMBOL_RE.test(x.symbol))).slice(0, 8) : [];
     } catch (e) { return []; }
   }
-  function saveRecent(sym, name) {
-    const next = [{ symbol: sym, name: name || "" }].concat(recentList().filter((x) => x.symbol !== sym)).slice(0, 6);
+  function saveRecent(sym, name, market) {
+    const mk = market === "us" ? "us" : "nse";
+    const entry = mk === "us" ? { symbol: sym, name: name || "", market: "us" } : { symbol: sym, name: name || "" };
+    const next = [entry].concat(recentList().filter((x) => !(x.symbol === sym && (x.market === "us") === (mk === "us")))).slice(0, 8);
     try { window.localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch (e) { /* storage blocked: this visit only */ }
     renderRecent();
   }
@@ -115,11 +156,14 @@
   }
   function recentChips(items, small) {
     return h("ul", { class: "az-chips" + (small ? " az-chips--small" : "") }, items.map((x) => h("li", null,
-      h("button", { type: "button", class: "az-chip", onclick: () => go({ symbol: x.symbol }), title: x.name || null },
-        h("b", { text: baseSym(x.symbol) }), x.name ? h("span", { text: x.name.replace(/ (Limited|Ltd\.?)$/i, "") }) : null))));
+      h("button", { type: "button", class: "az-chip", onclick: () => (x.market === "us" ? go({ ticker: x.symbol, market: "us" }) : go({ symbol: x.symbol })), title: x.name || null },
+        x.market === "us" ? h("i", { class: "az-chip__mk", text: "US" }) : null,
+        h("b", { text: x.market === "us" ? x.symbol : baseSym(x.symbol) }), x.name ? h("span", { text: x.name.replace(/ (Limited|Ltd\.?|Inc\.?|Corporation|Corp\.?)$/i, "") }) : null))));
   }
   function renderRecent() {
-    const items = recentList();
+    // the chips of the market shown first, then the other market's
+    const all = recentList();
+    const items = all.filter((x) => (x.market === "us") === isUS()).concat(all.filter((x) => (x.market === "us") !== isUS())).slice(0, 6);
     if (!E.recent) return;
     E.recent.hidden = !items.length;
     put(E.recent, h("span", { class: "eyebrow", text: "Recent" }), recentChips(items, true),
@@ -127,7 +171,8 @@
   }
 
   // ------------------------------------------------------------------ typeahead (ARIA 1.2 combobox + listbox)
-  const MATCH_WORD = { symbol: "NSE symbol", alias: "also known as", name: "name", prefix: "name starts with", symbol_prefix: "symbol starts with" };
+  const MATCH_WORD = { symbol: "NSE symbol", alias: "also known as", name: "name", prefix: "name starts with", symbol_prefix: "symbol starts with",
+    ticker: "ticker", "name starts with": "name starts with", "ticker starts with": "ticker starts with" };
   function setExpanded(open) {
     E.q.setAttribute("aria-expanded", String(open));
     E.list.hidden = !open;
@@ -139,15 +184,16 @@
     E.q.removeAttribute("aria-activedescendant");
     if (!rows.length) {
       E.list.replaceChildren(h("li", { class: "az-opt az-opt--empty", role: "option", "aria-disabled": "true", id: "az-opt-none" },
-        "No NSE stock matches “" + q + "”. Press Enter to search anyway."));
+        (isUS() ? "No US stock matches “" : "No NSE stock matches “") + q + "”. Press Enter to search anyway."));
       setExpanded(true);
       return;
     }
     E.list.replaceChildren.apply(E.list, rows.map((r, i) => {
       const li = h("li", { class: "az-opt", role: "option", id: "az-opt-" + i, "aria-selected": "false" },
-        h("span", { class: "az-opt__sym" }, h("b", { text: baseSym(r.symbol) }), h("span", { class: "suffix", text: ".NS" })),
+        r.ticker ? h("span", { class: "az-opt__sym" }, h("b", { text: r.ticker }), h("span", { class: "suffix", text: " US" }))
+          : h("span", { class: "az-opt__sym" }, h("b", { text: baseSym(r.symbol) }), h("span", { class: "suffix", text: ".NS" })),
         h("span", { class: "az-opt__name", text: r.name || "" }),
-        h("span", { class: "az-opt__meta", text: [r.industry, MATCH_WORD[r.match]].filter(Boolean).join(" · ") }));
+        h("span", { class: "az-opt__meta", text: [r.industry || r.sector, MATCH_WORD[r.match] || r.match].filter(Boolean).join(" · ") }));
       li.addEventListener("mousedown", (e) => { e.preventDefault(); choose(i); });
       li.addEventListener("mousemove", () => { if (Z.active !== i) highlight(i); });
       return li;
@@ -170,17 +216,17 @@
   function choose(i) {
     const r = Z.list[i];
     if (!r) return;
-    E.q.value = baseSym(r.symbol) + " · " + (r.name || "");
+    E.q.value = (r.ticker || baseSym(r.symbol)) + " · " + (r.name || "");
     setExpanded(false);
-    go({ symbol: r.symbol });
+    if (r.ticker) go({ ticker: r.ticker, market: "us" }); else go({ symbol: r.symbol });
   }
   async function suggest() {
     const q = E.q.value.trim();
     E.clear.hidden = !E.q.value;
-    if (q.length < 2) { setExpanded(false); return; }
+    if (q.length < (isUS() ? 1 : 2)) { setExpanded(false); return; }
     const req = ++Z.searchReq;
     try {
-      const { res, data } = await getJSON("/api/search?q=" + encodeURIComponent(q) + "&limit=8");
+      const { res, data } = await getJSON((isUS() ? "/api/us-search?q=" : "/api/search?q=") + encodeURIComponent(q) + "&limit=8");
       if (req !== Z.searchReq || document.activeElement !== E.q) return;
       if (!res.ok || !data) { setExpanded(false); return; }
       renderList(q, data.results || []);
@@ -212,8 +258,17 @@
   E.form.addEventListener("submit", (e) => {
     e.preventDefault();
     const raw = E.q.value.trim();
-    if (!raw) { E.q.focus(); hint("Type a company name or an NSE symbol, like Reliance or TCS."); return; }
+    if (!raw) { E.q.focus(); hint(isUS() ? "Type a US company name or ticker, like Apple or AAPL." : "Type a company name or an NSE symbol, like Reliance or TCS."); return; }
     setExpanded(false);
+    if (isUS()) {
+      const picked = raw.match(/^([A-Z][A-Z0-9.]{0,7}) · /);
+      if (picked) { go({ ticker: picked[1], market: "us" }); return; }
+      const t = usSym(raw.replace(/\s+/g, ""));
+      // an exact ticker typed in capitals (AAPL, BRK.B) is analyzed as a ticker; anything else is a name search
+      if (US_TICKER_RE.test(t) && raw === raw.toUpperCase() && !/\s/.test(raw)) { go({ ticker: t, market: "us" }); return; }
+      go({ query: raw, market: "us" });
+      return;
+    }
     const sym = raw.toUpperCase().replace(/\s+/g, "");
     if (SYMBOL_RE.test(sym)) { go({ symbol: sym }); return; }
     const picked = raw.match(/^([A-Z0-9&-]{1,20}) · /);
@@ -225,11 +280,22 @@
     if (!E.hint) return;
     E.hint.textContent = text;
     E.hint.classList.add("is-warn");
-    window.setTimeout(() => { E.hint.textContent = "↑ ↓ to choose, Enter to analyze, Esc to close the list."; E.hint.classList.remove("is-warn"); }, 3500);
+    window.setTimeout(() => { E.hint.textContent = HINT; E.hint.classList.remove("is-warn"); }, 3500);
   }
 
   // ------------------------------------------------------------------ routing (#analyze, #analyze/RELIANCE.NS)
+  function marketOf(p) { return p.market || (p.ticker ? "us" : p.symbol ? "nse" : Z.market); }
   function go(p) {
+    if (marketOf(p) === "us") {
+      setMarket("us", true);
+      if (p.ticker && US_TICKER_RE.test(p.ticker)) {
+        const target = "#analyze/us/" + encSym(p.ticker);
+        if (location.hash !== target) { location.hash = target; return; }    // hashchange -> show()
+      }
+      run(Object.assign({}, p, { market: "us" }));
+      return;
+    }
+    setMarket("nse", true);
     if (p.symbol && SYMBOL_RE.test(p.symbol)) {
       const target = "#analyze/" + encSym(p.symbol);
       if (location.hash !== target) { location.hash = target; return; }    // hashchange -> show()
@@ -237,10 +303,24 @@
     run(p);
   }
   function show(arg) {
-    const sym = arg ? String(arg).trim() : "";
-    renderRecent();
+    let sym = arg ? String(arg).trim() : "";
+    const us = /^us(?:\/(.*))?$/i.exec(sym);
+    if (us) {
+      setMarket("us", true);
+      const t = (us[1] || "").trim();
+      if (!t) { if (!Z.job && (!Z.result || Z.result.kind !== "us-analysis")) renderEmpty(); return; }
+      const up = usSym(t);
+      if (US_TICKER_RE.test(up)) {
+        if ((Z.result && Z.result.ticker === up) || (Z.job && Z.params && Z.params.ticker === up)) return;
+        run({ ticker: up, market: "us" });
+      } else if (!(Z.params && Z.params.query === t && (Z.job || Z.result))) run({ query: t, market: "us" });
+      return;
+    }
+    const wasUS = !!(Z.result && Z.result.kind === "us-analysis") || (Z.job && Z.params && Z.params.market === "us");
+    setMarket("nse", true);
+    if (wasUS) { stopPoll(); Z.result = null; }
     if (!sym) {
-      if (!Z.result && !Z.job && !E.view.childNodes.length) renderEmpty();
+      if (wasUS || (!Z.result && !Z.job && !E.view.childNodes.length)) renderEmpty();
       return;
     }
     const up = sym.toUpperCase();
@@ -257,18 +337,19 @@
   async function run(p, opts) {
     const o = opts || {};
     stopPoll();
+    const us = marketOf(p) === "us";
     const body = { horizon: p.horizon || "1w" };
-    if (p.symbol) body.symbol = p.symbol; else body.query = p.query;
+    if (us) { if (p.ticker) body.ticker = p.ticker; else body.query = p.query; } else if (p.symbol) body.symbol = p.symbol; else body.query = p.query;
     if (ok(p.target_pct)) body.target_pct = p.target_pct;
-    Z.params = { symbol: p.symbol || null, query: p.query || p.symbol, target_pct: p.target_pct, horizon: body.horizon };
+    Z.params = { market: us ? "us" : "nse", symbol: p.symbol || null, ticker: p.ticker || null, query: p.query || p.symbol || p.ticker, target_pct: p.target_pct, horizon: body.horizon };
     const req = ++Z.req;
     if (!o.quiet) {
-      if (p.query && !p.symbol) E.q.value = p.query;
+      if (p.query && !p.symbol && !p.ticker) E.q.value = p.query;
       destroyChart();
-      renderLoading(p.symbol || p.query);
+      renderLoading(p.symbol || p.ticker || p.query);
     }
     try {
-      const { res, data } = await getJSON(apiUrl("/api/analyze"), { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
+      const { res, data } = await getJSON(apiUrl(us ? "/api/us-analyze" : "/api/analyze"), { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body) });
       if (req !== Z.req) return;
       if (!res.ok) {
         const msg = (data && data.error) || "The server answered HTTP " + res.status + ".";
@@ -324,21 +405,25 @@
       else renderError("No analysis for “" + (r.query || p.query || "") + "”", r.message || r.error || "The analysis did not finish.", 500, p);
       return;
     }
-    showResult(r);
+    if (r.kind === "us-analysis") showUSResult(r); else showResult(r);
   }
 
   // ------------------------------------------------------------------ states: empty, loading, error, choice, not found
   function setView() {
     destroyChart();
+    if (window.NSEUSAnalyze) window.NSEUSAnalyze.destroy();
     E.view.replaceChildren.apply(E.view, Array.from(arguments).flat(Infinity).filter(Boolean));
   }
   function renderEmpty() {
+    if (isUS()) { renderEmptyUS(); return; }
     const tries = [{ symbol: "RELIANCE.NS", name: "Reliance Industries" }, { symbol: "M&M.NS", name: "Mahindra & Mahindra" }];
     const sections = [
+      ["Summary", "What the company does and what the page says about it, in a few lines"],
       ["Verdict", "Bullish, neutral or bearish, with how strongly the four readings agree"],
       ["How far could it go?", "The chance of touching +X% within a day to 3 months, from the history of stocks moving like this one"],
       ["Chart with SMC", "Order blocks, fair value gaps, structure breaks and liquidity on 1D, 60m and 15m"],
       ["Fundamentals", "Quarterly results from NSE filings, valuation against the sector, shareholding and pledges"],
+      ["What analysts say", "How many brokerages are in favour and how many against, their targets and a short read of their reports"],
       ["News and big money", "Headlines with their tone, brokerage targets, institutional holdings, deals and insider filings"],
     ];
     setView(h("section", { class: "card az-empty", "aria-labelledby": "az-empty-title" },
@@ -351,6 +436,24 @@
       h("ol", { class: "az-empty__list" }, sections.map((s) => h("li", null, h("b", { text: s[0] }), h("span", { text: s[1] })))),
       null));
   }
+  function renderEmptyUS() {
+    const sections = [
+      ["Summary", "What the company does and what the page says about it, in a few lines"],
+      ["How far could it go?", "The chance of touching +X% within a day to 3 months, from the stock's own two years of daily bars, with the S&P 500 as the base rate"],
+      ["What analysts say", "In favour and against, from Nasdaq, Finviz, StockAnalysis (S&P Global), Zacks and headlines, with price targets"],
+      ["Chart, technical and SEC fundamentals", "Daily candles with EMAs, trend and momentum, and the results filed with the SEC"],
+      ["13F filers and news", "What Berkshire Hathaway and other notable funds held, and the latest Nasdaq headlines"],
+    ];
+    const chip = (t, name) => h("button", { type: "button", class: "az-chip", onclick: () => go({ ticker: t, market: "us" }) }, h("i", { class: "az-chip__mk", text: "US" }), h("b", { text: t }), h("span", { text: name }));
+    setView(h("section", { class: "card az-empty", "aria-labelledby": "az-empty-title" },
+      h("div", null,
+        h("span", { class: "eyebrow", text: "US stocks · NYSE / Nasdaq · US dollars" }),
+        h("h2", { class: "az-empty__title", id: "az-empty-title" }, "Type a US company or ticker to see ", h("em", { text: "what analysts say" }), " and how far it could go."),
+        h("p", { class: "az-empty__lede", text: "The odds come from the stock's own daily history, not a forecast. Analysts, fundamentals, 13F filers and news are shown beside them and never change them." }),
+        h("div", { class: "az-empty__try" }, h("span", { class: "muted", text: "Try" }),
+          h("ul", { class: "az-chips" }, h("li", null, chip("AAPL", "Apple")), h("li", null, chip("NVDA", "NVIDIA")), h("li", null, chip("BRK.B", "Berkshire Hathaway"))))),
+      h("ol", { class: "az-empty__list" }, sections.map((x) => h("li", null, h("b", { text: x[0] }), h("span", { text: x[1] }))))));
+  }
   function renderLoading(what) {
     Z.started = Date.now();
     Z.stageIdx = -1;
@@ -359,11 +462,11 @@
     setView(h("section", { class: "card az-loading", "aria-labelledby": "az-loading-title", "aria-busy": "true" },
       h("div", { class: "progress__head" },
         h("h2", { class: "progress__title", id: "az-loading-title" }, h("span", { class: "loader", "aria-hidden": "true" }, h("i"), h("i"), h("i"), h("i")),
-          "Analyzing " + (SYMBOL_RE.test(String(what).toUpperCase()) ? baseSym(String(what).toUpperCase()) : "“" + what + "”")),
+          "Analyzing " + (SYMBOL_RE.test(String(what).toUpperCase()) ? baseSym(String(what).toUpperCase()) : isUS() && US_TICKER_RE.test(String(what)) ? String(what) : "“" + what + "”")),
         h("span", { class: "progress__elapsed", id: "az-elapsed", text: "0.0 s" })),
       stages,
       h("p", { class: "progress__msg", id: "az-msg", text: "Starting…" }),
-      h("p", { class: "progress__note", text: "The first look at a stock takes about 20-40 s because NSE's results filings (XBRL) are slow to download; later looks reuse them and take a few seconds." }),
+      h("p", { class: "progress__note", text: isUS() ? "A first look takes about 10-40 s: two years of daily bars, the SEC filings, five analyst sites and the 13F filings; later looks reuse them." : "The first look at a stock takes about 20-40 s because NSE's results filings (XBRL) are slow to download; later looks reuse them and take a few seconds." }),
       h("div", { class: "ghost-rows", "aria-hidden": "true" }, h("i"), h("i"), h("i"))));
     announce("Analysis started.");
   }
@@ -373,13 +476,17 @@
     if (i >= 0) return i;
     if (/search|match|name/.test(n)) return 0;
     if (/price|bar/.test(n)) return 1;
-    if (/smc|structure/.test(n)) return 3;
-    if (/tech/.test(n)) return 2;
-    if (/odds|prob/.test(n)) return 4;
-    if (/fund|result|xbrl|share/.test(n)) return 5;
-    if (/news|headline/.test(n)) return 6;
-    if (/big|broker|deal|insider/.test(n)) return 7;
-    if (/verdict|done/.test(n)) return 8;
+    if (/smc|structure/.test(n)) return STAGES.indexOf("SMC");
+    if (/tech/.test(n)) return STAGES.indexOf("Technical");
+    if (/odds|prob/.test(n)) return STAGES.indexOf("Odds");
+    if (/fund|result|xbrl|share|sec /.test(n)) return STAGES.indexOf("Fundamentals");
+    if (/news|headline/.test(n)) return STAGES.indexOf("News");
+    const at = (x) => STAGES.indexOf(x);
+    if (/analyst/.test(n)) return at("Analysts");
+    if (/summary/.test(n)) return at("Summary");
+    if (/13f|filer/.test(n)) return at("13F");
+    if (/big|broker|deal|insider/.test(n)) return at("Big money");
+    if (/verdict|done/.test(n)) return at("Verdict");
     return -1;
   }
   function updateProgress(p) {
@@ -398,7 +505,7 @@
   }
   function renderError(title, text, status, p) {
     const retry = h("button", { class: "btn", type: "button", onclick: () => run(p || Z.params || {}) }, icon("retry"), "Try again");
-    const extra = status === 503 ? h("p", { class: "state__text" }, "To explore the tab with sample data, start the server with ", h("code", { text: "python3 app/server.py --mock" }), " and analyze Reliance or M&M.") : null;
+    const extra = status === 503 ? h("p", { class: "state__text" }, "To explore the tab with sample data, start the server with ", h("code", { text: "python3 app/server.py --mock" }), isUS() ? " and analyze Apple (AAPL)." : " and analyze Reliance or M&M.") : null;
     setView(h("section", { class: "card state state--error", role: "alert" },
       h("div", { class: "state__icon state__icon--error" }, icon("x")),
       h("h2", { class: "state__title", text: title }),
@@ -408,9 +515,10 @@
   }
   function choiceList(rows) {
     return h("ul", { class: "az-choices" }, (rows || []).map((r) => h("li", null,
-      h("button", { type: "button", class: "az-choice", onclick: () => go({ symbol: r.symbol }) },
-        h("span", { class: "az-choice__sym" }, h("b", { text: baseSym(r.symbol) }), h("span", { class: "suffix", text: ".NS" })),
-        h("span", { class: "az-choice__name" }, h("span", { text: r.name || "" }), r.note || r.industry ? h("small", { text: [r.industry, r.note].filter(Boolean).join(" · ") }) : null),
+      h("button", { type: "button", class: "az-choice", onclick: () => (r.ticker ? go({ ticker: r.ticker, market: "us" }) : go({ symbol: r.symbol })) },
+        r.ticker ? h("span", { class: "az-choice__sym" }, h("b", { text: r.ticker }), h("span", { class: "suffix", text: " US" }))
+          : h("span", { class: "az-choice__sym" }, h("b", { text: baseSym(r.symbol) }), h("span", { class: "suffix", text: ".NS" })),
+        h("span", { class: "az-choice__name" }, h("span", { text: r.name || "" }), r.note || r.industry || r.sector ? h("small", { text: [r.industry || r.sector, r.note].filter(Boolean).join(" · ") }) : null),
         h("span", { class: "alt__go", "aria-hidden": "true" }, icon("arrow"))))));
   }
   function renderChoice(r) {
@@ -418,7 +526,7 @@
       h("div", { class: "state__icon state__icon--warn" }, icon("info")),
       h("span", { class: "eyebrow", text: "More than one match" }),
       h("h2", { class: "state__title", id: "az-choice-title", text: "Which “" + (r.query || "") + "”?" }),
-      h("p", { class: "state__text", text: r.message || "This name matches more than one NSE stock. Choose one." }),
+      h("p", { class: "state__text", text: r.message || (r.kind === "us-analysis" ? "This name matches more than one US stock. Choose one." : "This name matches more than one NSE stock. Choose one.") }),
       choiceList(r.alternatives)));
     const first = $(".az-choice");
     if (first) first.focus();
@@ -429,10 +537,10 @@
     setView(h("section", { class: "card state", "aria-labelledby": "az-nf-title" },
       h("div", { class: "state__icon state__icon--warn" }, icon("alert")),
       h("span", { class: "eyebrow", text: "Not found" }),
-      h("h2", { class: "state__title", id: "az-nf-title", text: "No NSE stock matches “" + (r.query || "") + "”" }),
-      h("p", { class: "state__text", text: r.message || "Try the NSE symbol (for example SBIN) or the full company name." }),
+      h("h2", { class: "state__title", id: "az-nf-title", text: (r.kind === "us-analysis" ? "No US stock matches “" : "No NSE stock matches “") + (r.query || "") + "”" }),
+      h("p", { class: "state__text", text: r.message || (r.kind === "us-analysis" ? "Try the ticker (for example AAPL) or the full company name." : "Try the NSE symbol (for example SBIN) or the full company name.") }),
       alts.length ? h("div", null, h("span", { class: "eyebrow", text: "Closest names" }), choiceList(alts)) : null,
-      h("p", { class: "state__text state__text--small", text: "Only NSE equities are covered (EQ, BE and BZ series). Renamed companies keep working under their new name, for example Zomato is now Eternal (ETERNAL)." }),
+      h("p", { class: "state__text state__text--small", text: r.kind === "us-analysis" ? "US stocks listed on NYSE or Nasdaq are covered: the S&P 100 first, then every ticker registered with the SEC." : "Only NSE equities are covered (EQ, BE and BZ series). Renamed companies keep working under their new name, for example Zomato is now Eternal (ETERNAL)." }),
       h("div", { class: "state__actions" }, h("button", { class: "btn", type: "button", onclick: () => { E.q.focus(); E.q.select(); } }, icon("search"), "Search again"))));
     announce("Not found. " + (r.message || ""));
   }
@@ -447,8 +555,12 @@
     const d = r.data || {};
     A.setSource(d.providers || [], d.delayed !== false, (d.notes || []).join(" "));
     if (!E.q.value || /^\s*$/.test(E.q.value) || E.q.value.indexOf(" · ") < 0) E.q.value = baseSym(r.symbol) + " · " + (r.name || "");
+    const AN = window.NSEAnalysts;
+    const anOpts = { money: (x, d) => inr(x, d), idPrefix: "az", market: "NSE" };
     setView(h("div", { class: "az-grid" },
-      headerCard(r), verdictCard(r), oddsCard(r), chartCard(r), techCard(r), fundCard(r), newsCard(r), moneyCard(r),
+      headerCard(r), AN && r.summary ? AN.summaryCard(r.summary, anOpts) : null, verdictCard(r), oddsCard(r),
+      AN && r.analysts ? AN.analystsCard(r.analysts, anOpts) : null,
+      chartCard(r), techCard(r), fundCard(r), newsCard(r), moneyCard(r),
       warningsCard(r), footCard(r)));
     loadChart(Z.interval || "1d");
     const head = $("#az-name");
@@ -456,6 +568,27 @@
     const q = (r.odds && r.odds.query) || {};
     announce("Analysis of " + r.symbol + ". " + (r.verdict ? "Overall " + r.verdict.label + ". " : "") +
       (ok(q.p_touch) ? upFirst(pWord(q.p_touch)) + " chance of touching +" + trimNum(q.pct) + "% within " + hzLabel(q.horizon) + "." : ""));
+  }
+
+  // the US page (us-analyze.js); the odds question re-runs the analysis quietly for a move outside the grid
+  function showUSResult(r) {
+    Z.result = r;
+    saveRecent(r.ticker, r.name, "us");
+    const target = "#analyze/us/" + encSym(r.ticker);
+    if (location.hash !== target) { try { history.replaceState(null, "", target); } catch (e) { /* file:// */ } }
+    document.title = r.ticker + " · Analyze (US) · NSE Stock Finder";
+    if (!E.q.value || E.q.value.indexOf(" · ") < 0) E.q.value = r.ticker + " · " + (r.name || "");
+    const d = r.data || {};
+    A.setSource(d.providers || [], true, (d.notes || []).join(" "));
+    setView();
+    if (!window.NSEUSAnalyze) { E.view.replaceChildren(h("p", { class: "muted", text: "The US analysis screen did not load (static/us-analyze.js)." })); return; }
+    window.NSEUSAnalyze.render(r, {
+      view: E.view,
+      go: (p) => go(Object.assign({ market: "us" }, p)),
+      ask: (p, onDone, onError) => run(Object.assign({ market: "us" }, p), { quiet: true, onDone, onError }),
+    });
+    const head = $("#az-name");
+    if (head) { try { head.focus({ preventScroll: true }); } catch (e) { head.focus(); } }
   }
 
   // header: name, symbol, sector, price, change, 52-week position
