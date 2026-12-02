@@ -9,6 +9,8 @@ Pipeline (each block fails soft with {"available": false, "reason"}; the rest st
   Prices        nsetrader.us.prices.load (Nasdaq, then CNBC), plus SPY for the base rate
   Technical     trend (EMA 20/50/200), RSI 14, ATR %, volume, 52-week range, 3-month return vs SPY and the picker's
                 setups (engine.detect): a 0-100 score and a label
+  SMC           nsetrader.us.smc: Smart Money Concepts on the daily bars (structure, order blocks, fair value gaps,
+                liquidity, premium / discount), in dollars, with the US evidence note; descriptive only
   Odds          nsetrader.us.odds (block bootstrap of the stock's own bars; SPY as the base rate): the ONLY source of
                 probabilities on this page
   Fundamentals  SEC company facts (nsetrader.us.fundamentals.for_cik): 0-100 with coverage
@@ -32,15 +34,16 @@ from nsetrader.us import analysts as us_analysts
 from nsetrader.us import copycat, engine, market, news, prices, search
 from nsetrader.us import fundamentals as us_fund
 from nsetrader.us import odds as us_odds
+from nsetrader.us import smc as us_smc
 from nsetrader.us.pick import DISCLAIMER_US, LRS_NOTE, load_universe
 from nsetrader.us.sources import Source
 
 __all__ = ["analyze", "format_text", "STAGES", "KEYS", "HORIZONS", "AnalyzeError"]
 
-STAGES = ("Search", "Prices", "Technical", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict", "Summary")
+STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict", "Summary")
 HORIZONS = ("1d", "1w", "2w", "1m", "3m")
 KEYS = ("ok", "kind", "market", "generated_at", "query", "ticker", "name", "sector", "industry", "cik", "alternatives",
-        "price", "market_status", "summary", "analysts", "odds", "technical", "fundamentals", "copycat", "news",
+        "price", "market_status", "summary", "analysts", "odds", "technical", "smc", "fundamentals", "copycat", "news",
         "verdict", "chart", "warnings", "notes", "data", "disclaimer")
 CHART_BARS = 260
 DEFAULT_PCT = 5.0
@@ -239,7 +242,7 @@ def verdict(tech, fund, copy, newsig):
                         "in “How far could it go?”."}
 
 
-def _facts(name, price, tech, odds_b, fund, an, newsig, copy, v):
+def _facts(name, price, tech, odds_b, fund, an, newsig, copy, v, smc_b=None):
     f = {}
     if price.get("available"):
         f["price"] = "Last close %s (%+.2f%%), %s from the 52-week high of %s" % (
@@ -265,6 +268,8 @@ def _facts(name, price, tech, odds_b, fund, an, newsig, copy, v):
         f["technical"] = "Chart: " + tech["summary"]
         f["technical_tone"] = ({"Bullish": "positive", "Bearish": "negative"}.get(tech["label"], "neutral"),
                                "Chart %s, %s" % (tech["label"].lower(), TREND_WORDS.get(tech["trend"], "").lower()))
+    if smc_b and smc_b.get("available"):
+        f["smc"] = "Smart Money Concepts (descriptive, untested on US history): structure " + (smc_b.get("structure") or "")
     if fund and fund.get("available") and fund.get("score") is not None:
         f["fundamentals"] = "Fundamentals from SEC filings: %s" % (fund.get("text") or "%d/100" % fund["score"])
         f["fundamentals_tone"] = ("positive" if fund["score"] >= 60 else "negative" if fund["score"] < 40 else "neutral",
@@ -343,6 +348,8 @@ def analyze(query, *, target_pct=None, horizon="1w", now=None, progress=None, of
     if bars is None:
         price = {"available": False, "reason": "No daily prices for %s: %s" % (t, perr)}
         tech = {"available": False, "reason": "no daily prices"}
+        smc_b = {"available": False, "reason": "no daily prices", "evidence_note": us_smc.EVIDENCE_NOTE_US,
+                 "drawables": {"1d": []}}
         odds_b = {"available": False, "reason": "no daily prices", "method": us_odds.METHOD}
         chart = {"available": False, "reason": "no daily prices"}
         warnings.append("No price data for %s right now (%s): the odds and the chart are missing." % (t, perr))
@@ -355,6 +362,11 @@ def analyze(query, *, target_pct=None, horizon="1w", now=None, progress=None, of
         except Exception as exc:  # noqa: BLE001
             tech = {"available": False, "reason": "the technical reading failed (%s)" % exc}
         timings["technical"] = round(time.time() - t0, 2)
+        _prog(progress, "SMC", 0, 1, "Structure, order blocks, fair value gaps and liquidity on the daily bars")
+        t0 = time.time()
+        smc_b = us_smc.analyze(bars)
+        timings["smc"] = round(time.time() - t0, 2)
+        _prog(progress, "SMC", 1, 1, smc_b.get("structure") or smc_b.get("reason") or "")
         _prog(progress, "Odds", 0, 1, "3,000 paths from %s's own history" % t)
         t0 = time.time()
         try:
@@ -407,7 +419,8 @@ def analyze(query, *, target_pct=None, horizon="1w", now=None, progress=None, of
     prof, _perr = prof_t.get(TIMEOUTS["profile"])
     about = prof or (an.get("profile") if isinstance(an, dict) else None)
     summ = stocksummary.summarize(company=name, ticker=t, market="US (NYSE / Nasdaq)", currency="US dollars",
-                                  facts=_facts(name, price, tech, odds_b, fund, an, newsig, copy_sig, v), about=about)
+                                  facts=_facts(name, price, tech, odds_b, fund, an, newsig, copy_sig, v, smc_b),
+                                  about=about)
     timings["summary"] = round(time.time() - t0, 2)
     _prog(progress, "Summary", 1, 1, summ["engine"])
 
@@ -423,7 +436,7 @@ def analyze(query, *, target_pct=None, horizon="1w", now=None, progress=None, of
         "ok": True, "kind": "us-analysis", "market": "US", "generated_at": gen_d, "query": q, "ticker": t,
         "name": name, "sector": row.get("sector") or (prof or {}).get("sector"), "industry": (prof or {}).get("industry"),
         "cik": row.get("cik"), "alternatives": res.get("alternatives") or [], "price": price, "market_status": st,
-        "summary": summ, "analysts": an, "odds": odds_b, "technical": tech, "fundamentals": fund, "copycat": copy_sig,
+        "summary": summ, "analysts": an, "odds": odds_b, "technical": tech, "smc": smc_b, "fundamentals": fund, "copycat": copy_sig,
         "news": newsig, "verdict": v, "chart": chart, "warnings": [w for i, w in enumerate(warnings) if w and w not in warnings[:i]],
         "notes": {"lrs": LRS_NOTE, "probability": us_odds.CALIBRATION_NOTE, "analysts": an.get("note")},
         "data": {"providers": [bars.provider] if bars is not None else [], "timings_s": timings, "offline": bool(offline),
@@ -484,7 +497,12 @@ def format_text(res):
     else:
         L.append("  " + o.get("reason", ""))
     t = res["technical"]
-    L += ["", "TECHNICAL", "  " + (t.get("summary") or t.get("reason") or "")]
+    L += ["", "TECHNICAL + SMC", "  " + (t.get("summary") or t.get("reason") or "")]
+    sm = res.get("smc") or {}
+    if sm.get("available"):
+        L.append("  SMC (1D): " + (sm.get("summary") or ""))
+    else:
+        L.append("  SMC: " + (sm.get("reason") or "not available"))
     f = res["fundamentals"]
     L += ["", "FUNDAMENTALS (SEC)", "  " + ("%s/100, coverage %d%%: %s" % (f["score"], round(100 * (f.get("coverage") or 0)),
                                                                          f.get("text") or "")
