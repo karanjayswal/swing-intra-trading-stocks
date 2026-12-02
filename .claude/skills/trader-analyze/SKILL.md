@@ -15,9 +15,10 @@ description: >-
   (The Economic Times headlines, read by Gemini when a key is set, and NSE
   filings, scored and merged by story, upcoming results); what the big money did (broker calls with
   targets from headlines, FII / DII / mutual fund holding changes, bulk and
-  block deals, insider and SAST filings); and a Bullish / Neutral / Bearish
-  verdict with an agreement score. SMC, news, fundamentals and broker calls
-  never change a probability. Use when the user says "analyze reliance",
+  block deals, insider and SAST filings); what analysts say (how many in
+  favour / against, summed up); a summary; and a Bullish / Neutral / Bearish
+  verdict with an agreement score. SMC, news, fundamentals, analysts and
+  broker calls never change a probability. (US stocks: /us-trader-pick.) Use when the user says "analyze reliance",
   "tell me about TCS", "is HDFC Bank a buy", "what are the chances M&M goes
   up 5% this week", "will sula go up", "kya RELIANCE upar jayega", "SMC
   view on infosys", "fundamentals of dixon", "what are brokers saying about
@@ -53,9 +54,12 @@ python3 -m nsetrader analyze "hdfc bank" --pct 8 --horizon 1m --json
 python3 "${CLAUDE_SKILL_DIR}/analyze.py" sula vineyards --json   # same, from anywhere
 ```
 
+A US company ("AAPL", "apple") is not an NSE stock: hand off to
+/us-trader-pick, which analyzes US stocks the same way.
+
 Without `--json` it prints the same analysis as plain text in the order
 below. Progress (Search, Prices, Technical, SMC, Odds, Fundamentals, News,
-Big money, Verdict) goes to stderr; `--quiet` silences it. `--now
+Big money, Analysts, Verdict, Summary) goes to stderr; `--quiet` silences it. `--now
 "2026-11-24 10:00"` (IST) pins the clock for a demo. The first look at a
 stock takes about 10-25 s through this network (NSE's results filings are
 slow to download); a second look within the cache lifetimes takes under a
@@ -90,7 +94,10 @@ Run `python3 -m nsetrader analyze <name> [--pct X --horizon H] --json` from
 1. **Header**: `name` (`symbol`), `industry`; `price.last`,
    `price.change` / `change_pct`, "close" or "as of" `price.as_of` (delayed),
    the 52-week range and `from_52w_high_pct`. If `alternatives` is not
-   empty, mention the other matches in one line.
+   empty, mention the other matches in one line. Then the **summary**:
+   `summary.about.text` (what the company does, with its source) and
+   `summary.text`; say "summed up by Gemini" or "by rules" from
+   `summary.engine`.
 2. **Verdict**: `verdict.label` (with `verdict.lean` when set), "agreement
    `agreement_label` (`agreement`/100)", and the four pillar scores with their
    weights from `verdict.pillars`. Say which pillars had no data
@@ -139,9 +146,19 @@ Run `python3 -m nsetrader analyze <name> [--pct X --horizon H] --json` from
    last 30 days, not a full analyst consensus.", `holdings_change`,
    `deals` with `deals_coverage`, insider / SAST lines from `reasons`, and the
    market-wide FII / DII flow as context only.
-8. **Warnings**: every line of `warnings` (holiday, stale prices, a pillar
+8. **What analysts say**: `analysts.indicator.label` and
+   `analysts.indicator.text` (how many in favour, neutral, against, and
+   whether that is the named views or a site's count: `basis`, `source`;
+   say "fewer than 10" when `enough` is false), the median target and range
+   (`analysts.targets`), each `analysts.consensus` row (S&P Global via
+   StockAnalysis, Tickertape, Nasdaq), a few `analysts.views` (firm, rating,
+   target, date, source), and `analysts.summary.text` with its engine.
+   Always add `analysts.note` ("not a full consensus and not a forecast. It
+   never changes a probability."). Sources that failed are in
+   `analysts.sources`.
+9. **Warnings**: every line of `warnings` (holiday, stale prices, a pillar
    that did not answer, results inside the horizon, pledges).
-9. **The disclaimer**, verbatim from `disclaimer`.
+10. **The disclaimer**, verbatim from `disclaimer`.
 
 ## Example (live, Tue 24-Nov-2026, an NSE holiday, 23-Nov close)
 
