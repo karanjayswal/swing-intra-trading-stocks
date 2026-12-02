@@ -1520,14 +1520,15 @@ nsetrader.us` (also `python3 -m nsetrader us ...`); server `POST /api/us-pick`, 
 
 The "Analyze a stock" tab has a market switch: India (NSE) | US (NYSE / Nasdaq), routes `#analyze/us/<TICKER>`.
 `nsetrader/us/analyze.py` builds the US page (`kind: "us-analysis"`): search (`us/search.py`: S&P 100, then SEC's
-tickers), price and 52-week range, a technical score, the odds (`us/odds.py`: a block bootstrap of the stock's own
+tickers), price and 52-week range, a technical score, Smart Money Concepts on the daily bars (`us/smc.py`: the
+NSE engine worded in dollars, "not tested on US history"), the odds (`us/odds.py`: a block bootstrap of the stock's own
 daily bars, SPY as the base rate, "about N%", not back-tested on US history and said so), SEC fundamentals, what
 analysts say (`us/analysts.py`: Nasdaq counts and covering brokers, Finviz rating changes, StockAnalysis, Zacks
 Rank, headlines), 13F filers, Nasdaq headlines, the picker's verdict (analysts do not vote) and the summary. US
 rules as §11 (dollars, ET with IST). Server: `GET /api/us-search`, `POST /api/us-analyze` (inline on Vercel,
 `deadline_s` 240); CLI `python3 -m nsetrader.us analyze <name>`. US modules may import the market-neutral
-`nsetrader.analystcore` and `nsetrader.stocksummary` (which import only `net`, `env`, `gemini`); NSE modules still
-never import `nsetrader.us`.
+`nsetrader.analystcore` and `nsetrader.stocksummary` (which import only `net`, `env`, `gemini`), and `us/smc.py`
+uses the price-structure engine `nsetrader.smc`; NSE modules still never import `nsetrader.us`.
 
 ## 12. Hosting (Vercel, added 2026-12-01)
 
