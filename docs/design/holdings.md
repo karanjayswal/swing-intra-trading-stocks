@@ -1,0 +1,281 @@
+# Holdings: anonymous portfolios with a view on every stock (added 2026-12-03)
+
+The owner asked (2026-12-03) to keep their holdings on the website so they do not have to research each stock
+again: every holding shows its buying price, its current status and a view with a brief analysis, and choosing
+a holding opens the full analysis. Anyone may look, but the person behind a portfolio stays anonymous. The
+final goal is to be dynamic: prices refresh by themselves during the session, and holdings can be changed at
+any time.
+
+Decisions taken by the owner on 2026-12-03:
+
+| question | decision |
+| --- | --- |
+| where the holdings are saved on Vercel | **Upstash Redis** (free tier: 256 MB, 500K commands a month), from Vercel's Marketplace |
+| how holdings get in (phase 1) | **manual entry** and **CSV / XLSX upload** (any broker's holdings download), also pasted rows |
+| who sees, who edits | **public link + secret edit key**: anyone can view; only the holder of the edit key can change or delete |
+
+Later phases (§10) add a Zerodha Kite sync (the free Kite Connect Personal API, `GET /portfolio/holdings`) and a
+Claude + Kite MCP route (`get_holdings`).
+
+## 1. Honesty and privacy rules (non-negotiable)
+
+- **Anonymous by construction.** A portfolio stores only: a random public id, an alias generated from that id
+  ("Quiet Falcon"), the SHA-256 of its edit key, timestamps, and per holding the NSE symbol, whole-share
+  quantity, average buying price in rupees and an optional buying date. No name, email, phone, broker client
+  id, PAN, IP address, user agent or free text is ever stored. An uploaded file is read in memory and
+  discarded; only those four columns leave the parser.
+- **The edit key is a secret.** 32 random bytes (URL-safe), shown once when the portfolio is created, kept by
+  the browser that created it (localStorage, per viewer, a convenience only) and in the edit link
+  `#holdings/<id>/edit/<key>` (a URL fragment: browsers never send it to the server). The server receives it
+  only in the `X-Edit-Key` header of a write, compares SHA-256 digests in constant time, and never logs it.
+  A lost key cannot be recovered; the portfolio stays readable.
+- **Descriptive, never advice.** The view on a holding describes the chart and the odds; it never says buy,
+  sell, hold or "will". Odds come from `odds` (method V) only, as "about N%" with the horizon and the base
+  rate. SMC, the technical label and the flags never change a probability; every SMC text carries
+  `smc.EVIDENCE_NOTE`. Every answer carries the not-investment-advice disclaimer.
+- **Prices are delayed.** "Live" means the free delayed feed (Moneycontrol, then the NSE bhavcopy), refreshed
+  every 60 seconds during the session; the page says how old the prices are.
+
+## 2. Data model
+
+```json
+{
+  "id": "k7f2qxm4ta",                  // 10 chars, [a-z2-9] minus look-alikes, random (secrets)
+  "alias": "Quiet Falcon",             // generated from the id, never chosen by a person
+  "created_at": "2026-12-03T10:00:00+05:30",
+  "updated_at": "2026-12-03T10:00:00+05:30",
+  "version": 3,                        // +1 on every save; a PUT sends the version it edited (409 on mismatch)
+  "holdings": [
+    {"symbol": "RELIANCE.NS", "qty": 40, "avg_price": 1287.5, "buy_date": "2025-06-12"},
+    {"symbol": "M&M.NS", "qty": 12, "avg_price": 2990.0, "buy_date": null}
+  ]
+}
+```
+
+Stored only, never sent: `edit_hash` (hex SHA-256 of the key). One row per symbol: lots of the same stock are
+merged (quantity summed, average price weighted by quantity, the earliest buying date kept) and the answer
+says so. Limits: 1-100 holdings, quantity 1 to 10,000,000 whole shares, average price ₹0.01 to ₹10,00,000
+(rounded to paise; the cap also applies after lots are merged), buying date from 1990-01-01 to today. A symbol
+must be a well-formed NSE symbol (`symbols.is_valid`); one outside the bundled equity list (an ETF such as
+NIFTYBEES, an SME stock, a new listing) is kept, because its prices may still load. The import marks such rows
+`review`, and the view shows "No prices" on a row whose bars fail.
+
+## 3. Storage (`nsetrader/holdingsstore.py`)
+
+```python
+store = holdingsstore.get_store()      # chosen once per process, see below
+store.status() -> {"backend": "upstash"|"file"|"memory"|"none", "ready": bool, "reason": str|None}
+store.create(holdings) -> (portfolio, edit_key)            # raises StoreError / LimitError
+store.get(pid) -> portfolio | None                         # public fields only
+store.update(pid, edit_key, holdings, version) -> portfolio  # KeyError-> 403, VersionConflict -> 409
+store.delete(pid, edit_key) -> True
+store.verify(pid, edit_key) -> bool
+store.list(limit=50) -> [{"id","alias","count","created_at","updated_at"}]   # newest change first
+```
+
+Backend choice, in order:
+
+1. **Upstash** when `UPSTASH_REDIS_REST_URL` + `UPSTASH_REDIS_REST_TOKEN` are set, or the names Vercel's
+   Upstash integration injects, `KV_REST_API_URL` + `KV_REST_API_TOKEN`. Plain HTTPS through
+   `nsetrader.net.fetch` (CA bundle, never unverified), JSON command arrays posted to the REST URL
+   (`["SET", key, value]`) or `/pipeline`. Keys: `nsh:pf:<id>` (the JSON document), `nsh:index` (a sorted
+   set, score = updated epoch), `nsh:new:<YYYYMMDDHH>` (portfolios created that hour, expires after 2 h).
+   The token is never logged or returned; errors are scrubbed of it.
+2. **File** when not hosted (`python3 app/server.py` on the Mac): one JSON file per portfolio in
+   `$NSETRADER_HOLDINGS_DIR` (default `trader/holdings/`, gitignored), written atomically.
+3. **None** when hosted (`VERCEL`) without Upstash: lists are empty and writes answer 503 with
+   "Holdings storage is not set up: connect Upstash Redis to the Vercel project (docs/design/holdings.md §9)".
+   The instance's `/tmp` is never used for holdings: it vanishes between instances and would lose them.
+4. **Memory** in mock mode (`--mock`) and tests, seeded from `app/mock/holdings_sample.json`.
+
+Abuse limits on the public site (no person is tracked, so the limits are global): at most
+`NSETRADER_HOLDINGS_MAX_NEW_PER_HOUR` (default 20) new portfolios an hour and `NSETRADER_HOLDINGS_MAX_TOTAL`
+(default 2000) in all; 429 / 507-style 503 with the reason beyond them. A free Upstash database holds far more
+than 2000 portfolios of 100 rows (about 8 KB each).
+
+## 4. Import (`nsetrader/holdingsimport.py`)
+
+Every broker's download is different, so the importer does not know brokers: it reads columns by meaning.
+
+```python
+holdingsimport.parse(filename, data: bytes | None = None, text: str | None = None, mapping=None) -> preview
+```
+
+- **Formats:** `.xlsx` (stdlib `zipfile` + `xml.etree`, every sheet tried in order), `.csv` / `.tsv` / `.txt`
+  (delimiter sniffed among `,` `;` tab `|`; UTF-8 with or without BOM, then cp1252), and pasted text (rows
+  copied from Excel or a broker's web page arrive tab-separated). Old `.xls`, `.pdf` (a CDSL / NSDL CAS) and
+  `.ods` are refused with "save it as .xlsx or .csv". Limits: file 2 MB, uncompressed XLSX parts 20 MB in all
+  (a zip bomb is refused), 5,000 rows, 80 columns.
+- **Finding the table:** brokers put a preamble above the table (Zerodha Console: client id, name, dates, about
+  20 rows). The header is the first row in the first 60 that names an instrument column (symbol, ISIN or
+  name) and a quantity column. Matching is on normalized header text (lower case, punctuation and currency
+  signs removed) against the synonym lists below; the first match in list order wins.
+- **Column meanings and synonyms** (extended when a new broker file shows up; each list is ordered):
+
+| meaning | header examples |
+| --- | --- |
+| symbol | Symbol, Trading symbol, Tradingsymbol, Instrument, Scrip, Stock symbol, NSE symbol, Ticker, Script |
+| isin | ISIN, ISIN code, ISIN no |
+| name | Stock name, Company name, Security name, Scrip name, Company, Name, Stock, Security |
+| qty | Quantity, Qty, Total quantity, Net qty, Holding quantity, Quantity available + Quantity pledged (margin) + Quantity pledged (loan) (Zerodha Console: summed), Available quantity, Shares, No of shares, Balance |
+| avg_price | Average price, Avg price, Avg cost, Average cost, Average buy price, Avg buy price, Buy avg, Buy price, Cost price, Purchase price, Avg rate, Rate |
+| buy_value | Buy value, Invested value, Invested, Investment, Total cost, Cost value, Amount invested (avg = value / qty when there is no price column) |
+| buy_date | Buy date, Purchase date, Trade date, Date of purchase |
+
+- **The owner's doubt, answered: a file the rules do not understand.** The preview always returns the file's
+  `headers` and the `columns` it chose. When a meaning is missing or wrong, the page shows one drop-down per
+  meaning, filled with the file's headers; the person picks the right column and the file is parsed again
+  with `mapping` (`{"qty": "Qty Held", "avg_price": "Avg. Rate"}`). Nothing is saved until the person
+  confirms the preview.
+- **Cleaning values:** numbers accept Indian grouping (`1,23,456.70`), `₹` / `Rs.` / `INR`, a trailing `%`,
+  `(123)` as negative and `-` / blank as missing. Dates accept ISO, `dd-mm-yyyy`, `dd/mm/yyyy`, `dd-Mon-yyyy`
+  and Excel serial numbers.
+- **Resolving symbols to `.NS`**, in order: the symbol column (`NSE:` prefix and `-EQ` / `-BE` / `.NS` / `.BO`
+  suffixes dropped, then `symbols.normalize`) when it is a known NSE equity; else the ISIN through the bundled
+  equity list; else the company name through `search.resolve` (accepted when the best match scores at least
+  0.9 and clearly beats the second; otherwise the row is `review` with up to 5 `candidates`). Numeric BSE codes,
+  mutual funds (ISIN `INF...`), bonds, SGBs and unknown symbols are `skipped` with the reason ("not an NSE
+  equity in the bundled list").
+- **Rows:** a row without an instrument or with zero quantity, and total / summary rows ("Total", "Grand
+  total"), are skipped silently (counted in `skipped_blank`). Duplicate symbols are merged as in §2.
+
+Preview (no storage):
+
+```json
+{"ok": true, "format": "xlsx", "sheet": "Equity", "header_row": 23, "headers": ["Symbol", "ISIN", ...],
+ "columns": {"symbol": "Symbol", "isin": "ISIN", "name": null, "qty": ["Quantity Available", "Quantity Pledged (Margin)"],
+             "avg_price": "Average Price", "buy_value": null, "buy_date": null},
+ "rows": [{"line": 24, "status": "ok|review|skipped", "symbol": "RELIANCE.NS", "name": "Reliance Industries Ltd.",
+           "qty": 40, "avg_price": 1287.5, "buy_date": null, "reason": null, "candidates": [],
+           "source": {"symbol": "RELIANCE", "isin": "INE002A01018", "name": null}}],
+ "holdings": [{"symbol", "qty", "avg_price", "buy_date"}],      // the ok rows, merged: what a save would store
+ "counts": {"rows": 12, "ok": 10, "review": 1, "skipped": 1, "skipped_blank": 3, "merged": 0},
+ "warnings": ["..."], "privacy": "Only the symbol, ISIN or name, quantity, average price and buying date were read. The file was not stored."}
+```
+
+`ok: false` with `error` and `headers` (when any were found) for a file with no table the rules can read.
+
+## 5. The view (`nsetrader/holdings.py`)
+
+```python
+holdings.view(portfolio, *, now=None, providers=None, budget_s=60) -> view
+```
+
+Daily bars for every holding through `data.get_many(symbols, "1d", 730)` (the picker's and the analysis's two
+years, so the caches are shared) and NIFTY 50 for relative strength. Per holding, from the same functions the
+Analyze tab uses: `analyze.price_block` (last, previous close, change, 52-week range), `smc.multi_timeframe`
+on the daily bars only (no intraday fetch), `analyze.technical` (score, label, trend, RSI, levels, summary) and
+`odds.odds` (method V: touch up / down 5% and 10% within 1 month, with the base rate). All of it is fast once
+the bars are in (about 20 ms a stock), so a 100-stock portfolio costs only the bar downloads (cached per
+instance).
+
+```json
+{
+  "ok": true, "kind": "holdings-view", "generated_at": "...", "as_of": "...", "market": {"state": "open", ...},
+  "live": true, "refresh_s": 60,
+  "summary": {"invested": 0, "value": 0, "pnl": 0, "pnl_pct": 0, "day_pnl": 0, "day_pnl_pct": 0,
+              "count": 9, "priced": 9, "gainers": 6, "losers": 3,
+              "sectors": [{"sector": "Financial Services", "weight_pct": 34.1, "count": 3}],
+              "largest": {"symbol": "HDFCBANK.NS", "weight_pct": 22.4}},
+  "rows": [{
+    "symbol": "RELIANCE.NS", "name": "Reliance Industries Ltd.", "sector": "Oil Gas & Consumable Fuels",
+    "qty": 40, "avg_price": 1287.5, "buy_date": "2025-06-12", "held_days": 539,
+    "price": { "...": "analyze.price_block" },
+    "invested": 51500.0, "value": 54040.0, "pnl": 2540.0, "pnl_pct": 4.93, "day_change_pct": -1.92,
+    "day_pnl": -1060.0, "weight_pct": 12.1,
+    "view": {"label": "Bullish|Neutral|Bearish", "score": 62, "trend": "up|down|sideways",
+             "brief": "Uptrend: above its 50- and 200-day averages, RSI 58. 16% below its 52-week high. Nearest support ₹1,320 (2.3% below).",
+             "smc": {"bias": "bullish", "summary": "... " + EVIDENCE_NOTE},
+             "levels": {"support": 1320.0, "resistance": 1371.1},
+             "odds": {"horizon": "1 month", "up_5": 0.41, "up_10": 0.18, "down_5": 0.38, "down_10": 0.14,
+                      "text": "About 14% chance of touching -10% (₹1,215.90) within 1 month; a typical NIFTY 50 stock: about 12%.",
+                      "base_rate": {"down_10": 0.12, "label": "a typical NIFTY 50 stock"}},
+             "flags": [{"tone": "warn|info|good", "text": "Below its 200-day average"}]},
+    "analyze_url": "#analyze/RELIANCE.NS", "error": null
+  }],
+  "notes": ["..."], "warnings": ["..."], "disclaimer": "..."
+}
+```
+
+Flags are descriptive and fixed in code: more than 25% of the portfolio; down 20% or more on the buying
+price; below the 200-day average; within 3% of the 52-week high / low; a new 52-week high or low today;
+RSI above 75 or below 25. A holding whose bars fail keeps its row with `error` and no price; the summary
+counts `priced` and its totals cover the priced rows only (said in `notes`).
+
+Live refresh: the server caches a portfolio's view for 60 seconds during the session (`open` / `pre_open`)
+and 15 minutes otherwise; the page re-asks every `refresh_s` while it is visible and the market is open.
+
+## 6. HTTP API (`app/server.py`)
+
+| method | path | body / headers | answer |
+| --- | --- | --- | --- |
+| GET | `/api/holdings` | `limit` 1-100 (default 50) | `{"storage": status, "portfolios": [list rows], "limits": {...}, "note", "disclaimer"}` |
+| POST | `/api/holdings` | JSON `{"holdings": [...]}` | 201 `{"portfolio", "edit_key", "edit_path": "#holdings/<id>/edit/<key>", "merged": n, "note"}` |
+| GET | `/api/holdings/<id>` | `view=0` skips the prices | `{"portfolio", "view": §5 or null, "cached": bool}`; 404 unknown id |
+| PUT | `/api/holdings/<id>` | `X-Edit-Key`; JSON `{"holdings", "version"}` | `{"portfolio", "merged"}`; 403 wrong key, 409 version changed |
+| DELETE | `/api/holdings/<id>` | `X-Edit-Key` | `{"deleted": true}` |
+| POST | `/api/holdings/<id>/verify` | `X-Edit-Key` | `{"ok": bool}` (the page checks a pasted key) |
+| POST | `/api/holdings/import` | JSON `{"filename", "content_b64"}` or `{"text"}`, optional `mapping` | the §4 preview (nothing stored); body up to 3 MB on this path only |
+
+Same CSRF / Origin, 415 / 411 / 413 and keep-alive rules as every other write. 400 errors carry `field`
+(`holdings`, `holdings[3].qty`, `version`, `filename`, `content_b64`, `text`, `mapping`, `id`). 503 when the
+store is not set up, with `storage`. Ids are validated (`^[a-z2-9]{10}$`) before any lookup.
+
+## 7. UI: the "Holdings" tab (`app/static/holdings.js`)
+
+Routes: `#holdings` (the public list and "New portfolio"), `#holdings/<id>` (one portfolio, read-only),
+`#holdings/<id>/edit/<key>` (the same page with editing; the key is moved to localStorage and the URL is
+rewritten to `#holdings/<id>` so it does not linger in the address bar or history).
+
+- **List:** "Your portfolios" (the ones this browser holds a key for) first, then "Public portfolios" (alias,
+  holdings count, updated). A note says portfolios are anonymous and public.
+- **New / edit:** two ways in, side by side: a manual table (symbol typeahead from `/api/search`, quantity,
+  average price, optional date; add / remove rows) and "Upload or paste your broker's holdings file"
+  (`.xlsx`, `.csv`, or pasted rows) with a list of where each broker keeps the download. The upload shows the
+  §4 preview: chosen columns with drop-downs to fix them, rows with ok / review / skipped chips, a candidate
+  picker on review rows, and "Use these N holdings", which fills the manual table. "Save" creates the portfolio
+  and shows the edit link once, with Copy and a warning that it cannot be recovered.
+- **Portfolio page:** header (alias, holdings count, updated, delayed-price age, market state, auto-refresh
+  status); summary tiles (invested, current value, P&L ₹ and %, today's P&L), a sector allocation bar; the
+  holdings table: symbol and name, qty, avg buy, last price with today's change, P&L ₹ and %, weight, the view
+  chip (Bullish / Neutral / Bearish) with the brief line and flags. Choosing a row opens the full analysis
+  (`#analyze/<SYMBOL>`) with a "Your holding" strip on top (qty, avg buy, P&L at the current price) and a link
+  back to the portfolio. Phones get cards instead of a table. Green / red only for gains / losses.
+- Same design system, both themes, 360 px with no horizontal scroll, keyboard reachable, `aria-live` for
+  refreshes, every API value inserted as text.
+
+## 8. Tests (offline)
+
+`tests/test_holdingsimport.py` (Zerodha Console XLSX with its preamble and pledge columns built in the test,
+Kite web CSV, Groww XLSX, Upstox CSV, a name-only file, an ISIN-only file, pasted TSV, mapping override, totals
+rows, BSE codes and mutual funds skipped, merging, zip-bomb and size limits), `tests/test_holdingsstore.py`
+(file and memory stores, an Upstash store over a fake `net.fetch`, edit-key checks, version conflicts, the
+hourly and total caps, nothing personal in a stored document), `tests/test_holdings.py` (the view on
+`tests/fixtures/market`: totals, weights, flags, odds wording, no "will"), `tests/test_holdings_server.py`
+(the endpoints, CSRF, 403 / 404 / 409 / 413 / 503).
+
+## 9. Setting up storage on Vercel (once)
+
+1. Vercel dashboard → the project → **Storage** → **Create** → **Upstash for Redis** (Marketplace), free plan,
+   region Mumbai (`ap-south-1`) next to the `bom1` function → connect it to the project (all environments).
+2. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` (also `KV_REST_API_READ_ONLY_TOKEN`, `KV_URL`,
+   `REDIS_URL`, unused). An Upstash database made on upstash.com instead gives `UPSTASH_REDIS_REST_URL` and
+   `UPSTASH_REDIS_REST_TOKEN`: either pair works.
+3. Redeploy. `GET /api/holdings` then answers `"storage": {"backend": "upstash", "ready": true}`.
+
+Locally nothing is needed: portfolios are files in `trader/holdings/`. To use the hosted database from the Mac,
+put the two variables in `.env`.
+
+## 10. Later phases (not built yet)
+
+- **Phase 2, Zerodha sync.** A "Sync from Zerodha" button: Kite Connect Personal (free; orders and portfolio,
+  no market data) OAuth login → `request_token` → `POST /session/token` (checksum SHA-256 of api_key +
+  request_token + api_secret) → `GET /portfolio/holdings` (tradingsymbol, isin, quantity + t1_quantity,
+  average_price) → the same validation and merge as an import, then discard the access token. Needs the owner's
+  Kite Connect app (`KITE_API_KEY`, `KITE_API_SECRET`, redirect `https://<site>/api/holdings/kite/callback`).
+  The access token expires each morning, so a sync is a button, not a background job.
+- **Phase 2, Claude route.** A `trader-holdings` skill: "sync my holdings" calls Kite MCP `get_holdings`
+  (no keys) and saves through the same API with the stored edit key.
+- **Phase 3.** Value history (one snapshot a day in Redis), lots with holding periods (STCG / LTCG), dividends
+  and results dates per holding (`data.corporate_events`), alerts on holdings (trader-alerts), more broker
+  APIs (Upstox, Dhan, FYERS, Angel SmartAPI are free).
