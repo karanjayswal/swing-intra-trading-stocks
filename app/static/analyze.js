@@ -325,7 +325,7 @@
     }
     const up = sym.toUpperCase();
     if (SYMBOL_RE.test(up)) {
-      if ((Z.result && Z.result.symbol === up) || (Z.job && Z.params && Z.params.symbol === up)) return;
+      if ((Z.result && Z.result.symbol === up) || (Z.job && Z.params && Z.params.symbol === up)) { if (Z.result && Z.result.symbol === up) syncHolding(); return; }
       run({ symbol: up });
     } else if (sym.length >= 2) {
       if (Z.params && Z.params.query === sym && (Z.job || Z.result)) return;
@@ -562,12 +562,37 @@
       AN && r.analysts ? AN.analystsCard(r.analysts, anOpts) : null,
       chartCard(r), techCard(r), fundCard(r), newsCard(r), moneyCard(r),
       warningsCard(r), footCard(r)));
+    syncHolding();
     loadChart(Z.interval || "1d");
     const head = $("#az-name");
     if (head) { try { head.focus({ preventScroll: true }); } catch (e) { head.focus(); } }
     const q = (r.odds && r.odds.query) || {};
     announce("Analysis of " + r.symbol + ". " + (r.verdict ? "Overall " + r.verdict.label + ". " : "") +
       (ok(q.p_touch) ? upFirst(pWord(q.p_touch)) + " chance of touching +" + trimNum(q.pct) + "% within " + hzLabel(q.horizon) + "." : ""));
+  }
+
+  // "Your holding" strip (docs/design/holdings.md §7): holdings.js sets window.NSEHoldingContext = {id, alias, symbol,
+  // qty, avg_price} before opening #analyze/<SYMBOL>; it is shown for that symbol only and dropped for any other
+  function syncHolding() {
+    const old = $("#az-holding");
+    if (old) old.remove();
+    const r = Z.result, c = window.NSEHoldingContext;
+    if (!r || !r.symbol || r.kind === "us-analysis" || !c) return;
+    if (c.symbol !== r.symbol) { window.NSEHoldingContext = null; return; }
+    const grid = $(".az-grid", E.view);
+    const last = r.price && r.price.last;
+    if (!grid || !ok(c.qty) || !ok(c.avg_price)) return;
+    const pnl = ok(last) ? (last - c.avg_price) * c.qty : null;
+    const pct = ok(last) && c.avg_price > 0 ? (last / c.avg_price - 1) * 100 : null;
+    const cls = dirClass(pnl);
+    grid.prepend(h("section", { class: "card az-holding", id: "az-holding", "aria-label": "Your holding in " + baseSym(r.symbol) },
+      h("div", { class: "az-holding__id" }, h("span", { class: "eyebrow", text: "Your holding" }), h("b", { class: "az-holding__alias", text: c.alias || "Portfolio" })),
+      h("dl", { class: "az-holding__kv" },
+        h("div", null, h("dt", { text: "Quantity" }), h("dd", { class: "num", text: plural(c.qty, "share") })),
+        h("div", null, h("dt", { text: "Avg buy" }), h("dd", { class: "num", text: inr(c.avg_price) })),
+        h("div", null, h("dt", { text: ok(last) ? "P&L at " + inr(last) : "P&L" }),
+          h("dd", { class: "num " + cls, text: ok(pnl) ? A.inrSigned(pnl) + " (" + pctTxt(pct) + ")" : "—" }))),
+      h("a", { class: "btn btn--ghost btn--sm az-holding__back", href: "#holdings/" + encodeURIComponent(c.id) }, icon("arrow"), h("span", { text: "Back to " + (c.alias || "the portfolio") }))));
   }
 
   // the US page (us-analyze.js); the odds question re-runs the analysis quietly for a move outside the grid
