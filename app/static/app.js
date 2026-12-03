@@ -2550,6 +2550,10 @@
       try { sec = decodeURIComponent(sec); } catch (e) { /* keep as typed */ }
       return { tab: "heatmap", arg: (hm[1] || "in").toLowerCase() + (sec ? "|" + sec : "") };
     }
+    // #holdings, #holdings/new, #holdings/<id>, #holdings/<id>/edit/<key> (docs/design/holdings.md §7)
+    const ho = /^holdings(?:\/(?:(new)|([a-z2-9]{10})(?:\/edit\/([A-Za-z0-9_-]{20,100}))?))?\/?$/.exec(raw);
+    if (ho) return { tab: "holdings", arg: ho[1] ? "new" : ho[2] ? ho[2] + (ho[3] ? "|" + ho[3] : "") : "" };
+    if (/^holdings(\/|$)/i.test(raw)) return { tab: "holdings", arg: "" };
     return { tab: "find", arg: "" };
   }
   const TAB_INFO = {
@@ -2558,6 +2562,7 @@
     news: { el: "#news-tab", skip: "#nw-main", skipText: "Skip to the news", title: "News · NSE Stock Finder" },
     us: { el: "#us-tab", skip: "#us-results", skipText: "Skip to the US results", title: "US stocks · NSE Stock Finder" },
     heatmap: { el: "#heatmap-tab", skip: "#hm-body", skipText: "Skip to the heat map", title: "Heat map · NSE Stock Finder" },
+    holdings: { el: "#holdings-tab", skip: "#holdings-tab", skipText: "Skip to the holdings", title: "Holdings · NSE Stock Finder" },
   };
   function showTab(tab) {
     Object.keys(TAB_INFO).forEach((k) => { const el = $(TAB_INFO[k].el); if (el) el.hidden = k !== tab; });
@@ -2584,6 +2589,9 @@
     } else if (r.tab === "heatmap") {
       if (window.NSEHeatmap) window.NSEHeatmap.show(changed, r.arg);
       else { const v = $(TAB_INFO.heatmap.el); if (v) v.replaceChildren(h("p", { class: "muted", style: { padding: "24px" }, text: "This screen did not load (static/heatmap.js)." })); }
+    } else if (r.tab === "holdings") {
+      if (window.NSEHoldings) window.NSEHoldings.show(changed, r.arg);
+      else { const v = $(TAB_INFO.holdings.el); if (v) v.replaceChildren(h("p", { class: "muted", style: { padding: "24px" }, text: "This screen did not load (static/holdings.js)." })); }
     }
   }
   window.addEventListener("hashchange", route);
@@ -2614,7 +2622,7 @@
     window.setInterval(loadStatus, 30000);
     window.setInterval(loadTicker, 120000);
     if (DEMO && routeOf().tab === "find" && applyDemo(DEMO)) runSearch();
-    else if ((DEMO === "news" || DEMO === "us" || DEMO === "heatmap") && routeOf().tab === "find") location.hash = "#" + DEMO;
+    else if ((DEMO === "news" || DEMO === "us" || DEMO === "heatmap" || DEMO === "holdings") && routeOf().tab === "find") location.hash = "#" + DEMO;
   }
   boot();
 })();
