@@ -300,6 +300,14 @@ Ltd." in the NIFTY 500 list), so `nifty500` has 500 names.
 
 ### 4.4 data.py
 
+Demergers (2026-12-03): Moneycontrol adjusts splits and bonuses but not every demerger (VEDL, ABFRL, RAYMOND kept
+their old prices). `get_series` back-adjusts a confirmed gap (`data.corporate_adjust`: a session close beyond
+0.55x / 1.8x the previous one that NSE's bhavcopy confirms as an ex-date whose open is that far from PREV_CLOSE;
+earlier prices x open / PREV_CLOSE, volumes unchanged, noted in `notes`) and drops zero-price placeholder bars
+(`data.drop_nonpositive`), for daily and intraday bars from the network providers (never fixtures). The heat map
+re-reads a tile that looks cut (a fall of 40% or more over the period, or 45% below its 52-week high) from these
+bars when they name a corporate action (docs/design/heatmap.md).
+
 ```python
 @dataclass
 class Series:
