@@ -13,6 +13,7 @@ bhavcopy); during a session the page asks again every `refresh_s` seconds.
 
 import concurrent.futures as cf
 import datetime as dt
+import math
 import time
 
 from nsetrader import market
@@ -254,9 +255,167 @@ def _one(h, daily, index, today):
         "odds": odds_b, "flags": [],
         "reason": None if tech.get("available") else tech.get("reason"),
         "data_note": gap_note,
+        "horizon": "1 month",
     }
+    try:
+        row["year"] = year_view(daily, index, price)
+    except Exception as exc:  # noqa: BLE001 - the month view still stands
+        row["year"] = {"available": False, "reason": "the year view failed (%s)" % type(exc).__name__,
+                       "note": YEAR_NOTE}
     row["_tech"] = tech
     return row
+
+
+# ------------------------------------------------------------------ the year view (descriptive only)
+
+YEAR_SESSIONS = 252
+YEAR_NOTE = ("Describes the past year; it is not a forecast. The app's odds reach 3 months at most, so there is no "
+             "yearly chance here.")
+SLOPE_SESSIONS = 20
+
+
+def _closes_by_date(series):
+    return {series.date(i): series.c[i] for i in range(len(series))}
+
+
+def _vol(closes):
+    """Annualised volatility (%) of daily log returns."""
+    rets = [math.log(b / a) for a, b in zip(closes, closes[1:]) if a > 0 and b > 0]
+    if len(rets) < 20:
+        return None
+    m = sum(rets) / len(rets)
+    var = sum((r - m) ** 2 for r in rets) / (len(rets) - 1)
+    return math.sqrt(var) * math.sqrt(252) * 100
+
+
+def _max_drawdown(closes):
+    peak, worst = None, 0.0
+    for c in closes:
+        peak = c if peak is None or c > peak else peak
+        if peak:
+            worst = min(worst, c / peak - 1)
+    return worst * 100
+
+
+def year_view(daily, index, price):
+    """The descriptive 1-year block: long-term trend (200-day average and its slope), the return against NIFTY 50
+    over the same sessions, the biggest fall, volatility against NIFTY 50. No probability: odds stop at 3 months."""
+    from nsetrader import indicators as ind
+    n = len(daily)
+    c = daily.c
+    if n < 60:
+        return {"available": False, "reason": "less than three months of prices", "note": YEAR_NOTE}
+    start = max(0, n - 1 - YEAR_SESSIONS)
+    window = c[start:]
+    since = daily.date(start)
+    full_year = n - 1 >= YEAR_SESSIONS
+    last = c[-1]
+    ret = (last / c[start] - 1) * 100 if c[start] else None
+    ema = ind.ema(c, 200)
+    e_now = ema[-1]
+    e_then = ema[-1 - SLOPE_SESSIONS] if n > SLOPE_SESSIONS else None
+    slope = None
+    if e_now and e_then:
+        slope = (e_now / e_then - 1) * 100
+    idx_ret = idx_vol = None
+    if index is not None and len(index):
+        by = _closes_by_date(index)
+        d0, d1 = daily.date(start), daily.date(n - 1)
+        a = by.get(d0) or next((by[d] for d in sorted(by) if d >= d0), None)
+        b = by.get(d1) or next((by[d] for d in sorted(by, reverse=True) if d <= d1), None)
+        if a and b:
+            idx_ret = (b / a - 1) * 100
+        idx_vol = _vol([by[d] for d in sorted(by) if d0 <= d <= d1])
+    vol = _vol(window)
+    dd = _max_drawdown(window)
+    if not e_now:
+        label, trend = "Not enough history", "too little history for a 200-day average"
+    else:
+        above = last > e_now
+        rising = slope is not None and slope > 0.5
+        falling = slope is not None and slope < -0.5
+        if above and rising:
+            label = "Long-term uptrend"
+        elif not above and falling:
+            label = "Long-term downtrend"
+        else:
+            label = "Mixed"
+        trend = "%s its 200-day average (%s%%), which is %s" % (
+            "above" if above else "below", "%+.1f" % ((last / e_now - 1) * 100),
+            "rising" if rising else "falling" if falling else "flat")
+    span = "over 1 year" if full_year else "since %d %s %d" % (since.day, since.strftime("%b"), since.year)
+    bits = [trend[0].upper() + trend[1:] + "."]
+    if ret is not None:
+        s = "%s%% %s" % ("%+.1f" % ret, span)
+        if idx_ret is not None:
+            s += " against NIFTY 50's %s%%" % ("%+.1f" % idx_ret)
+        bits.append(s + ".")
+    bits.append("Biggest fall in that time %s%%%s." % (_fmt1(dd), "" if vol is None else
+                "; volatility %d%% a year%s" % (round(vol), "" if idx_vol is None else " (NIFTY 50: %d%%)" % round(idx_vol))))
+    return {"available": True, "label": label, "horizon": "1 year", "since": since.isoformat(), "full_year": full_year,
+            "return_pct": _r(ret), "index_return_pct": _r(idx_ret),
+            "vs_index_pts": _r(ret - idx_ret) if ret is not None and idx_ret is not None else None,
+            "above_200d": (last > e_now) if e_now else None, "ema200": _r(e_now), "ema200_slope_pct": _r(slope),
+            "max_drawdown_pct": _r(dd), "volatility_pct": _r(vol, 1), "index_volatility_pct": _r(idx_vol, 1),
+            "from_high_pct": price.get("from_52w_high_pct"), "brief": " ".join(bits), "targets": None,
+            "note": YEAR_NOTE}
+
+
+# ------------------------------------------------------------------ analysts' targets (a separate, slower call)
+
+TARGETS_NOTE = ("What brokers published (Trendlyne, StockAnalysis, Tickertape): usually 12-month targets. Not a full "
+                "consensus and not a forecast; it never changes a probability.")
+
+
+def _one_target(sym, last):
+    from nsetrader import analysts
+    b = analysts.analysts(sym, last_price=last, budget_s=20, headlines=False, use_gemini=False)
+    tg = b.get("targets") or {}
+    ind_ = b.get("indicator") or {}
+    out = {"n": tg.get("n") or 0, "median": tg.get("median"), "low": tg.get("low"), "high": tg.get("high"),
+           "upside_pct": tg.get("upside_pct"), "low_pct": tg.get("low_pct"), "high_pct": tg.get("high_pct"),
+           "counted": ind_.get("text"), "label": ind_.get("label"),
+           "sources": [s["name"] for s in b.get("sources") or [] if s.get("ok")]}
+    if out["median"]:
+        out["text"] = ("Brokers' targets: median %s (%s%% from %s), %d target%s from %s to %s."
+                       % (_inr(out["median"]), "%+.1f" % out["upside_pct"] if out["upside_pct"] is not None else "?",
+                          _inr(last), out["n"], "" if out["n"] == 1 else "s", _inr(out["low"]), _inr(out["high"])))
+    else:
+        out["text"] = "No recent broker targets on the free sites checked."
+    return out
+
+
+def targets(portfolio, *, providers=None, budget_s=45):
+    """{"targets": {symbol: {...}}, "note", "seconds"}: the published broker targets of every holding, without
+    headlines or Gemini (one request per site per stock, cached by the analysts module)."""
+    from nsetrader import data
+    t0 = time.time()
+    syms = [h["symbol"] for h in portfolio.get("holdings") or []]
+    out, missing = {}, []
+    pool = cf.ThreadPoolExecutor(max_workers=min(4, max(1, len(syms))), thread_name_prefix="holdings-targets")
+
+    def job(sym):
+        last = None
+        try:
+            s = data.get_series(sym, "1d", LOOKBACK_DAYS, providers=providers)
+            last = s.c[-1] if len(s) else None
+        except Exception:  # noqa: BLE001 - targets are still listed, without the % from the last price
+            pass
+        return _one_target(sym, last)
+    try:
+        futs = {pool.submit(job, s): s for s in syms}
+        done, pending = cf.wait(futs, timeout=budget_s)
+        for f in done:
+            try:
+                out[futs[f]] = f.result()
+            except Exception as exc:  # noqa: BLE001
+                out[futs[f]] = {"n": 0, "text": "The analyst sites could not be read (%s)." % type(exc).__name__}
+        for f in pending:
+            missing.append(futs[f])
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)
+    notes = ["No answer within %d s for %s." % (budget_s, ", ".join(missing))] if missing else []
+    return {"targets": out, "note": TARGETS_NOTE, "notes": notes, "seconds": round(time.time() - t0, 2)}
 
 
 def after_corporate_gap(daily):
