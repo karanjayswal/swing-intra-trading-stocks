@@ -61,6 +61,8 @@ class _Handler(http.server.BaseHTTPRequestHandler):
             self._send(200, b"<!DOCTYPE html><html>NSE</html>")
         elif p == "/prime":
             self._send(403, b"denied", {"Set-Cookie": "nsit=abc%d; Path=/" % n})
+        elif p == "/always403":
+            self._send(403, b"denied")
         elif p == "/api":
             cookie = self.headers.get("Cookie") or ""
             if n == 1 or "nsit=" not in cookie:
@@ -98,6 +100,39 @@ class LocalServerCase(unittest.TestCase):
     def tearDown(self):
         self._backoff.stop()
         net.clear_cooldowns()
+
+
+class TestRefused(LocalServerCase):
+    """A host that still answers 403 after a fresh prime (NSE's API since 2026-12-03) is not asked again for
+    REFUSED_S: later requests fail at once, without priming, so a page's budget is not spent on refusals."""
+
+    def test_refusal_is_remembered(self):
+        s = net.Session(prime_urls=[self.base + "/prime"])
+        with self.assertRaises(net.NetError) as cm:
+            net.fetch(self.base + "/always403", session=s)
+        self.assertEqual(cm.exception.status, 403)
+        self.assertEqual(_Handler.hits.get("/always403"), 2)             # the first try and one after re-priming
+        primes = s.prime_count
+        self.assertIn("127.0.0.1", net.refused_hosts())
+        with self.assertRaises(net.NetError) as cm:
+            net.fetch(self.base + "/always403", session=s)
+        self.assertEqual(cm.exception.status, 403)
+        self.assertIn("not asking again", str(cm.exception))
+        self.assertEqual(_Handler.hits.get("/always403"), 2)             # nothing sent
+        self.assertEqual(s.prime_count, primes)                          # no priming either
+        net.clear_cooldowns()
+        self.assertEqual(net.refused_hosts(), {})
+        self.assertEqual(net.fetch(self.base + "/ok"), b"hello")
+
+    def test_a_403_without_a_session_is_not_remembered(self):
+        with self.assertRaises(net.NetError):
+            net.fetch(self.base + "/always403")
+        self.assertEqual(net.refused_hosts(), {})
+
+    def test_a_reprime_that_works_is_not_a_refusal(self):
+        s = net.Session(prime_urls=[self.base + "/prime"])
+        net.fetch(self.base + "/api", session=s)
+        self.assertEqual(net.refused_hosts(), {})
 
 
 class TestFetch(LocalServerCase):
