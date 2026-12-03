@@ -204,8 +204,9 @@ Short and unadjusted histories (found on the first real portfolio, 2026-12-03):
 - A provider history not adjusted for a corporate action (VEDL on 29-Apr-2026: -61% close to close) would make the
   52-week range, the averages and the odds describe the old company. A session whose close is below 0.55x or above
   1.8x the previous close (beyond NSE's price bands for almost every stock) cuts the history: the reading uses the
-  sessions after it, `view.data_note` says so, and the flag "History cut at a corporate action" shows. The other tabs
-  still read the raw history (a data-layer fix is a separate change).
+  sessions after it, `view.data_note` says so, and the flag "History cut at a corporate action" shows. Since the
+  same day the data layer back-adjusts confirmed demergers for every tab (`data.corporate_adjust`, DESIGN §4.4), so
+  this cut is a safety net for a gap NSE's file cannot confirm.
 - One holding whose reading fails keeps its row (quantity, price, P&L) with the label "Not available" and the reason;
   it never fails the page.
 
