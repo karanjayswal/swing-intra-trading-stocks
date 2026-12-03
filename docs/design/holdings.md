@@ -197,6 +197,18 @@ instance).
 }
 ```
 
+Short and unadjusted histories (found on the first real portfolio, 2026-12-03):
+- A recent listing (Vedanta's demerged VAML, VEDPOWER, VISL, VOGL from 15-Jun-2026) has no 200-day average: the
+  brief says "too little history for a 200-day average", and a range shorter than a year reads "high since
+  15 Jun 2026" instead of "52-week high" (`price.range_since`).
+- A provider history not adjusted for a corporate action (VEDL on 29-Apr-2026: -61% close to close) would make the
+  52-week range, the averages and the odds describe the old company. A session whose close is below 0.55x or above
+  1.8x the previous close (beyond NSE's price bands for almost every stock) cuts the history: the reading uses the
+  sessions after it, `view.data_note` says so, and the flag "History cut at a corporate action" shows. The other tabs
+  still read the raw history (a data-layer fix is a separate change).
+- One holding whose reading fails keeps its row (quantity, price, P&L) with the label "Not available" and the reason;
+  it never fails the page.
+
 Flags are descriptive and fixed in code: more than 25% of the portfolio; down 20% or more on the buying
 price; below the 200-day average; within 3% of the 52-week high / low; a new 52-week high or low today;
 RSI above 75 or below 25. A holding whose bars fail keeps its row with `error` and no price; the summary
