@@ -1293,7 +1293,10 @@ closes, bulk / block deals) still answer. The app does not try to get round the 
 results fall back to StockAnalysis (S&P Global data, `nsetrader.saresults`, `NSETRADER_RESULTS_FALLBACK=stockanalysis`
 by default, `none` to turn it off) only when NSE refuses; a bank, NBFC or insurer is shown without a score (its rubric
 needs NSE's NPA / capital / solvency facts); shareholding, pledges, corporate actions and NSE filings in the news are
-marked unavailable with the reason ("NSE refuses automated requests to its website, HTTP 403").
+marked unavailable with the reason ("NSE refuses automated requests to its website, HTTP 403"). A host that still
+answers 403 after the session re-primed its cookies is not asked again for 30 minutes (`net.REFUSED_S`; later calls fail
+at once with the same 403): before that, each refusal cost a re-prime and a retry, several times per analysis, and the
+news block ran past its 30 s budget on Vercel.
 
 ```python
 nsetrader/smc.py          # port of docs/research/smc_prototype.py: causal Engine.step bar by bar
