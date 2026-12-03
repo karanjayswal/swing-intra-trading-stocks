@@ -188,6 +188,14 @@ class Mock(_Server, unittest.TestCase):
         resp.read()
         conn.close()
 
+    def test_targets_endpoint(self):
+        st, doc = self.call("GET", "/api/holdings/demo2k7fqx/targets")
+        self.assertEqual(st, 200)
+        self.assertEqual(doc["targets"], {})                     # mock mode never reads the analyst sites
+        self.assertIn("not a forecast", doc["note"])
+        self.assertEqual(self.call("POST", "/api/holdings/demo2k7fqx/targets")[0], 405)
+        self.assertEqual(self.call("GET", "/api/holdings/abcdefghij/targets")[0], 404)
+
     def test_methods(self):
         self.assertEqual(self.call("PATCH", "/api/holdings/demo2k7fqx")[0] in (405, 501), True)
         self.assertEqual(self.call("PUT", "/api/holdings")[0], 405)
