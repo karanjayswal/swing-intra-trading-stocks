@@ -55,6 +55,8 @@ HOLDINGS_IMPORT_MAX_BODY = 3 * 1024 * 1024     # a 2 MB broker file as base64 (d
 HOLDINGS_TTL_OPEN_S = 60                       # a portfolio's view is re-priced every minute during the session
 HOLDINGS_TTL_CLOSED_S = 900
 HOLDINGS_BUDGET_S = 90
+HOLDINGS_TARGETS_TTL_S = 6 * 3600              # broker targets change a few times a month
+HOLDINGS_TARGETS_BUDGET_S = 45
 
 PERIODS = {"intraday": 0, "2d": 2, "1w": 5, "2w": 10, "1m": 21, "3m": 63}
 # the same custom forms as picker.parse_period: Nd = N sessions, Nw = 5N, Nm = 21N (DESIGN 5 and 6.2)
@@ -2042,6 +2044,10 @@ class Handler(BaseHTTPRequestHandler):
         hs = require_module("holdingsstore", "Holdings")
         if not hs.valid_id(pid):
             raise InputError("id", "A portfolio id is 10 letters and digits.")
+        if len(parts) == 2 and parts[1] == "targets":
+            if method not in ("GET", "HEAD"):
+                raise ApiError(405, "Use GET for /api/holdings/<id>/targets.")
+            return self.api_holdings_targets(pid)
         if len(parts) == 2 and parts[1] == "verify":
             if method != "POST":
                 raise ApiError(405, "Use POST for /api/holdings/<id>/verify.")
@@ -2110,6 +2116,7 @@ class Handler(BaseHTTPRequestHandler):
         if cache is not None:
             with self.server.holdings_lock:
                 cache.pop(pid, None)
+                cache.pop(("targets", pid), None)
 
     def api_holdings_get(self, pid, query):
         hs, store = self._holdings_store()
@@ -2150,6 +2157,37 @@ class Handler(BaseHTTPRequestHandler):
                 srv.holdings_cache.clear()
             srv.holdings_cache[pid] = (key, time.time(), doc)
         return self.send_json(200, {"portfolio": portfolio, "view": doc, "cached": False})
+
+    def api_holdings_targets(self, pid):
+        """Brokers' published targets for every holding (the year view), slower than the view, so a separate call;
+        cached per portfolio version for HOLDINGS_TARGETS_TTL_S."""
+        hs, store = self._holdings_store()
+        portfolio = self._holdings_call(hs, store.get, pid)
+        if portfolio is None:
+            raise ApiError(404, "No portfolio with this id (it may have been deleted).")
+        mod = require_module("holdings", "The holdings view")
+        if self.server.mock:
+            return self.send_json(200, {"targets": {}, "note": mod.TARGETS_NOTE, "mock": True, "cached": False,
+                                        "notes": ["Mock mode: the analyst sites are not read."], "seconds": 0})
+        srv = self.server
+        if getattr(srv, "holdings_lock", None) is None:
+            srv.holdings_lock = threading.Lock()
+            srv.holdings_cache = {}
+        ckey = ("targets", pid)
+        vkey = (portfolio["version"], portfolio.get("updated_at"))
+        with srv.holdings_lock:
+            hit = srv.holdings_cache.get(ckey)
+        if hit and hit[0] == vkey and time.time() - hit[1] < HOLDINGS_TARGETS_TTL_S:
+            return self.send_json(200, dict(hit[2], cached=True))
+        try:
+            doc = mod.targets(portfolio, budget_s=HOLDINGS_TARGETS_BUDGET_S)
+        except Exception as exc:
+            traceback.print_exc()
+            raise ApiError(502, "The analyst targets failed: %s" % type(exc).__name__)
+        doc["mock"] = False
+        with srv.holdings_lock:
+            srv.holdings_cache[ckey] = (vkey, time.time(), doc)
+        return self.send_json(200, dict(doc, cached=False))
 
     def api_holdings_import(self):
         body = self.read_body(limit=HOLDINGS_IMPORT_MAX_BODY)
