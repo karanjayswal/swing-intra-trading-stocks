@@ -74,6 +74,14 @@ window) sends that stock to the provider's split- and bonus-adjusted daily bars 
 Moneycontrol source). Without them (offline) only a simple ratio p/q (q <= 4, within 0.5%) is applied; anything
 else (a preferential issue, a merger) leaves the move blank with the reason in the row's `note`.
 
+**Demergers (2026-12-03).** A demerger does not change the share count, and NSE's files are not adjusted for it:
+the bhavcopy's PREV_CLOSE, the market-cap file's closes and even the 52-week file (VEDL's high was still the
+pre-demerger ₹795 in Dec 2026; its 1Y tile read -55%). A tile that looks cut (a fall of 40% or more over the
+period, or 45% or more below its 52-week high) is re-read from `data.get_series`, which back-adjusts demergers from
+NSE's ex-date open / previous close (`data.corporate_adjust`). When that series names a corporate action, its
+closes give the move, the 52-week range and the history stats, and the row's `note` says so (VEDL 1Y: +20%). A real
+fall reads the same on both, so a false alarm costs one download. Offline builds leave the rows as they are.
+
 **Live.** Before NSE publishes the day's files (during the session and early evening): NIFTY 50 / 100 use the live
 (delayed) daily bars of `data.get_many` for the last price (`live: true`, `as_of` today); NIFTY 200 / 500 show the
 last published session and say so.
