@@ -1,0 +1,92 @@
+{
+ "note": "Mock mode only (python3 app/server.py --mock). Both portfolios open with the edit key below; the real stores never hold a key, only its SHA-256.",
+ "demo_edit_key": "mock-demo-edit-key-0000000000",
+ "portfolios": [
+  {
+   "id": "demo2k7fqx",
+   "alias": "Lucky Koel",
+   "created_at": "2026-11-20T18:05:00+05:30",
+   "updated_at": "2026-11-23T20:10:00+05:30",
+   "version": 1,
+   "edit_hash": "f6d3cc889f131e2b7e36953d36560f0933432fa57ec6d70dc9a7b3503835ed07",
+   "holdings": [
+    {
+     "symbol": "RELIANCE.NS",
+     "qty": 40,
+     "avg_price": 1287.5,
+     "buy_date": "2024-06-12"
+    },
+    {
+     "symbol": "HDFCBANK.NS",
+     "qty": 60,
+     "avg_price": 790.4,
+     "buy_date": "2025-09-02"
+    },
+    {
+     "symbol": "TCS.NS",
+     "qty": 15,
+     "avg_price": 3410.0,
+     "buy_date": null
+    },
+    {
+     "symbol": "M&M.NS",
+     "qty": 12,
+     "avg_price": 2990.0,
+     "buy_date": "2025-03-18"
+    },
+    {
+     "symbol": "INFY.NS",
+     "qty": 30,
+     "avg_price": 1620.0,
+     "buy_date": null
+    },
+    {
+     "symbol": "ITC.NS",
+     "qty": 200,
+     "avg_price": 418.25,
+     "buy_date": "2023-11-07"
+    },
+    {
+     "symbol": "TATASTEEL.NS",
+     "qty": 150,
+     "avg_price": 148.6,
+     "buy_date": null
+    },
+    {
+     "symbol": "BEL.NS",
+     "qty": 120,
+     "avg_price": 301.0,
+     "buy_date": "2025-01-20"
+    }
+   ]
+  },
+  {
+   "id": "demo9mhtwz",
+   "alias": "Jolly Starling",
+   "created_at": "2026-11-21T09:00:00+05:30",
+   "updated_at": "2026-11-21T09:00:00+05:30",
+   "version": 1,
+   "edit_hash": "f6d3cc889f131e2b7e36953d36560f0933432fa57ec6d70dc9a7b3503835ed07",
+   "holdings": [
+    {
+     "symbol": "SBIN.NS",
+     "qty": 50,
+     "avg_price": 802.0,
+     "buy_date": null
+    },
+    {
+     "symbol": "ICICIBANK.NS",
+     "qty": 25,
+     "avg_price": 1385.0,
+     "buy_date": null
+    },
+    {
+     "symbol": "LT.NS",
+     "qty": 8,
+     "avg_price": 3605.0,
+     "buy_date": "2025-12-01"
+    }
+   ]
+  }
+ ]
+}
