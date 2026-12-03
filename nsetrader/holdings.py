@@ -27,6 +27,11 @@ ODDS_HORIZON = "1m"
 ODDS_LEVELS = (5, 10)
 LOOKBACK_DAYS = 730                   # = analyze.DAILY_LOOKBACK_DAYS: the caches are shared with the Analyze tab
 REFRESH_OPEN_S = 60
+# One session's close against the previous close beyond these is a corporate action the provider has not adjusted
+# (a demerger such as Vedanta's on 29-Apr-2026: -61% in one day); NSE's price bands make it impossible otherwise
+# for almost every stock. The reading then uses only the bars after it.
+CA_DROP = 0.55
+CA_JUMP = 1.8
 CONCENTRATION_PCT = 25.0
 DRAWDOWN_PCT = -20.0
 NEAR_52W_PCT = 3.0
@@ -62,16 +67,24 @@ def _brief(price, tech):
     trend = (tech or {}).get("trend")
     if tech and tech.get("available") and last:
         e50, e200, rsi = ind.get("ema50"), ind.get("ema200"), ind.get("rsi14")
-        above = [n for n, e in (("50", e50), ("200", e200)) if e and last > e]
-        below = [n for n, e in (("50", e50), ("200", e200)) if e and last <= e]
+        # a recent listing (a demerger such as VEDL's, a new IPO) may have no 200-day average yet
+        known = [(n, e) for n, e in (("50", e50), ("200", e200)) if e]
+        above = [n for n, e in known if last > e]
+        below = [n for n, e in known if last <= e]
         head = {"up": "Uptrend", "down": "Downtrend"}.get(trend, "No clear trend")
         bits = []
         if len(above) == 2:
             bits.append("above its 50- and 200-day averages")
         elif len(below) == 2:
             bits.append("below its 50- and 200-day averages")
-        elif above:
+        elif above and below:
             bits.append("above its %s-day average, below its %s-day" % (above[0], below[0]))
+        elif above:
+            bits.append("above its %s-day average" % above[0])
+        elif below:
+            bits.append("below its %s-day average" % below[0])
+        if not e200:
+            bits.append("too little history for a 200-day average")
         if rsi is not None:
             bits.append("RSI %d" % round(rsi))
         parts.append(head + (": " + ", ".join(bits) if bits else "") + ".")
@@ -79,19 +92,30 @@ def _brief(price, tech):
     pos = price.get("position_52w")
     if f52 is not None:
         if f52 >= -0.05:
-            parts.append("At its 52-week high.")
+            parts.append("At its %s." % _span(price, "high"))
         elif pos is not None and pos <= 0.02:
-            parts.append("At its 52-week low.")
+            parts.append("At its %s." % _span(price, "low"))
         else:
-            parts.append("%s%% below its 52-week high." % _fmt1(-f52))
+            parts.append("%s%% below its %s." % (_fmt1(-f52), _span(price, "high")))
     lv = (tech or {}).get("levels") or {}
     sup = (lv.get("support") or [{}])[0].get("price")
     res = (lv.get("resistance") or [{}])[0].get("price")
     if last and sup and sup < last:
-        parts.append("Nearest support %s (%s%% below)." % (_inr(sup), _fmt1((1 - sup / last) * 100)))
+        gap = (1 - sup / last) * 100
+        parts.append("Nearest support %s (%s)." % (_inr(sup), "just below" if gap < 0.1 else "%s%% below" % _fmt1(gap)))
     elif last and res and res > last:
         parts.append("Nearest resistance %s (%s%% above)." % (_inr(res), _fmt1((res / last - 1) * 100)))
     return " ".join(parts)
+
+
+def _span(price, word):
+    """ "52-week high", or "high since 30 Apr 2026" when the bars cover less than a year (a new listing, or a
+    history cut at a corporate action)."""
+    since = price.get("range_since")
+    if not since:
+        return "52-week " + word
+    d = dt.date.fromisoformat(since)
+    return "%s since %d %s %d" % (word, d.day, d.strftime("%b"), d.year)
 
 
 def _fmt1(x):
@@ -134,6 +158,8 @@ def _odds_block(daily, last):
 
 def _flags(row, price, tech):
     out = []
+    if (row.get("view") or {}).get("data_note"):
+        out.append({"tone": "info", "text": "History cut at a corporate action"})
     w = row.get("weight_pct")
     if w is not None and w > CONCENTRATION_PCT:
         out.append({"tone": "warn", "text": "%s%% of the portfolio" % _fmt1(w)})
@@ -148,11 +174,11 @@ def _flags(row, price, tech):
     pos = price.get("position_52w")
     lo = price.get("low_52w")
     if f52 is not None and f52 > -NEAR_52W_PCT:
-        out.append({"tone": "good", "text": "At a 52-week high" if f52 >= -0.05 else "Within %d%% of its 52-week high"
-                    % NEAR_52W_PCT})
+        out.append({"tone": "good", "text": ("At its %s" % _span(price, "high")) if f52 >= -0.05
+                    else "Within %d%% of its %s" % (NEAR_52W_PCT, _span(price, "high"))})
     elif last and lo and pos is not None and (last / lo - 1) * 100 < NEAR_52W_PCT:
-        out.append({"tone": "warn", "text": "At a 52-week low" if pos <= 0.0 else "Within %d%% of its 52-week low"
-                    % NEAR_52W_PCT})
+        out.append({"tone": "warn", "text": ("At its %s" % _span(price, "low")) if pos <= 0.0
+                    else "Within %d%% of its %s" % (NEAR_52W_PCT, _span(price, "low"))})
     rsi = ind.get("rsi14")
     if rsi is not None and rsi >= 75:
         out.append({"tone": "info", "text": "RSI %d: stretched after a fast rise" % round(rsi)})
@@ -182,7 +208,12 @@ def _one(h, daily, index, today):
     if isinstance(daily, Exception) or daily is None or not len(daily):
         row["error"] = "No prices: %s" % (_plain(daily) if isinstance(daily, Exception) else "no daily bars")
         return row
+    gap_note = None
+    if len(daily) > 1:
+        daily, gap_note = after_corporate_gap(daily)
     price = analyze.price_block(daily)
+    # price_block's range covers the last 250 sessions; fewer bars is a shorter range, said as such
+    price["range_since"] = daily.date(0).isoformat() if len(daily) < 245 else None
     row["price"] = price
     last, prev = price.get("last"), price.get("prev_close")
     q = h["qty"]
@@ -222,9 +253,64 @@ def _one(h, daily, index, today):
         "levels": {"support": sup, "resistance": res},
         "odds": odds_b, "flags": [],
         "reason": None if tech.get("available") else tech.get("reason"),
+        "data_note": gap_note,
     }
     row["_tech"] = tech
     return row
+
+
+def after_corporate_gap(daily):
+    """(series, note): the sessions after the last unadjusted corporate-action gap (close-to-close), or the series
+    as it is with note None."""
+    c = daily.c
+    cut = None
+    for i in range(1, len(c)):
+        if c[i - 1] and c[i - 1] > 0 and not (CA_DROP <= c[i] / c[i - 1] <= CA_JUMP):
+            cut = i
+    if cut is None:
+        return daily, None
+    move = (c[cut] / c[cut - 1] - 1) * 100
+    when = daily.date(cut)
+    note = ("Prices before %s are not adjusted for a corporate action (%+.0f%% in one session, likely a demerger "
+            "or split): the 52-week range, averages and odds use only the %d sessions since."
+            % ("%d %s %d" % (when.day, when.strftime("%b"), when.year), move, len(c) - cut - 1))
+    # the gap session itself opened (and may have peaked) at the old prices: start the session after it
+    return daily.slice(cut + 1, None), note
+
+
+def _safe_one(h, daily, index, today):
+    """_one(), but a failure in one holding's reading costs only that reading, never the page: the row keeps
+    its quantity, buying price and (when the prices loaded) its value and P&L."""
+    try:
+        return _one(h, daily, index, today)
+    except Exception as exc:  # noqa: BLE001
+        import traceback
+        traceback.print_exc()
+        row = {"symbol": h["symbol"], "name": None, "sector": "Other", "qty": h["qty"], "avg_price": h["avg_price"],
+               "buy_date": h.get("buy_date"), "held_days": None, "price": None,
+               "invested": _r(h["qty"] * h["avg_price"]), "value": None, "pnl": None, "pnl_pct": None,
+               "day_change_pct": None, "day_pnl": None, "weight_pct": None, "view": None,
+               "analyze_url": "#analyze/" + h["symbol"], "error": None}
+        try:
+            from nsetrader import analyze
+            if daily is not None and not isinstance(daily, Exception) and len(daily):
+                price = analyze.price_block(daily)
+                last, prev = price.get("last"), price.get("prev_close")
+                row.update(price=price, value=_r(h["qty"] * last), pnl=_r(h["qty"] * (last - h["avg_price"])),
+                           pnl_pct=_r((last / h["avg_price"] - 1) * 100),
+                           day_change_pct=price.get("change_pct") if prev else None,
+                           day_pnl=_r(h["qty"] * (last - prev)) if prev else None)
+        except Exception:  # noqa: BLE001
+            pass
+        reason = "the reading failed (%s)" % type(exc).__name__
+        if row["value"] is None:
+            row["error"] = "No view: %s" % reason
+        else:
+            row["view"] = {"label": "Not available", "score": None, "trend": None, "brief": "", "rsi": None,
+                           "smc": {"available": False, "bias": None, "summary": None, "evidence_note": None},
+                           "levels": {"support": None, "resistance": None},
+                           "odds": {"available": False, "reason": reason}, "flags": [], "reason": reason}
+        return row
 
 
 def _fetch(symbols_, providers, budget_s):
@@ -266,7 +352,7 @@ def view(portfolio, *, now=None, providers=None, budget_s=90):
     except Exception as exc:  # noqa: BLE001
         index = None
         notes.append("NIFTY 50 bars unavailable (%s): relative strength is left out." % _plain(exc))
-    rows = [_one(h, bars.get(h["symbol"]), index, today) for h in holdings]
+    rows = [_safe_one(h, bars.get(h["symbol"]), index, today) for h in holdings]
     priced = [r for r in rows if r["value"] is not None]
     value = sum(r["value"] for r in priced)
     invested_p = sum(r["invested"] for r in priced)
