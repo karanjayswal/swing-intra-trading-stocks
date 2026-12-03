@@ -91,6 +91,10 @@ SHP_PARSE_VERSION = "v1"
 NOTE = ("These numbers describe what the company filed with NSE. They are not a forecast and do not change "
         "the odds shown above.")
 SOURCE = "NSE filings: quarterly results and shareholding pattern (XBRL), corporate actions, index P/E"
+SOURCE_SA = ("StockAnalysis (S&P Global data) for the quarterly results, because NSE refuses automated requests to its "
+             "website; NSE's index files for the sector P/E")
+NOTE_SA = ("These are S&P Global's standardised quarterly figures (via StockAnalysis), not the company's own NSE "
+           "filing. They are not a forecast and do not change the odds shown above.")
 
 PILLARS = (("growth", "Growth", 30), ("profitability", "Profitability", 20),
            ("earnings_quality", "Earnings quality", 15), ("balance_sheet", "Balance sheet", 15),
@@ -206,9 +210,15 @@ def _nse_json(url, key, max_age, timeout=20):
     return json.loads(raw.decode("utf-8-sig"))
 
 
+NSE_BLOCKED = "NSE refuses automated requests to its website, HTTP 403"
+
+
 def _plain_error(exc):
     if isinstance(exc, net.RateLimited):
         return "NSE is rate-limiting requests (HTTP 429); try again in a few minutes"
+    if (isinstance(exc, net.NetError) and exc.status == 403 and "nseindia" in ((exc.host or "") + str(exc))) or \
+            re.search(r"\b403\b.*nseindia|nseindia.*\b403\b", str(exc or "")):
+        return NSE_BLOCKED
     s = str(exc) or exc.__class__.__name__
     return s[:300]
 
@@ -1241,9 +1251,21 @@ def _fundamentals(sym, now, timeout, price, t0):
              "dividends": "ok" if ca_rows is not None else "error: %s" % _plain_error(ca_err),
              "sector": "ok" if table_src else "error: %s" % _plain_error(sec_err),
              "price": "ok" if px else "error: %s" % _plain_error(px_err)}
-    if res is None and not shp.get("available"):
-        return _unavailable(sym, "NSE results filings could not be read (%s)." % _plain_error(res_err),
-                            name=info.get("name"), parts=parts, timings_s=timings_now())
+    sa, sa_err = None, None
+    if res is None:
+        # NSE's API refused (HTTP 403 for every automated request since 2026-12-03): the owner's chosen fallback
+        from nsetrader import saresults
+        if saresults.enabled() and time.time() < deadline - 2:
+            try:
+                sa = saresults.fetch(code, timeout=min(20.0, max(3.0, deadline - time.time())))
+                parts["results"] = "stockanalysis (NSE: %s)" % _plain_error(res_err)
+            except Exception as exc:  # noqa: BLE001 - the pillar still reports what failed
+                sa_err = exc
+    if res is None and sa is None and not shp.get("available"):
+        why = "NSE results filings could not be read (%s)" % _plain_error(res_err)
+        if sa_err is not None:
+            why += "; StockAnalysis could not be read either (%s)" % _plain_error(sa_err)
+        return _unavailable(sym, why + ".", name=info.get("name"), parts=parts, timings_s=timings_now())
     last = px["last"] if px else None
     name = info.get("name") or (res and next(iter(res["quarters"].values()))["parsed"].get("name")) or code
     rows, quarters, basis = [], {}, None
@@ -1260,6 +1282,11 @@ def _fundamentals(sym, now, timeout, price, t0):
         notes_due = _due(rows, now.date())
         if notes_due:
             warnings.append(notes_due)
+    elif sa:
+        rows, basis = sa["rows"][:8], "consolidated"
+        warnings.append("%s, so the quarterly results are S&P Global's standardised figures from StockAnalysis, not "
+                        "the company's own filing: return on equity, debt / equity and cash flow are left out."
+                        % _plain_error(res_err))
     else:
         warnings.append("Results filings could not be read (%s); only the shareholding is shown." %
                         _plain_error(res_err))
@@ -1270,9 +1297,9 @@ def _fundamentals(sym, now, timeout, price, t0):
         except Exception:
             industry = None
     kind = _kind(rows, info, name, industry, quarters) if rows else "company"
-    # ---- balance sheet (latest half-year) on the basis of the rows, and the standalone one
+    # ---- balance sheet (latest half-year) on the basis of the rows, and the standalone one (NSE's XBRL only)
     bs = bs_std = bank = None
-    if rows:
+    if rows and res:
         for end in _half_year_end(rows):
             bs = balance_sheet(quarters[end]["raw"], end, bank=kind == "bank")
             if bs:
@@ -1296,7 +1323,7 @@ def _fundamentals(sym, now, timeout, price, t0):
             warnings.append("No half-year balance sheet among the filings read: ROE, book value and debt are "
                             "left out.")
     insurer = None
-    if rows and kind == "insurer":
+    if rows and res and kind == "insurer":
         insurer = insurer_ratios(quarters[rows[0]["end"]]["raw"], rows[0]["end"])
     # ---- TTM, shares, EPS, valuation
     ttm = {}
@@ -1312,7 +1339,7 @@ def _fundamentals(sym, now, timeout, price, t0):
             ttm["total_profit"] = sum(r["total_profit"] for r in rows[:4])
         if all(r.get("eps_diluted") is not None for r in rows[:4]):
             ttm["eps_filed_sum"] = round(sum(r["eps_diluted"] for r in rows[:4]), 2)
-            ttm["eps_filed_comparable"] = _same_share_count(rows[:4], quarters)
+            ttm["eps_filed_comparable"] = _same_share_count(rows[:4], quarters) if res else True
         ttm["quarters"] = [r["fiscal"] for r in rows[:4]]
     elif rows:
         warnings.append("Fewer than 4 consecutive quarters were read: no trailing-twelve-month figures.")
@@ -1320,7 +1347,11 @@ def _fundamentals(sym, now, timeout, price, t0):
     if shp.get("available") and shp.get("total_shares"):
         shares, shares_src = float(shp["total_shares"]), "shareholding pattern %s" % shp["as_of"]
         shares_as_of = shp["as_of"]
-    elif rows:
+    elif sa and sa.get("shares"):
+        shares = sa["shares"]
+        shares_src = "net income / diluted EPS (%s, S&P Global)" % rows[0]["fiscal"]
+        shares_as_of = rows[0]["end"]
+    elif rows and res:
         top = quarters[rows[0]["end"]]["parsed"]["values"]
         pu, fv = top.get("PaidUpValueOfEquityShareCapital"), top.get("FaceValueOfEquityShareCapital")
         if pu and fv:
@@ -1426,9 +1457,18 @@ def _fundamentals(sym, now, timeout, price, t0):
             warnings.append("The consolidated accounts include a lending arm (segment \"%s\") and the standalone "
                             "filing could not be read, so leverage and cash flow are scored on the group, "
                             "lender included." % seg)
-    card = scorecard(kind, rows, ttm=ttm, bs=bs, leverage=leverage, bank=bank, valuation=val, sector=sector,
-                     shp=shp, lender_note=lender_note, insurer=insurer)
-    if not card["scored"]:
+    financial = kind != "company" or industry == "Financial Services"
+    if sa and financial:
+        # a bank, lender or insurer is scored on NSE's filings (NPAs, capital, solvency); revenue growth and margins
+        # would score it like a manufacturer, so there is no score until NSE answers again
+        card = {"score": None, "partial_score": None, "scored": False, "label": "Not scored while NSE is blocked",
+                "coverage": {"points": 0, "of": 100}, "pillars": [], "items": []}
+        warnings.append("Banks, lenders and insurers are scored on NSE's filings (NPAs, capital, solvency), which "
+                        "NSE now refuses: the quarterly figures are shown without a score.")
+    else:
+        card = scorecard(kind, rows, ttm=ttm, bs=bs, leverage=leverage, bank=bank, valuation=val, sector=sector,
+                         shp=shp, lender_note=lender_note, insurer=insurer)
+    if not card["scored"] and not (sa and financial):
         warnings.append("Not enough filed data for a fundamental score (%d of 100 points could be measured; "
                         "50 are needed)." % card["coverage"]["points"])
     if kind == "insurer":
@@ -1441,7 +1481,9 @@ def _fundamentals(sym, now, timeout, price, t0):
             warnings.append("Results: %s." % n.rstrip("."))
     quarters_out = [_quarter_out(r) for r in rows]
     links = []
-    if rows:
+    if sa and not res:
+        links.append({"label": "Quarterly results (StockAnalysis, S&P Global data)", "url": sa["url"]})
+    if rows and res:
         links.append({"label": "%s results (XBRL, %s)" % (rows[0]["fiscal"], rows[0]["basis"]), "url": rows[0]["url"]})
         if bs and bs["as_of"] != rows[0]["end"]:
             hy = next((r for r in rows if r["end"] == bs["as_of"]), None)
@@ -1452,7 +1494,10 @@ def _fundamentals(sym, now, timeout, price, t0):
     links.append({"label": "NSE quote and filings", "url": QUOTE_PAGE % urllib.parse.quote(code, safe="-")})
     shp_out = {k: v for k, v in shp.items() if k != "warnings"}
     out = {
-        "available": True, "reason": None if res else parts["results"], "symbol": sym, "name": name,
+        "available": True, "reason": None if res else (
+            "%s; quarterly results from StockAnalysis (S&P Global data) instead." % _plain_error(res_err) if sa
+            else parts["results"]), "symbol": sym, "name": name, "results_source": "nse" if res else (
+            "stockanalysis" if sa else None),
         "industry": industry, "kind": kind, "basis": basis, "as_of": rows[0]["end"] if rows else None,
         "score": card["score"], "partial_score": card["partial_score"], "label": card["label"],
         "coverage": card["coverage"], "pillars": card["pillars"], "rubric": card["items"],
@@ -1467,7 +1512,8 @@ def _fundamentals(sym, now, timeout, price, t0):
         "reasons": [i["reason"] for i in card["items"] if i["points"] is not None],
         "missing": [{"item": i["label"], "why": i["reason"]} for i in card["items"] if i["points"] is None],
         "warnings": _dedupe(warnings), "links": links, "parts": parts,
-        "note": NOTE, "source": SOURCE, "generated_at": now.replace(microsecond=0).isoformat(),
+        "note": NOTE_SA if (sa and not res) else NOTE, "source": SOURCE_SA if (sa and not res) else SOURCE,
+        "generated_at": now.replace(microsecond=0).isoformat(),
         "timings_s": timings_now(),
     }
     return out
