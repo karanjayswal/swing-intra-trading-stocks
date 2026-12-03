@@ -872,6 +872,9 @@ def _archive_csv(url, kind):
 def _why(exc):
     if isinstance(exc, net.RateLimited):
         return "HTTP 429 (rate limited) from %s" % (exc.host or "the server")
+    if isinstance(exc, net.NetError) and exc.status == 403 and "nseindia" in ((exc.host or "") + str(exc)):
+        # since 2026-12-03 NSE refuses every automated request to www.nseindia.com/api (its archive files still answer)
+        return "NSE refuses automated requests to its website (HTTP 403), so this is unavailable for now"
     msg = re.sub(r"https?://\S+", "", str(exc) or exc.__class__.__name__)
     msg = re.sub(r"\s+", " ", msg).strip()
     return msg if len(msg) <= 140 else msg[:137].rstrip() + "..."
