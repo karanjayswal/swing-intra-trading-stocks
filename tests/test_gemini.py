@@ -278,6 +278,24 @@ class CacheCapBreaker(Base):
         self.assertNotIn(FAKE_KEY, json.dumps(r))
         self.assertNotIn(FAKE_KEY, json.dumps(gemini.status()))
 
+    def test_400_says_what_gemini_said(self):
+        body = (b'{"error": {"code": 400, "message": "* GenerateContentRequest.generation_config.response_schema.'
+                b'properties[stance].enum[3]: cannot be empty\\n", "status": "INVALID_ARGUMENT"}}')
+        self.keyed(fail=net.NetError("HTTP 400 from host", status=400, url="u", body=body))
+        r = gemini.score_headlines(HEADS)
+        self.assertEqual(r["engine"], "lexicon")
+        self.assertIn("refused the request (HTTP 400: * GenerateContentRequest", r["reason"])
+        self.assertIn("cannot be empty", r["reason"])
+
+    def test_400_bad_key_is_a_rejected_key(self):
+        body = ('{"error": {"code": 400, "message": "API key not valid. Please pass a valid API key. %s", '
+                '"status": "INVALID_ARGUMENT"}}' % FAKE_KEY).encode()
+        self.keyed(fail=net.NetError("HTTP 400 from host", status=400, url="u", body=body))
+        r = gemini.score_headlines(HEADS)
+        self.assertIn("rejected the API key (HTTP 400", r["reason"])
+        self.assertNotIn(FAKE_KEY, json.dumps(r))
+        self.assertGreater(gemini.status()["paused_s"], 0)
+
     def test_scrub(self):
         os.environ["GEMINI_API_KEY"] = FAKE_KEY
         t = gemini.scrub("url ?key=%s&alt=json header x-goog-api-key: %s raw %s other AIzaSyDdIfferentKey1234567890abcd"
@@ -285,6 +303,32 @@ class CacheCapBreaker(Base):
         self.assertNotIn(FAKE_KEY, t)
         self.assertNotIn("AIzaSyD", t)
         self.assertIn("[key]", t)
+
+
+class Schemas(unittest.TestCase):
+    """Every responseSchema sent to Gemini: one empty enum value makes Gemini refuse the whole request with HTTP 400
+    (the analysts' stance enum carried "" until 2026-12-03)."""
+
+    def walk(self, node, path):
+        if isinstance(node, dict):
+            if "enum" in node:
+                for i, v in enumerate(node["enum"]):
+                    self.assertIsInstance(v, str, "%s.enum[%d]" % (path, i))
+                    self.assertTrue(v.strip(), "%s.enum[%d] is empty" % (path, i))
+                self.assertEqual(len(set(node["enum"])), len(node["enum"]), path + ".enum has duplicates")
+            if "type" in node:
+                self.assertIn(node["type"], ("OBJECT", "ARRAY", "STRING", "NUMBER", "INTEGER", "BOOLEAN"), path)
+            for k, v in node.items():
+                self.walk(v, path + "." + k)
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                self.walk(v, "%s[%d]" % (path, i))
+
+    def test_no_empty_enum_values(self):
+        from nsetrader import analystcore, stocksummary
+        for name, schema in (("gemini._SCORE_SCHEMA", gemini._SCORE_SCHEMA), ("gemini._MACRO_SCHEMA", gemini._MACRO_SCHEMA),
+                             ("analystcore.SCHEMA", analystcore.SCHEMA), ("stocksummary.SCHEMA", stocksummary.SCHEMA)):
+            self.walk(schema, name)
 
 
 @unittest.skipUnless(os.environ.get("NSETRADER_LIVE") == "1" and env.get("GEMINI_API_KEY"),
