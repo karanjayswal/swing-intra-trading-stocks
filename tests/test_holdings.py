@@ -115,5 +115,85 @@ class View(unittest.TestCase):
         self.assertEqual(v["rows"], [])
 
 
+class Hardening(unittest.TestCase):
+    """Regressions from the first real portfolio (2026-12-03): Vedanta's demerged companies (VAML, VEDPOWER, VISL,
+    VOGL) have no 200-day average yet, and VEDL's provider history is not adjusted for the 29-Apr-2026 demerger."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.saved = os.environ.get("NSETRADER_FIXTURES")
+        os.environ["NSETRADER_FIXTURES"] = MARKET
+        from nsetrader import data
+        cls.daily = data.get_series("RELIANCE.NS", "1d", 730, providers=["fixture"])
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls.saved is None:
+            os.environ.pop("NSETRADER_FIXTURES", None)
+        else:
+            os.environ["NSETRADER_FIXTURES"] = cls.saved
+
+    def test_brief_without_a_200_day_average(self):
+        price = {"last": 100.0, "from_52w_high_pct": -10.0, "position_52w": 0.5, "range_since": "2026-06-15"}
+        for e50, word in ((90.0, "above its 50-day average"), (110.0, "below its 50-day average")):
+            tech = {"available": True, "trend": "up", "indicators": {"ema50": e50, "ema200": None, "rsi14": 55},
+                    "levels": {}}
+            b = H._brief(price, tech)
+            self.assertIn(word, b)
+            self.assertIn("too little history for a 200-day average", b)
+            self.assertIn("below its high since 15 Jun 2026", b)
+        tech = {"available": True, "trend": "up", "indicators": {"ema50": None, "ema200": None}, "levels": {}}
+        self.assertTrue(H._brief(price, tech).startswith("Uptrend"))
+
+    def _unadjusted(self, k=300, factor=2.6):
+        """The fixture with every bar before k at 2.6x its price: a demerger the provider did not adjust."""
+        s = self.daily.slice(0, None)
+        for arr in (s.o, s.h, s.l, s.c):
+            for i in range(k):
+                arr[i] = arr[i] * factor
+        return s, k
+
+    def test_history_is_cut_at_an_unadjusted_corporate_action(self):
+        s, k = self._unadjusted()
+        cut, note = H.after_corporate_gap(s)
+        self.assertEqual(len(cut), len(s) - k - 1)
+        self.assertEqual(cut.date(0), s.date(k + 1))
+        self.assertIn("not adjusted for a corporate action", note)
+        self.assertRegex(note, r"\(-6[12]% in one session")
+        same, none = H.after_corporate_gap(self.daily)
+        self.assertIs(same, self.daily)
+        self.assertIsNone(none)
+
+    def test_the_view_says_so(self):
+        s, k = self._unadjusted()
+        row = H._one({"symbol": "RELIANCE.NS", "qty": 10, "avg_price": 1000.0}, s, None, s.date(len(s) - 1))
+        self.assertIn("corporate action", row["view"]["data_note"])
+        self.assertLess(row["price"]["high_52w"], 2000)          # not the old, unadjusted prices
+        self.assertEqual(row["price"]["range_since"], s.date(k + 1).isoformat())
+        self.assertIn("History cut at a corporate action", [f["text"] for f in H._flags(row, row["price"], None)])
+
+    def test_one_failing_holding_never_fails_the_page(self):
+        real = H._brief
+        calls = []
+
+        def boom(price, tech):
+            calls.append(1)
+            if len(calls) == 1:
+                raise IndexError("list index out of range")
+            return real(price, tech)
+
+        H._brief = boom
+        try:
+            v = H.view({"holdings": PF["holdings"][:2]}, providers=["fixture"], now="2026-11-23 11:00")
+        finally:
+            H._brief = real
+        bad, good = v["rows"]
+        self.assertIsNotNone(bad["value"])                       # quantity, price and P&L survive
+        self.assertEqual(bad["view"]["label"], "Not available")
+        self.assertIn("IndexError", bad["view"]["reason"])
+        self.assertNotEqual(good["view"]["label"], "Not available")
+        self.assertEqual(v["summary"]["priced"], 2)
+
+
 if __name__ == "__main__":
     unittest.main()
