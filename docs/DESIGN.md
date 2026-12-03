@@ -1287,6 +1287,14 @@ copy what you need into the repo, never the raw data).
 
 ### 10.2 Modules
 
+NSE's website API (2026-12-03): every automated request to `www.nseindia.com/api/` now answers HTTP 403 (Akamai bot
+protection; checked from the Mac and from Vercel), while NSE's archive files (bhavcopy, market-cap, 52-week, index
+closes, bulk / block deals) still answer. The app does not try to get round the protection. The owner chose: quarterly
+results fall back to StockAnalysis (S&P Global data, `nsetrader.saresults`, `NSETRADER_RESULTS_FALLBACK=stockanalysis`
+by default, `none` to turn it off) only when NSE refuses; a bank, NBFC or insurer is shown without a score (its rubric
+needs NSE's NPA / capital / solvency facts); shareholding, pledges, corporate actions and NSE filings in the news are
+marked unavailable with the reason ("NSE refuses automated requests to its website, HTTP 403").
+
 ```python
 nsetrader/smc.py          # port of docs/research/smc_prototype.py: causal Engine.step bar by bar
 def analyze_series(series, timeframe) -> dict      # state + events + zones for one timeframe
