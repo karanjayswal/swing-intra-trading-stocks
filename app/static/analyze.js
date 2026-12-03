@@ -1208,7 +1208,8 @@
         h("p", { class: "az-small", text: "The score counts only items the filings answer; " + (cov.of - cov.points) + " points had no data." })) : null);
     const rubric = f.items || f.rubric || [];
     return card("az-fund", "az-fund-title", [
-      cardHead("az-fund-title", "Fundamentals", null, f.basis ? upFirst(f.basis) + " figures from NSE filings, in ₹ crore" : null),
+      cardHead("az-fund-title", "Fundamentals", null, f.basis ? upFirst(f.basis) + (f.results_source === "stockanalysis"
+        ? " figures from StockAnalysis (S&P Global data; NSE refuses automated requests), in ₹ crore" : " figures from NSE filings, in ₹ crore") : null),
       head,
       quartersTable(f),
       valuationTiles(f.valuation || {}, r),
@@ -1230,7 +1231,8 @@
       h("h3", { class: "az-h3", text: "Quarterly results" }),
       tableScroll(h("table", { class: "mini-table az-q__table" },
         h("caption", { class: "sr-only", text: "Quarterly results in rupees crore" }),
-        h("thead", null, h("tr", null, ["Quarter", "Revenue", "Rev. YoY", "EBITDA", "Margin", "Net profit", "Profit YoY", "EPS"].map((c) => h("th", { scope: "col", class: c === "EBITDA" || c === "Margin" ? "q-opt" : null, text: c })))),
+        // the column holds whatever the source reported: NSE's EBITDA, or StockAnalysis's operating income (no EBITDA there)
+        h("thead", null, h("tr", null, ["Quarter", "Revenue", "Rev. YoY", /^operating income/i.test((qs[0] || {}).operating_basis || "") ? "Op. income" : "EBITDA", "Margin", "Net profit", "Profit YoY", "EPS"].map((c, k) => h("th", { scope: "col", class: k === 3 || k === 4 ? "q-opt" : null, text: c })))),
         h("tbody", null, qs.map((q) => h("tr", null,
           h("th", { scope: "row" }, q.period, q.derived ? h("small", { class: "muted", title: q.note || "derived", text: " derived" }) : null),
           h("td", { text: cr(q.revenue_cr) }), h("td", null, yoy(q.rev_yoy_pct)), h("td", { class: "q-opt", text: cr(q.ebitda_cr) }),
