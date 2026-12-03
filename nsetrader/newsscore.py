@@ -1125,6 +1125,10 @@ def _fetch_nse_announcements(code, now, days):
     except net.RateLimited as exc:
         raise NewsError("HTTP 429 (rate limited) from %s" % (exc.host or "NSE"))
     except (net.NetError, ValueError, UnicodeDecodeError) as exc:
+        if isinstance(exc, net.NetError) and exc.status == 403:
+            # since 2026-12-03 NSE refuses every automated request to www.nseindia.com/api
+            raise NewsError("NSE refuses automated requests to its website (HTTP 403), so its official filings are "
+                            "unavailable for now; The Economic Times headlines still count")
         raise NewsError("NSE answered %s" % (str(exc) or "with something that is not JSON"))
 
 
