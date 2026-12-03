@@ -55,6 +55,9 @@ class HostedServer:
         self.news_lock = threading.Lock()
         self.heatmap_cache = {}
         self.heatmap_lock = threading.Lock()
+        self.holdings_cache = {}
+        self.holdings_lock = threading.Lock()
+        self.holdings_store = None
         self.server_address = ("0.0.0.0", 443)
 
 
