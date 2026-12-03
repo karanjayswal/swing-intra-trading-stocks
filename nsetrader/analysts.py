@@ -193,8 +193,10 @@ def _short(name, code):
 
 
 def analysts(symbol, *, name=None, last_price=None, broker_calls=None, now=None, budget_s=25.0,
-             gemini_timeout=core.GEMINI_TIMEOUT_S):
-    """The analysts block of an NSE analysis (docs/design/analysts.md §4). Never raises for data problems."""
+             gemini_timeout=core.GEMINI_TIMEOUT_S, headlines=True, use_gemini=True):
+    """The analysts block of an NSE analysis (docs/design/analysts.md §4). Never raises for data problems.
+    headlines=False skips the Google News search and use_gemini=False the Gemini read: the structured sites only
+    (the holdings' year view, docs/design/holdings.md §5, asks for targets of a whole portfolio at once)."""
     sym = symbols.normalize(symbol)
     code = symbols.nse_code(sym)
     info = symbols.info(sym) or {}
@@ -212,7 +214,7 @@ def analysts(symbol, *, name=None, last_price=None, broker_calls=None, now=None,
                                                    name="analysts/stockanalysis-nse-%s.html" % code)
     if core.enabled("tickertape"):
         jobs["tickertape"] = lambda: _tickertape(get_struct, code)
-    if core.enabled("headlines"):
+    if headlines and core.enabled("headlines"):
         jobs["headlines"] = lambda: core.google_news(get_news, headline_query(short), "IN")
     got, errs = {}, {}
     t0 = time.time()
@@ -272,8 +274,8 @@ def analysts(symbol, *, name=None, last_price=None, broker_calls=None, now=None,
                                                                                     r.get("description")),
                         "items": (r.get("consensus") or {}).get("n") or 0, "url": r.get("url"),
                         "error": None if r.get("consensus") else "no analyst count on the page"})
-    headlines = []
-    if "headlines" in got:
+    want_headlines, headlines = headlines, []
+    if want_headlines and "headlines" in got:
         items, url = got["headlines"]
         matcher = _matcher(sym)
         headlines = [it for it in items if matcher is None or matcher(it["title"])]
@@ -296,7 +298,7 @@ def analysts(symbol, *, name=None, last_price=None, broker_calls=None, now=None,
     block = core.build_block(market="NSE", currency="INR", company=short, ticker=sym, views=views,
                              consensus=consensus, headlines=headlines, sources=sources, last_price=last_price,
                              now=today, fallback=fallback_calls(last_price), extra_notes=notes,
-                             timeout=gemini_timeout, profile=profile)
+                             timeout=gemini_timeout, profile=profile, use_gemini=use_gemini)
     block["symbol"] = sym
     block["seconds"] = round(time.time() - t0, 2)
     return block
