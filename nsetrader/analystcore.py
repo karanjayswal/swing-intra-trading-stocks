@@ -635,7 +635,7 @@ Headlines from the last {days} days (numbered):
 {headlines}
 
 Tasks:
-1. headline_calls: for every headline that reports a NAMED brokerage, bank or research firm's rating, upgrade, downgrade, coverage start or price target ON THIS COMPANY, return h (its number), firm (as named), rating (the firm's rating word, or "" if not stated), stance ("favor" for buy/outperform/overweight/accumulate or a clearly positive call, "against" for sell/underperform/underweight/reduce or a clearly negative call, "neutral" for hold/neutral/equal-weight, "" if unclear), action (one of: upgrade, downgrade, initiate, maintain, target raised, target cut, none), target (the new price target as a number, or 0 if none). Skip headlines that are not such a call (market reports, lists of many stocks, opinion pieces, questions).
+1. headline_calls: for every headline that reports a NAMED brokerage, bank or research firm's rating, upgrade, downgrade, coverage start or price target ON THIS COMPANY, return h (its number), firm (as named), rating (the firm's rating word, or "" if not stated), stance ("favor" for buy/outperform/overweight/accumulate or a clearly positive call, "against" for sell/underperform/underweight/reduce or a clearly negative call, "neutral" for hold/neutral/equal-weight, "unclear" if unclear), action (one of: upgrade, downgrade, initiate, maintain, target raised, target cut, none), target (the new price target as a number, or 0 if none). Skip headlines that are not such a call (market reports, lists of many stocks, opinion pieces, questions).
 2. summary: two to four plain sentences on what the analysts say overall: how many are in favour or against, the target range if given, and what changed recently (upgrades, downgrades, target changes). Only facts from the items above.
 3. favor_points: up to 3 short reasons (max 15 words each) that the items themselves give for a positive view; [] if none are stated.
 4. against_points: up to 3 short reasons the items give for caution; [] if none are stated."""
@@ -645,7 +645,8 @@ SCHEMA = {
     "properties": {
         "headline_calls": {"type": "ARRAY", "items": {"type": "OBJECT", "properties": {
             "h": {"type": "INTEGER"}, "firm": {"type": "STRING"}, "rating": {"type": "STRING"},
-            "stance": {"type": "STRING", "enum": ["favor", "neutral", "against", ""]},
+            # Gemini refuses a schema with an empty enum value (HTTP 400, 2026-12-03): "unclear", not ""
+            "stance": {"type": "STRING", "enum": ["favor", "neutral", "against", "unclear"]},
             "action": {"type": "STRING", "enum": ["upgrade", "downgrade", "initiate", "maintain", "target raised",
                                                    "target cut", "none"]},
             "target": {"type": "NUMBER"}},
@@ -765,14 +766,14 @@ def rules_summary(company, named, ind, tg, views, currency, consensus):
 
 
 def read(company, ticker, market, currency, views, headlines, consensus, *, last_price=None, fallback=None,
-         timeout=GEMINI_TIMEOUT_S, days=HEADLINE_DAYS):
+         timeout=GEMINI_TIMEOUT_S, days=HEADLINE_DAYS, use_gemini=True):
     """Gemini reads the headlines (which are analyst calls, and what they say) and writes the summary.
 
     fallback(title) -> [call] is the rules extractor used without Gemini (or when it fails), per market.
     Returns {"engine": "gemini" | "rules", "reason", "model", "cached", "headline_calls": [view], "summary": text
     | None (filled later by build_block for the rules), "favor_points", "against_points"}."""
     headlines = list(headlines or [])[:MAX_HEADLINES]
-    if gemini.available() and (headlines or views):
+    if use_gemini and gemini.available() and (headlines or views):
         try:
             prompt = PROMPT.format(
                 company=company, ticker=ticker, market=market, currency=currency,
@@ -811,22 +812,27 @@ def read(company, ticker, market, currency, views, headlines, consensus, *, last
 # ====================================================================== the block
 
 def build_block(*, market, currency, company, ticker, views, consensus, headlines, sources, last_price=None,
-                now=None, fallback=None, covering=None, extra_notes=None, timeout=GEMINI_TIMEOUT_S, profile=None):
+                now=None, fallback=None, covering=None, extra_notes=None, timeout=GEMINI_TIMEOUT_S, profile=None,
+                use_gemini=True):
     """Everything the pages show about the analysts (docs/design/analysts.md §4)."""
     structured = [v for v in views or [] if v.get("kind") != "headline"]
     pre_headline = [v for v in views or [] if v.get("kind") == "headline"]
     merged_pre = merge_views(structured + pre_headline, now=now)
     rd = read(company, ticker, market, currency, merged_pre, headlines, consensus, last_price=last_price,
-              fallback=fallback, timeout=timeout)
+              fallback=fallback, timeout=timeout, use_gemini=use_gemini)
     merged = merge_views(structured + pre_headline + rd["headline_calls"], now=now)
     named = tally(merged)
     ind = indicator(named, consensus)
     tg = targets(merged, last_price)
     summary = rd["summary"] or rules_summary(company, named, ind, tg, merged, currency, consensus)
     notes = list(extra_notes or [])
-    if rd["engine"] == "rules":
-        notes.append("Headlines read by rules (%s): set GEMINI_API_KEY for Gemini to read and sum them up."
-                     % (rd["reason"] or "Gemini not available"))
+    if rd["engine"] == "rules" and use_gemini:
+        if gemini.available():
+            notes.append("Headlines read by rules: Gemini could not read them this time (%s)."
+                         % (rd["reason"] or "no answer"))
+        else:
+            notes.append("Headlines read by rules (%s): set GEMINI_API_KEY for Gemini to read and sum them up."
+                         % (rd["reason"] or "Gemini not available"))
     ok_sources = [s for s in sources if s.get("ok")]
     if not ok_sources and not merged:
         return {"available": False, "market": market, "currency": currency,
