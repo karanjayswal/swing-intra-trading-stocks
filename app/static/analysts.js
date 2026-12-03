@@ -48,7 +48,8 @@
     const chip = h("span", { class: "engine-chip engine-chip--" + (ai ? "ai" : "lex"), tabindex: "0",
       "aria-label": (ai ? "Summed up by Gemini" : "Summed up by rules") + (reason ? ". " + reason : "") },
     h("span", { class: "engine-chip__k", text: what || "Summary" }),
-    h("span", { class: "engine-chip__v", text: ai ? "Summed up by Gemini" + (model ? " (" + model + ")" : "") : "Summed up by rules — set GEMINI_API_KEY for Gemini" }));
+    h("span", { class: "engine-chip__v", text: ai ? "Summed up by Gemini" + (model ? " (" + model + ")" : "")
+      : (!reason || /GEMINI_API_KEY|turned off/i.test(reason) ? "Summed up by rules — set GEMINI_API_KEY for Gemini" : "Summed up by rules — Gemini failed this time") }));
     if (reason && withTip) withTip(chip, ai ? "Gemini" : "Why not Gemini", reason);
     return chip;
   }
