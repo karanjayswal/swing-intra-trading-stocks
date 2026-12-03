@@ -115,6 +115,89 @@ class View(unittest.TestCase):
         self.assertEqual(v["rows"], [])
 
 
+class YearAndTargets(unittest.TestCase):
+    """The 1-year view (descriptive: 200-day trend, return against NIFTY 50, biggest fall, volatility; no chance)
+    and the brokers' targets (structured sites only: no headlines, no Gemini)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.saved = os.environ.get("NSETRADER_FIXTURES")
+        os.environ["NSETRADER_FIXTURES"] = MARKET
+        cls.v = H.view({"holdings": PF["holdings"][:2]}, providers=["fixture"], now="2026-11-23 11:00")
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls.saved is None:
+            os.environ.pop("NSETRADER_FIXTURES", None)
+        else:
+            os.environ["NSETRADER_FIXTURES"] = cls.saved
+
+    def test_year_block(self):
+        y = self.v["rows"][0]["year"]
+        self.assertTrue(y["available"])
+        self.assertEqual(y["horizon"], "1 year")
+        self.assertIn(y["label"], ("Long-term uptrend", "Long-term downtrend", "Mixed"))
+        self.assertTrue(y["full_year"])
+        self.assertIn("200-day average", y["brief"])
+        self.assertIn("against NIFTY 50", y["brief"])
+        self.assertIn("Biggest fall", y["brief"])
+        self.assertLessEqual(y["max_drawdown_pct"], 0)
+        self.assertGreater(y["volatility_pct"], 0)
+        self.assertAlmostEqual(y["vs_index_pts"], y["return_pct"] - y["index_return_pct"], places=1)
+        self.assertIn("not a forecast", y["note"])
+        self.assertIsNone(y["targets"])
+        self.assertIsNone(re.search(r"\bwill\b|\d+% chance", json.dumps(y)))
+
+    def test_short_history(self):
+        from nsetrader import data
+        d = data.get_series("RELIANCE.NS", "1d", 730, providers=["fixture"])
+        y = H.year_view(d.tail(120), None, {"from_52w_high_pct": -5.0})
+        self.assertEqual(y["label"], "Not enough history")
+        self.assertFalse(y["full_year"])
+        self.assertIn("since ", y["brief"])
+        self.assertFalse(H.year_view(d.tail(30), None, {})["available"])
+
+    def test_targets_read_the_sites_only(self):
+        from nsetrader import analysts
+        seen = []
+
+        def fake(sym, **kw):
+            seen.append((sym, kw))
+            return {"targets": {"n": 3, "median": 1500.0, "low": 1400.0, "high": 1700.0, "upside_pct": 11.0},
+                    "indicator": {"text": "20 analysts counted by StockAnalysis: 18 in favour, 2 neutral, 0 against.",
+                                  "label": "Mostly in favour"},
+                    "sources": [{"name": "StockAnalysis (S&P Global)", "ok": True}, {"name": "Trendlyne", "ok": False}]}
+
+        real = analysts.analysts
+        analysts.analysts = fake
+        try:
+            doc = H.targets({"holdings": PF["holdings"][:1]}, providers=["fixture"])
+        finally:
+            analysts.analysts = real
+        self.assertEqual(seen[0][0], "RELIANCE.NS")
+        self.assertIs(seen[0][1]["headlines"], False)
+        self.assertIs(seen[0][1]["use_gemini"], False)
+        t = doc["targets"]["RELIANCE.NS"]
+        self.assertIn("median ₹1,500.00", t["text"])
+        self.assertEqual(t["sources"], ["StockAnalysis (S&P Global)"])
+        self.assertIn("not a forecast", doc["note"])
+
+    def test_structured_read_never_calls_gemini(self):
+        from nsetrader import analystcore, gemini
+
+        def boom(*a, **k):
+            raise AssertionError("Gemini was called")
+
+        real = gemini.generate_json_meta
+        gemini.generate_json_meta = boom
+        try:
+            rd = analystcore.read("Reliance", "RELIANCE.NS", "NSE", "INR", [{"firm": "X", "rating": "Buy"}], [], [],
+                                  use_gemini=False)
+        finally:
+            gemini.generate_json_meta = real
+        self.assertEqual(rd["engine"], "rules")
+
+
 class Hardening(unittest.TestCase):
     """Regressions from the first real portfolio (2026-12-03): Vedanta's demerged companies (VAML, VEDPOWER, VISL,
     VOGL) have no 200-day average yet, and VEDL's provider history is not adjusted for the 29-Apr-2026 demerger."""
