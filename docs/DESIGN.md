@@ -1615,5 +1615,7 @@ the Mac. Anyone may view a portfolio; only the holder of its secret edit key may
 `nsetrader.holdings.view` reads each holding with the Analyze tab's own functions (price block, daily SMC,
 technical, `odds` method V for +/-5% and +/-10% within 1 month with the base rate) and flags; it is descriptive,
 never buy / sell / hold advice, never "will", and changes no probability. Prices are the free delayed feed,
-re-asked every 60 seconds while NSE is open. Phase 2 (planned): Zerodha Kite Connect Personal sync and a Kite MCP
+re-asked every 60 seconds while NSE is open. Each holding has two horizons: 1 month (the reading and its odds) and
+1 year (descriptive: the 200-day trend, the year's return against NIFTY 50, the biggest fall, volatility, and the
+brokers' published targets from `GET /api/holdings/<id>/targets`; no yearly chance, the odds reach 3 months). Phase 2 (planned): Zerodha Kite Connect Personal sync and a Kite MCP
 skill (holdings.md §10).
