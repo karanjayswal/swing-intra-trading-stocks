@@ -2496,3 +2496,8 @@ td.ho-tbl__err svg { display: inline-block; vertical-align: -3px; margin-right: 
   .ho-kvs { gap: 6px 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .ho-body, .ho-tr, .ho-pitem__link { transition: none; } }
+
+/* Holdings: the two horizons of a view (1 month, 1 year) */
+.ho-hz + .ho-hz { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--hairline); }
+.ho-hz__k { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: var(--ink-3); margin-bottom: 4px; }
