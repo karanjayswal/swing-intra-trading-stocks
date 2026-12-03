@@ -431,6 +431,10 @@
     return h("ul", { class: "ho-flags" }, f.map((x) => h("li", { class: "ho-flag ho-flag--" + (x.tone === "warn" ? "warn" : x.tone === "good" ? "good" : "info") },
       x.tone === "warn" ? icon("alert") : null, h("span", { text: x.text }))));
   }
+  // the reading used only the bars after an unadjusted corporate action (a demerger or split): say so
+  function dataNote(view) {
+    return view && view.data_note ? h("p", { class: "ho-odds muted", text: view.data_note }) : null;
+  }
   function oddsLine(view) {
     const o = view && view.odds;
     if (o && o.text) return h("p", { class: "ho-odds", text: o.text });
@@ -469,7 +473,7 @@
             h("td", { class: "num" }, h("span", { class: "ho-strong", text: inr(pr.last) }), h("span", { class: "ho-small" + tone(r.day_change_pct), text: signedPct(r.day_change_pct) })),
             h("td", { class: "num" }, h("span", { class: "ho-strong" + tone(r.pnl), text: inrSigned(r.pnl) }), h("span", { class: "ho-small" + tone(r.pnl), text: signedPct(r.pnl_pct) })),
             h("td", { class: "num", text: ok(r.weight_pct) ? nf(1).format(r.weight_pct) + "%" : "—" }),
-            h("td", { class: "ho-tbl__view" }, viewChip(v), v.brief ? h("p", { class: "ho-brief", text: v.brief }) : (v.reason ? h("p", { class: "ho-brief muted", text: v.reason }) : null), flags(v), oddsLine(v)));
+            h("td", { class: "ho-tbl__view" }, viewChip(v), v.brief ? h("p", { class: "ho-brief", text: v.brief }) : (v.reason ? h("p", { class: "ho-brief muted", text: v.reason }) : null), flags(v), oddsLine(v), dataNote(v)));
         }))));
   }
   function holdingCard(r) {
@@ -486,7 +490,7 @@
         kv("Avg buy", inr(r.avg_price)),
         r.error ? null : kv("P&L", inrSigned(r.pnl) + " (" + signedPct(r.pnl_pct) + ")", tone(r.pnl)),
         r.error ? null : kv("Weight", ok(r.weight_pct) ? nf(1).format(r.weight_pct) + "%" : "—")),
-      r.error ? null : h("div", { class: "ho-card__view" }, viewChip(v), v.brief ? h("p", { class: "ho-brief", text: v.brief }) : null, flags(v), oddsLine(v)));
+      r.error ? null : h("div", { class: "ho-card__view" }, viewChip(v), v.brief ? h("p", { class: "ho-brief", text: v.brief }) : null, flags(v), oddsLine(v), dataNote(v)));
   }
 
   // ------------------------------------------------------------------ the edit key: "I have the edit key", the one-time link panel
