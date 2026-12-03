@@ -5,6 +5,7 @@ adapted to India. Modules are built in parallel by different people; anything an
 on is pinned here. If you must change a contract, change this file in the same edit and say why.
 The detailed references for the 2026-12-01 additions live in `docs/design/`: [data-today.md](design/data-today.md)
 (today's bars from free, keyless sources), [livecheck.md](design/livecheck.md) (the live check),
+[holdings.md](design/holdings.md) (anonymous portfolios with a view on every holding, 2026-12-03),
 [news.md](design/news.md) (one news source, Gemini sentiment, news picks), [us.md](design/us.md) (US stocks) and
 [shorts-zones.md](design/shorts-zones.md) (intraday short sales and the zones on every pick, 2026-12-01);
 the sections below carry their contract text.
@@ -911,6 +912,11 @@ is `market.flat_by(session date)`, i.e. `"15:05"` for sessions 2026-08-03 to 202
 | GET | `/api/us-status` | | `nsetrader.us.market.market_status()` (NYSE open / closed / holiday in ET with IST) |
 | GET | `/api/heatmap` | `universe` (nifty50/100/200/500), `period` (1d/1w/1m/3m/6m/ytd/1y) | the NSE heat map (docs/design/heatmap.md §6, §7), cached per pair |
 | GET | `/api/us-heatmap` | `universe` (sp100, us500 = 1d only), `period` | the US heat map (US only; heatmap.md §5) |
+| GET | `/api/holdings` | `limit` 1-100 | the public portfolio list and `storage` status (docs/design/holdings.md §6) |
+| POST | `/api/holdings` | JSON `{holdings: [{symbol, qty, avg_price, buy_date?}]}` | 201 `{portfolio, edit_key, edit_path, merged}`; 429 over the hourly cap, 503 without storage |
+| GET / PUT / DELETE | `/api/holdings/<id>` | PUT: `X-Edit-Key` + `{holdings, version}`; DELETE: `X-Edit-Key`; GET `view=0` skips prices | `{portfolio, view, cached}` / `{portfolio, merged}` / `{deleted}`; 403 wrong key, 404, 409 version changed |
+| POST | `/api/holdings/<id>/verify` | `X-Edit-Key` | `{ok}` |
+| POST | `/api/holdings/import` | JSON `{filename, content_b64}` or `{text}`, optional `mapping` (body up to 3 MB on this path only) | the import preview (holdings.md §4); nothing is stored |
 
 Chart times: daily bars use `"YYYY-MM-DD"` strings; intraday bars use epoch seconds **shifted by
 +19800** so Lightweight Charts (which renders UTC) shows IST on the axis.
@@ -1567,9 +1573,13 @@ only where serverless needs it:
 | `NSETRADER_ACCESS_KEY` | optional | require the key (Basic auth); unset = public |
 | `NSETRADER_SEC_USER_AGENT` | optional | a declared contact for SEC requests (US fundamentals / 13F) |
 | `NSETRADER_ANALYST_SOURCES` | optional | analyst sources: `all` (default), `-finviz,-trendlyne`, `nasdaq,headlines` or `none` (analysts.md §2) |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | for Holdings | set by Vercel's Upstash for Redis integration (or `UPSTASH_REDIS_REST_URL` / `_TOKEN`); unset = holdings cannot be saved (holdings.md §9) |
+| `NSETRADER_HOLDINGS_MAX_NEW_PER_HOUR`, `NSETRADER_HOLDINGS_MAX_TOTAL` | optional | public-site caps on new portfolios (default 20 an hour, 2000 in all) |
 | `VERCEL` | set by the platform | turns on the hosted budgets (picker, US 240 s) |
 
-Nothing else is needed: market data, ET news, NSE filings and US prices are free and keyless.
+Nothing else is needed: market data, ET news, NSE filings and US prices are free and keyless. Holdings need the
+one Upstash database (free tier); without it the Holdings tab says so and saves nothing (an instance's `/tmp` is
+never used for holdings).
 
 ## 13. Market heat map, India and US (added 2026-12-02; contract: docs/design/heatmap.md)
 
@@ -1582,3 +1592,20 @@ index closes), with split / bonus handling by share count; `nsetrader.us.heatmap
 and the cached daily bars. Colours describe the past: nothing on the page is a forecast or changes a probability,
 every document carries the note and the disclaimer, and maps of 3 months or more carry the survivorship note.
 Choosing a sector in the sector table opens that sector's own stocks (its 20 largest by weight; heatmap.md §10).
+
+## 14. Holdings, anonymous portfolios (added 2026-12-03; contract: docs/design/holdings.md)
+
+Sixth tab "Holdings" (`#holdings`, `#holdings/<id>`, `#holdings/<id>/edit/<key>`): a person keeps their NSE holdings
+(symbol, whole-share quantity, average buying price, optional buying date) on the site and sees, for each one, the
+buying price, the current status (last price, today's change, P&L in rupees and %, weight) and a view with a brief
+analysis; choosing a holding opens the full analysis (`#analyze/<SYMBOL>`) with a "Your holding" strip. Holdings
+get in by manual entry or by uploading / pasting any broker's holdings download (`nsetrader.holdingsimport`: XLSX
+via `zipfile`, CSV / TSV / pasted rows; columns read by meaning, with drop-downs when the rules miss one).
+`nsetrader.holdingsstore` keeps portfolios anonymous (a random id, a generated alias, the SHA-256 of the edit key,
+the four fields per holding; no name, email, client id or IP) in Upstash Redis on Vercel, in `trader/holdings/` on
+the Mac. Anyone may view a portfolio; only the holder of its secret edit key may change or delete it.
+`nsetrader.holdings.view` reads each holding with the Analyze tab's own functions (price block, daily SMC,
+technical, `odds` method V for +/-5% and +/-10% within 1 month with the base rate) and flags; it is descriptive,
+never buy / sell / hold advice, never "will", and changes no probability. Prices are the free delayed feed,
+re-asked every 60 seconds while NSE is open. Phase 2 (planned): Zerodha Kite Connect Personal sync and a Kite MCP
+skill (holdings.md §10).
