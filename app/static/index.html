@@ -79,6 +79,10 @@
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
       <span>Analyze a stock</span>
     </a>
+    <a class="tab" href="#holdings" data-tab="holdings">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="7" width="17" height="12.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.5 7V5.5a1.5 1.5 0 0 1 1.5-1.5h4a1.5 1.5 0 0 1 1.5 1.5V7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 12.5h17" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 12.5v1.5h3v-1.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span>Holdings</span>
+    </a>
     <a class="tab" href="#news" data-tab="news">
       <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3.5" y="5" width="17" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 9.5h9M7.5 13h9M7.5 16.2h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
       <span>News</span>
@@ -282,6 +286,8 @@
 
 <main class="hm" id="heatmap-tab" aria-labelledby="hm-title" hidden></main>
 
+<main class="ho" id="holdings-tab" aria-labelledby="ho-title" hidden></main>
+
 <footer class="footer" role="contentinfo">
   <div class="footer__inner">
     <p class="footer__disclaimer" id="disclaimer">Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are simulations from past prices, not promises.</p>
@@ -308,5 +314,6 @@
 <script src="/static/news.js"></script>
 <script src="/static/us.js"></script>
 <script src="/static/heatmap.js"></script>
+<script src="/static/holdings.js"></script>
 </body>
 </html>
