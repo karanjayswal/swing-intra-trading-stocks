@@ -80,14 +80,20 @@ MACOS_KEYCHAINS = ("/Library/Keychains/System.keychain",
                    "/System/Library/Keychains/SystemRootCertificates.keychain")
 
 
-class NetError(Exception):
-    """A request failed. .status is the HTTP status (None for network/TLS errors), .url, .host."""
+ERROR_BODY_MAX = 2048
 
-    def __init__(self, message, status=None, url=None, host=None):
+
+class NetError(Exception):
+    """A request failed. .status is the HTTP status (None for network/TLS errors), .url, .host, and .body: the
+    first ERROR_BODY_MAX bytes of a 4xx answer (an API's own reason, e.g. Gemini's "Invalid JSON payload"), or None.
+    The body is never put in the message: callers decide what of it is safe to show."""
+
+    def __init__(self, message, status=None, url=None, host=None, body=None):
         super().__init__(message)
         self.status = status
         self.url = url
         self.host = host
+        self.body = body
 
 
 class RateLimited(NetError):
@@ -375,6 +381,14 @@ def fetch(url, *, headers=None, data=None, timeout=20, retries=2, session=None):
         except urllib.error.HTTPError as e:
             status = e.code
             retry_after = e.headers.get("Retry-After") if e.headers else None
+            err_body = None
+            if 400 <= status < 500 and status != 429:
+                try:
+                    # the error body is compressed like any answer (we ask for gzip): decode it the same way
+                    err_body = _decode(e.read(), e.headers.get("Content-Encoding", "") if e.headers else "")
+                    err_body = err_body[:ERROR_BODY_MAX]
+                except Exception:
+                    err_body = None
             try:
                 e.close()
             except Exception:
@@ -391,7 +405,7 @@ def fetch(url, *, headers=None, data=None, timeout=20, retries=2, session=None):
                 attempt += 1
                 _backoff(attempt)
                 continue
-            raise NetError("HTTP %d from %s" % (status, host), status=status, url=url, host=host)
+            raise NetError("HTTP %d from %s" % (status, host), status=status, url=url, host=host, body=err_body)
         except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError,
                 http.client.HTTPException, ssl.SSLError, OSError) as e:
             if _is_cert_error(e):
