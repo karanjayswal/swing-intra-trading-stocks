@@ -213,3 +213,11 @@ technical, fundamentals, 13F, news, warnings and the LRS note and disclaimer, in
 - Nasdaq has no analyst data for some tickers (ROKU: "Symbol not exists", BRK.B: "No record found"); Zacks has no
   rank for some (BRK.B, ROKU). Small NSE caps may have fewer than 10 named views: the page says so.
 - Reachability from Vercel's `bom1` region of the four HTML sites is untested.
+
+**Additions (2026-12-03).** `analysts.analysts(..., headlines=False, use_gemini=False)` reads the structured sites
+only (the holdings' year view asks for a whole portfolio's targets at once and must not spend the Gemini cap);
+`analystcore.build_block` / `read` take `use_gemini` (default True). The Gemini response schema must not contain an
+empty enum value: the stance enum carried `""` until 2026-12-03 and Gemini refused every analysts request with HTTP
+400 ("enum[3]: cannot be empty"); it is now `"unclear"`, and tests/test_gemini.py walks every schema. A 4xx answer's
+body now reaches the reason (`net.NetError.body`), so a refusal names Google's own message; the "set GEMINI_API_KEY"
+hint shows only when no key is set.
