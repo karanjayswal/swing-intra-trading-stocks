@@ -1,0 +1,324 @@
+"""The view on a portfolio: status, P&L and a brief, honest reading of every holding (docs/design/holdings.md §5).
+
+    view(portfolio, *, now=None, providers=None, budget_s=90) -> {"ok", "kind": "holdings-view", "summary",
+                                                                  "rows", "market", "live", "refresh_s", ...}
+
+Per holding, from the same functions as the Analyze tab: analyze.price_block (last, previous close, 52-week
+range), smc.multi_timeframe on the daily bars only, analyze.technical (score, label, trend, levels) and
+odds.odds (method V: the chance of touching +/-5% and +/-10% within 1 month, with the base rate of a typical
+NIFTY 50 stock). Descriptive only: no buy / sell / hold, no "will"; SMC and the label never change a
+probability, and every SMC text carries smc.EVIDENCE_NOTE. Prices are delayed (Moneycontrol, then the NSE
+bhavcopy); during a session the page asks again every `refresh_s` seconds.
+"""
+
+import concurrent.futures as cf
+import datetime as dt
+import time
+
+from nsetrader import market
+
+__all__ = ["view", "DISCLAIMER", "NOTE", "ODDS_HORIZON", "LOOKBACK_DAYS"]
+
+DISCLAIMER = ("Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and "
+              "unofficial. Probabilities are measured from past prices, not promises.")
+NOTE = ("Each view describes the chart and the odds measured from price history. It is not a recommendation to "
+        "buy, hold or sell. Click a holding for the full analysis.")
+ODDS_HORIZON = "1m"
+ODDS_LEVELS = (5, 10)
+LOOKBACK_DAYS = 730                   # = analyze.DAILY_LOOKBACK_DAYS: the caches are shared with the Analyze tab
+REFRESH_OPEN_S = 60
+CONCENTRATION_PCT = 25.0
+DRAWDOWN_PCT = -20.0
+NEAR_52W_PCT = 3.0
+
+
+def _r(x, dp=2):
+    return None if x is None else round(float(x), dp)
+
+
+def _inr(x):
+    return market.format_inr(x, 2)
+
+
+def _plain(exc):
+    msg = str(exc).strip() or type(exc).__name__
+    return msg.splitlines()[0][:200]
+
+
+def _sector(sym):
+    from nsetrader import search, symbols
+    info = symbols.info(sym) or {}
+    if info.get("industry"):
+        return info.get("name"), info["industry"]
+    row = search.lookup(sym) or {}
+    return row.get("name") or info.get("name"), row.get("industry") or None
+
+
+def _brief(price, tech):
+    """Two or three short descriptive sentences."""
+    parts = []
+    ind = (tech or {}).get("indicators") or {}
+    last = price.get("last")
+    trend = (tech or {}).get("trend")
+    if tech and tech.get("available") and last:
+        e50, e200, rsi = ind.get("ema50"), ind.get("ema200"), ind.get("rsi14")
+        above = [n for n, e in (("50", e50), ("200", e200)) if e and last > e]
+        below = [n for n, e in (("50", e50), ("200", e200)) if e and last <= e]
+        head = {"up": "Uptrend", "down": "Downtrend"}.get(trend, "No clear trend")
+        bits = []
+        if len(above) == 2:
+            bits.append("above its 50- and 200-day averages")
+        elif len(below) == 2:
+            bits.append("below its 50- and 200-day averages")
+        elif above:
+            bits.append("above its %s-day average, below its %s-day" % (above[0], below[0]))
+        if rsi is not None:
+            bits.append("RSI %d" % round(rsi))
+        parts.append(head + (": " + ", ".join(bits) if bits else "") + ".")
+    f52 = price.get("from_52w_high_pct")
+    pos = price.get("position_52w")
+    if f52 is not None:
+        if f52 >= -0.05:
+            parts.append("At its 52-week high.")
+        elif pos is not None and pos <= 0.02:
+            parts.append("At its 52-week low.")
+        else:
+            parts.append("%s%% below its 52-week high." % _fmt1(-f52))
+    lv = (tech or {}).get("levels") or {}
+    sup = (lv.get("support") or [{}])[0].get("price")
+    res = (lv.get("resistance") or [{}])[0].get("price")
+    if last and sup and sup < last:
+        parts.append("Nearest support %s (%s%% below)." % (_inr(sup), _fmt1((1 - sup / last) * 100)))
+    elif last and res and res > last:
+        parts.append("Nearest resistance %s (%s%% above)." % (_inr(res), _fmt1((res / last - 1) * 100)))
+    return " ".join(parts)
+
+
+def _fmt1(x):
+    s = "%.1f" % x
+    return s[:-2] if s.endswith(".0") else s
+
+
+def _odds_block(daily, last):
+    from nsetrader import odds
+    o = odds.odds(daily, horizons=(ODDS_HORIZON,),
+                  thresholds={ODDS_HORIZON: {"touch": list(ODDS_LEVELS), "close": [5]}})
+    if not o.get("available"):
+        return {"available": False, "reason": o.get("reason") or "not enough history for the odds"}
+
+    def pick(kind, pct):
+        for row in (o.get(kind) or {}).get(ODDS_HORIZON) or []:
+            if abs(float(row.get("pct", 0)) - pct) < 1e-9:
+                return row
+        return {}
+
+    up = {p: pick("touch_up", p) for p in ODDS_LEVELS}
+    dn = {p: pick("touch_down", p) for p in ODDS_LEVELS}
+    base = {"up_10": odds.base_rate("touch_up", 10, ODDS_HORIZON), "down_10": odds.base_rate("touch_down", 10, ODDS_HORIZON),
+            "up_5": odds.base_rate("touch_up", 5, ODDS_HORIZON), "down_5": odds.base_rate("touch_down", 5, ODDS_HORIZON),
+            "label": "a typical NIFTY 50 stock"}
+    d10, u10 = dn[10].get("p"), up[10].get("p")
+    text = None
+    if d10 is not None and u10 is not None:
+        text = ("Within 1 month: %s chance of touching +10%% (%s) and %s of touching -10%% (%s); a typical NIFTY 50 "
+                "stock: %s and %s." % (odds.about(u10), _inr(up[10].get("price") or last * 1.1),
+                                       odds.about(d10), _inr(dn[10].get("price") or last * 0.9),
+                                       odds.about(base["up_10"]), odds.about(base["down_10"])))
+    return {"available": True, "method": "volatility-scaled pooled history (method V)", "horizon": "1 month",
+            "atr_pct": o.get("atr_pct"),
+            "up_5": _r(up[5].get("p"), 4), "up_10": _r(u10, 4), "down_5": _r(dn[5].get("p"), 4), "down_10": _r(d10, 4),
+            "prices": {"up_5": up[5].get("price"), "up_10": up[10].get("price"),
+                       "down_5": dn[5].get("price"), "down_10": dn[10].get("price")},
+            "base_rate": {k: (_r(v, 4) if k != "label" else v) for k, v in base.items()}, "text": text}
+
+
+def _flags(row, price, tech):
+    out = []
+    w = row.get("weight_pct")
+    if w is not None and w > CONCENTRATION_PCT:
+        out.append({"tone": "warn", "text": "%s%% of the portfolio" % _fmt1(w)})
+    p = row.get("pnl_pct")
+    if p is not None and p <= DRAWDOWN_PCT:
+        out.append({"tone": "warn", "text": "Down %s%% on your buying price" % _fmt1(-p)})
+    ind = (tech or {}).get("indicators") or {}
+    last = price.get("last")
+    if last and ind.get("ema200") and last < ind["ema200"]:
+        out.append({"tone": "warn", "text": "Below its 200-day average"})
+    f52 = price.get("from_52w_high_pct")
+    pos = price.get("position_52w")
+    lo = price.get("low_52w")
+    if f52 is not None and f52 > -NEAR_52W_PCT:
+        out.append({"tone": "good", "text": "At a 52-week high" if f52 >= -0.05 else "Within %d%% of its 52-week high"
+                    % NEAR_52W_PCT})
+    elif last and lo and pos is not None and (last / lo - 1) * 100 < NEAR_52W_PCT:
+        out.append({"tone": "warn", "text": "At a 52-week low" if pos <= 0.0 else "Within %d%% of its 52-week low"
+                    % NEAR_52W_PCT})
+    rsi = ind.get("rsi14")
+    if rsi is not None and rsi >= 75:
+        out.append({"tone": "info", "text": "RSI %d: stretched after a fast rise" % round(rsi)})
+    elif rsi is not None and rsi <= 25:
+        out.append({"tone": "info", "text": "RSI %d: stretched after a fast fall" % round(rsi)})
+    if row.get("held_days") is not None and row["held_days"] > 365:
+        out.append({"tone": "info", "text": "Held over a year (long-term for capital gains)"})
+    return out
+
+
+def _one(h, daily, index, today):
+    """One holding's row from its daily bars (or the error that stopped them)."""
+    from nsetrader import analyze, data, smc
+    sym = h["symbol"]
+    name, sector = _sector(sym)
+    short = analyze._short_name(name, sym[:-3]) if name else sym[:-3]
+    row = {"symbol": sym, "name": name, "sector": sector or "Other", "qty": h["qty"], "avg_price": h["avg_price"],
+           "buy_date": h.get("buy_date"), "held_days": None, "price": None,
+           "invested": _r(h["qty"] * h["avg_price"]), "value": None, "pnl": None, "pnl_pct": None,
+           "day_change_pct": None, "day_pnl": None, "weight_pct": None, "view": None,
+           "analyze_url": "#analyze/" + sym, "error": None}
+    if h.get("buy_date"):
+        try:
+            row["held_days"] = (today - dt.date.fromisoformat(h["buy_date"])).days
+        except ValueError:
+            pass
+    if isinstance(daily, Exception) or daily is None or not len(daily):
+        row["error"] = "No prices: %s" % (_plain(daily) if isinstance(daily, Exception) else "no daily bars")
+        return row
+    price = analyze.price_block(daily)
+    row["price"] = price
+    last, prev = price.get("last"), price.get("prev_close")
+    q = h["qty"]
+    row["value"] = _r(q * last)
+    row["pnl"] = _r(q * (last - h["avg_price"]))
+    row["pnl_pct"] = _r((last / h["avg_price"] - 1) * 100)
+    if prev:
+        row["day_change_pct"] = price.get("change_pct")
+        row["day_pnl"] = _r(q * (last - prev))
+    try:
+        empty = data.Series(symbol=sym, interval="15m", provider="none")
+        smc_b = smc.multi_timeframe(sym, daily=daily, intraday=empty)
+    except Exception as exc:  # noqa: BLE001
+        smc_b = {"available": False, "reason": _plain(exc)}
+    try:
+        tech = analyze.technical(daily, index=index, smc_block=smc_b, name=short)
+    except Exception as exc:  # noqa: BLE001
+        tech = {"available": False, "reason": _plain(exc)}
+    try:
+        odds_b = _odds_block(daily, last)
+    except Exception as exc:  # noqa: BLE001
+        odds_b = {"available": False, "reason": _plain(exc)}
+    lv = tech.get("levels") or {}
+    sup = next((x.get("price") for x in lv.get("support") or [] if x.get("price") and x["price"] < last), None)
+    res = next((x.get("price") for x in lv.get("resistance") or [] if x.get("price") and x["price"] > last), None)
+    smc_summary = smc_b.get("summary") or ""
+    if smc_b.get("available") and smc.EVIDENCE_NOTE not in smc_summary:
+        smc_summary = (smc_summary + " " + smc.EVIDENCE_NOTE).strip()
+    row["view"] = {
+        "label": tech.get("label") if tech.get("available") else "Not available",
+        "score": tech.get("score"), "trend": tech.get("trend"),
+        "brief": _brief(price, tech),
+        "rsi": ((tech.get("indicators") or {}).get("rsi14")),
+        "smc": {"available": bool(smc_b.get("available")),
+                "bias": ((smc_b.get("bias") or {}).get("combined") if smc_b.get("available") else None),
+                "summary": smc_summary or None, "evidence_note": smc.EVIDENCE_NOTE},
+        "levels": {"support": sup, "resistance": res},
+        "odds": odds_b, "flags": [],
+        "reason": None if tech.get("available") else tech.get("reason"),
+    }
+    row["_tech"] = tech
+    return row
+
+
+def _fetch(symbols_, providers, budget_s):
+    """{symbol: Series | Exception}; whatever has not arrived within budget_s is an error."""
+    from nsetrader import data
+    out = {}
+    pool = cf.ThreadPoolExecutor(max_workers=min(6, max(1, len(symbols_))), thread_name_prefix="holdings")
+    try:
+        futs = {pool.submit(data.get_series, s, "1d", LOOKBACK_DAYS, providers=providers): s for s in symbols_}
+        done, pending = cf.wait(futs, timeout=budget_s)
+        for f in done:
+            s = futs[f]
+            try:
+                out[s] = f.result()
+            except Exception as exc:  # noqa: BLE001
+                out[s] = exc
+        for f in pending:
+            out[futs[f]] = TimeoutError("the prices did not arrive within %d s" % budget_s)
+    finally:
+        pool.shutdown(wait=False, cancel_futures=True)       # Python 3.9+
+    return out
+
+
+def view(portfolio, *, now=None, providers=None, budget_s=90):
+    """The §5 view of a portfolio ({"holdings": [...]}, as holdingsstore.public returns it)."""
+    from nsetrader import data
+    t0 = time.time()
+    if isinstance(now, str):
+        now = market.parse_now(now)
+    now = market.as_ist(now) if now is not None else market.now_ist()
+    today = now.date()
+    holdings = list(portfolio.get("holdings") or [])
+    st = market.session_status(now)
+    notes, warnings = [], []
+    syms = [h["symbol"] for h in holdings]
+    bars = _fetch(syms, providers, budget_s) if syms else {}
+    try:
+        index = data.index_series("NIFTY 50", "1d", LOOKBACK_DAYS, providers=providers)
+    except Exception as exc:  # noqa: BLE001
+        index = None
+        notes.append("NIFTY 50 bars unavailable (%s): relative strength is left out." % _plain(exc))
+    rows = [_one(h, bars.get(h["symbol"]), index, today) for h in holdings]
+    priced = [r for r in rows if r["value"] is not None]
+    value = sum(r["value"] for r in priced)
+    invested_p = sum(r["invested"] for r in priced)
+    for r in rows:
+        if r["value"] is not None and value > 0:
+            r["weight_pct"] = _r(r["value"] / value * 100, 1)
+        tech = r.pop("_tech", None)
+        if r["view"] is not None:
+            r["view"]["flags"] = _flags(r, r["price"], tech)
+    day_pnl = sum(r["day_pnl"] for r in priced if r["day_pnl"] is not None)
+    prev_value = value - day_pnl
+    sectors = {}
+    for r in priced:
+        s = sectors.setdefault(r["sector"], {"sector": r["sector"], "value": 0.0, "count": 0})
+        s["value"] += r["value"]
+        s["count"] += 1
+    sec_rows = sorted(sectors.values(), key=lambda s: -s["value"])
+    for s in sec_rows:
+        s["weight_pct"] = _r(s["value"] / value * 100, 1) if value else None
+        s["value"] = _r(s["value"])
+    largest = max(priced, key=lambda r: r["value"]) if priced else None
+    missing = [r["symbol"] for r in rows if r["value"] is None]
+    if missing:
+        notes.append("No prices for %s; the totals cover the other %d holding%s."
+                     % (", ".join(missing[:8]) + (" ..." if len(missing) > 8 else ""), len(priced),
+                        "" if len(priced) == 1 else "s"))
+    if largest is not None and value and largest["value"] / value * 100 > CONCENTRATION_PCT and len(priced) > 1:
+        warnings.append("%s is %s%% of the portfolio's value." % (largest["symbol"],
+                                                                   _fmt1(largest["value"] / value * 100)))
+    as_of = max((r["price"]["as_of"] for r in priced if r["price"].get("as_of")), default=None)
+    providers_used = sorted({r["price"].get("provider") for r in priced if r["price"].get("provider")})
+    live = st.get("state") == "open"
+    summary = {
+        "invested": _r(invested_p), "value": _r(value), "pnl": _r(value - invested_p),
+        "pnl_pct": _r((value / invested_p - 1) * 100) if invested_p else None,
+        "day_pnl": _r(day_pnl), "day_pnl_pct": _r(day_pnl / prev_value * 100) if prev_value else None,
+        "count": len(rows), "priced": len(priced),
+        "gainers": sum(1 for r in priced if (r["pnl"] or 0) > 0),
+        "losers": sum(1 for r in priced if (r["pnl"] or 0) < 0),
+        "sectors": sec_rows,
+        "largest": {"symbol": largest["symbol"], "weight_pct": largest["weight_pct"]} if largest else None,
+    }
+    if not live:
+        notes.append({"pre_open": "NSE opens at 09:15 IST",
+                      "holiday": "NSE is closed today (%s)" % (st.get("holiday_name") or "a trading holiday"),
+                      "weekend": "NSE is closed for the weekend"}.get(st.get("state"), "NSE has closed for the day")
+                     + ": prices are the last session's close.")
+    else:
+        notes.append("Prices are delayed (free feed); the page refreshes every %d seconds while NSE is open."
+                     % REFRESH_OPEN_S)
+    return {"ok": True, "kind": "holdings-view", "generated_at": now.replace(microsecond=0).isoformat(),
+            "as_of": as_of, "market": st, "live": live, "refresh_s": REFRESH_OPEN_S if live else None,
+            "summary": summary, "rows": rows, "providers": providers_used,
+            "notes": notes, "warnings": warnings, "note": NOTE, "disclaimer": DISCLAIMER,
+            "seconds": round(time.time() - t0, 2)}
