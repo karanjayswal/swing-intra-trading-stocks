@@ -319,6 +319,27 @@ archive files (market cap, bhavcopy, 52-week highs, index closes; live delayed p
 session), and Nasdaq's screener plus daily bars for the US. API: `GET /api/heatmap?universe=nifty50&period=1m`,
 `GET /api/us-heatmap?universe=sp100&period=1w`. Contract: [docs/design/heatmap.md](docs/design/heatmap.md).
 
+## Holdings (your portfolio, anonymous)
+
+The **Holdings** tab (`#holdings`) keeps your NSE holdings on the site so you don't have to research each stock again.
+For every holding it shows your buying price, the current status (last price, today's change, P&L in rupees and
+percent, its weight in the portfolio) and a view with a brief analysis: the trend, the 52-week position, the nearest
+support, a few descriptive flags (more than 25% of the portfolio, below its 200-day average, held over a year ...)
+and the odds of touching +10% and -10% within a month against a typical NIFTY 50 stock. Click a holding for the
+full analysis. During the session prices refresh every minute (the free feed is delayed).
+
+**Getting holdings in:** type them in (symbol, quantity, average price, optional date), or upload / paste the
+holdings file your broker lets you download (Zerodha Console XLSX, Kite CSV, Groww, Upstox, Angel One, Dhan, ...).
+Each broker's layout is different, so columns are read by meaning; when one is missed you pick it from a list, and
+nothing is saved until you confirm the preview. Use the average price your broker shows today (brokers adjust it
+after bonuses and splits).
+
+**Anonymous and public:** a portfolio is a random id with a generated name ("Quiet Falcon"). No name, email, client id
+or IP is stored, and the uploaded file is never kept. Anyone with the link can see it; only the secret edit link
+(shown once, kept in your browser) can change or delete it. On Vercel it needs one free Upstash Redis database
+(Storage → Upstash for Redis, connect it to the project); locally portfolios are files in `trader/holdings/`.
+Contract: [docs/design/holdings.md](docs/design/holdings.md).
+
 ## Indian market rules it follows
 
 - **India Standard Time** (IST, UTC+05:30, no daylight saving) everywhere.
@@ -509,13 +530,14 @@ nsetrader/     the engine (stdlib only): net, market (IST, NSE calendar, ticks),
                data/excursion_tables.json), smc, fundamentals + xbrl, newsscore, bigmoney; livecheck
                (today's session), newsfeed (The Economic Times), gemini (sentiment), newspicks, env (.env);
                analysts (what analysts say, NSE), analystcore + stocksummary (market-neutral, shared with US);
-               heatmap (the NSE heat map) + mapcore (market-neutral heat map arithmetic, shared with US)
+               heatmap (the NSE heat map) + mapcore (market-neutral heat map arithmetic, shared with US);
+               holdings (the portfolio view), holdingsstore (anonymous storage), holdingsimport (broker files)
 nsetrader/us/  US stocks only (NYSE / Nasdaq, dollars, ET), kept apart from the NSE engine; analyze, analysts,
                odds and search for the US analysis page; heatmap for the US heat map
 scripts/       build_excursion_tables.py (rebuilds the odds tables; refresh yearly)
 app/           the local web app: server.py + static/ (plain JavaScript, no build) + mock/ samples
 .claude/skills/ the trader-* skills
-docs/          DESIGN.md (the full contract), design/ (live check, news, today's data, US, analysts, heat map), research notes,
+docs/          DESIGN.md (the full contract), design/ (live check, news, today's data, US, analysts, heat map, holdings), research notes,
                per-skill notes, screenshots
 tests/         unittest suites and the saved real-data fixtures
 ```
