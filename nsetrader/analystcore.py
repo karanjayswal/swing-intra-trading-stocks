@@ -459,6 +459,10 @@ def parse_js(text):
                 out.append(word)
             i = j
             continue
+        if ch == "." and i + 1 < n and text[i + 1].isdigit() and (i == 0 or not text[i - 1].isdigit()):
+            out.append("0.")                  # JavaScript's .05771 / -.5 is not JSON: 0.05771 / -0.5
+            i += 1
+            continue
         out.append(ch)
         i += 1
     return json.loads("".join(out))
