@@ -38,7 +38,7 @@ import threading
 
 from nsetrader import symbols
 
-__all__ = ["search", "resolve", "closest", "normalize_text", "ALIASES", "MATCH_SCORES", "SearchRow"]
+__all__ = ["search", "resolve", "closest", "lookup", "by_isin", "normalize_text", "ALIASES", "MATCH_SCORES", "SearchRow"]
 
 # alias (normalised by normalize_text) -> [NSE codes]; one code = a nickname / old name, several = ambiguous
 ALIASES = {
@@ -367,6 +367,21 @@ def lookup(symbol):
     _rows, by_code = _index()
     row = by_code.get(code)
     return row.out("symbol", 1.0) if row else None
+
+
+def by_isin(isin):
+    """The list row of the NSE equity with this ISIN (match "isin"), or None (holdings imports, docs/design/holdings.md §4)."""
+    key = str(isin or "").strip().upper()
+    if not re.fullmatch(r"IN[A-Z0-9]{10}", key):
+        return None
+    rows, _by_code = _index()
+    with _LOCK:
+        cached = _INDEX.get("by_isin")
+        if cached is None or cached[0] is not rows:
+            cached = (rows, {r.isin.upper(): r for r in rows if r.isin})
+            _INDEX["by_isin"] = cached
+    row = cached[1].get(key)
+    return row.out("isin", 1.0) if row else None
 
 
 def resolve(query, *, limit=8):
