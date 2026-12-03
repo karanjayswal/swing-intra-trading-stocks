@@ -310,10 +310,41 @@ def _start_cooldown(host, retry_after):
     return secs
 
 
+# A host that refused with HTTP 403 even after the session re-primed its cookies is remembered for REFUSED_S:
+# www.nseindia.com/api refuses every automated request since 2026-12-03 (Akamai), and each refusal used to cost a
+# re-prime (two home-page fetches) plus a retry, several times per analysis, which pushed the news block past its
+# 30 s budget on Vercel. While remembered, requests to that host fail at once with the same 403. Archive hosts
+# (archives.nseindia.com, nsearchives.nseindia.com) are separate hosts and unaffected.
+REFUSED_S = 1800
+_REFUSED_UNTIL = {}
+
+
+def _check_refused(host, url):
+    with _RL_LOCK:
+        until = _REFUSED_UNTIL.get(host, 0.0)
+    left = until - time.time()
+    if left > 0:
+        raise NetError("HTTP 403 from %s (it refused automated requests; not asking again for %d min)"
+                       % (host, int(left // 60) + 1), status=403, url=url, host=host)
+
+
+def _mark_refused(host):
+    with _RL_LOCK:
+        _REFUSED_UNTIL[host] = time.time() + REFUSED_S
+
+
+def refused_hosts():
+    """{host: seconds left} for the hosts remembered as refusing (for status pages and tests)."""
+    now = time.time()
+    with _RL_LOCK:
+        return {h: int(u - now) for h, u in _REFUSED_UNTIL.items() if u > now}
+
+
 def clear_cooldowns():
     with _RL_LOCK:
         _COOLDOWN_UNTIL.clear()
         _NEXT_SLOT.clear()
+        _REFUSED_UNTIL.clear()
 
 
 def _backoff(attempt):
@@ -361,6 +392,7 @@ def fetch(url, *, headers=None, data=None, timeout=20, retries=2, session=None):
         hdrs.setdefault("Content-Type", "application/x-www-form-urlencoded")
     elif isinstance(data, str):
         body = data.encode("utf-8")
+    _check_refused(host, url)
     if session is not None:
         session.ensure_primed()
 
@@ -401,6 +433,8 @@ def fetch(url, *, headers=None, data=None, timeout=20, retries=2, session=None):
                 reprimed = True
                 session.prime(force=True)
                 continue
+            if status == 403 and session is not None and reprimed:
+                _mark_refused(host)                    # fresh cookies did not help: stop asking for a while
             if status >= 500 and attempt < retries:
                 attempt += 1
                 _backoff(attempt)
