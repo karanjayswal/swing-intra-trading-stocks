@@ -197,6 +197,17 @@ instance).
 }
 ```
 
+Two horizons per holding (owner's choice, 2026-12-03): **1 month** is the reading above (`view`: label, brief,
+flags, the 1-month odds) and **1 year** is descriptive only (`row.year`, `holdings.year_view`), because the odds
+tables reach 63 sessions and no yearly chance exists: label (Long-term uptrend: above a rising 200-day average;
+Long-term downtrend: below a falling one; Mixed; Not enough history), `return_pct` over the last 252 sessions (or
+since the first bar) against NIFTY 50's `index_return_pct`, `max_drawdown_pct`, annualised `volatility_pct` against
+NIFTY 50's, `brief` and `note` ("not a forecast"). The brokers' published targets come from a separate, slower call,
+`GET /api/holdings/<id>/targets` (`holdings.targets`): the structured sites only (`analysts.analysts(...,
+headlines=False, use_gemini=False)`: Trendlyne, StockAnalysis, Tickertape; no Google News, no Gemini, so a portfolio
+never spends the Gemini hourly cap), per stock `{n, median, low, high, upside_pct, counted, sources, text}`, cached
+6 hours per portfolio version. The page shows them under "1 year" when they arrive.
+
 Short and unadjusted histories (found on the first real portfolio, 2026-12-03):
 - A recent listing (Vedanta's demerged VAML, VEDPOWER, VISL, VOGL from 15-Jun-2026) has no 200-day average: the
   brief says "too little history for a 200-day average", and a range shorter than a year reads "high since
@@ -228,6 +239,7 @@ and 15 minutes otherwise; the page re-asks every `refresh_s` while it is visible
 | PUT | `/api/holdings/<id>` | `X-Edit-Key`; JSON `{"holdings", "version"}` | `{"portfolio", "merged"}`; 403 wrong key, 409 version changed |
 | DELETE | `/api/holdings/<id>` | `X-Edit-Key` | `{"deleted": true}` |
 | POST | `/api/holdings/<id>/verify` | `X-Edit-Key` | `{"ok": bool}` (the page checks a pasted key) |
+| GET | `/api/holdings/<id>/targets` | | `{"targets": {symbol: {...}}, "note", "notes", "seconds", "cached"}` (brokers' targets; mock mode: `{}`) |
 | POST | `/api/holdings/import` | JSON `{"filename", "content_b64"}` or `{"text"}`, optional `mapping` | the §4 preview (nothing stored); body up to 3 MB on this path only |
 
 Same CSRF / Origin, 415 / 411 / 413 and keep-alive rules as every other write. 400 errors carry `field`
