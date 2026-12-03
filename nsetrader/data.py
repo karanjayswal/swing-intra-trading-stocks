@@ -88,6 +88,15 @@ network. All sources are free and keyless.)
                     9,950,228 vs 4,975,114; BAJFINANCE (split 1:2 + bonus 4:1, ex 16-Jun-2025) 933.10
                     vs 9331.00; KOTAKBANK (split 5:1, ex 14-Jan-2026) 5-minute bars on 12-Jan-2026
                     around 425 vs a raw close of 2133.30. So adjusted=True.
+                  * NOT every demerger (checked 2026-12-03): VEDL (ex 30-Apr-2026, daily and intraday; its
+                    29-Apr daily bar even closed at the ex-date's open, 289.50, where NSE has 773.60), ABFRL
+                    (ex 22-May-2025) and RAYMOND (ex 14-May-2025) keep their pre-demerger prices; TMPV, SIEMENS and
+                    ITC were adjusted. get_series() therefore back-adjusts every confirmed gap (corporate_adjust:
+                    a session close beyond 0.55x / 1.8x the previous one, confirmed by NSE's bhavcopy as an ex-date
+                    open that far from PREV_CLOSE; the factor is that open / PREV_CLOSE, prices before the ex-date
+                    are multiplied by it, volumes stay, the two sessions around it are rewritten from the bhavcopy,
+                    and `notes` says so). On VEDL's ex-date the 5-minute bars 09:15-09:30 were 0.0 placeholders
+                    (the special pre-open session): bars with a price <= 0 are dropped (drop_nonpositive).
                   * the daily close equals the bhavcopy CLOSE_PRICE (not LAST_PRICE).
   nse-bhavcopy  archives.nseindia.com/products/content/sec_bhavdata_full_DDMMYYYY.csv, one file per
                 session, UNADJUSTED (adjusted=False), daily only, lookback capped at
@@ -148,7 +157,7 @@ from nsetrader import PROJECT_ROOT, market, net, symbols
 __all__ = ["Series", "DataError", "NoData", "get_series", "get_many", "quote", "index_series",
            "latest_bhavcopy", "corporate_events", "provider_health", "provider_details", "resample",
            "fixture_filename", "write_fixture", "read_fixture", "normalize_interval", "INTERVALS",
-           "PROVIDERS", "INDEX_CODES"]
+           "PROVIDERS", "INDEX_CODES", "corporate_adjust", "drop_nonpositive"]
 
 INTERVALS = {"1d": 86400, "60m": 3600, "15m": 900, "5m": 300, "1m": 60}
 _ALIASES = {"1d": "1d", "d": "1d", "day": "1d", "daily": "1d", "1day": "1d",
@@ -1294,6 +1303,146 @@ def _cache_put(s, lookback_days, now):
         pass
 
 
+# ------------------------------------------------------------------ corporate actions the provider did not adjust
+
+# Moneycontrol adjusts splits and bonuses, but not every demerger: VEDL (ex 30-Apr-2026, daily AND intraday, the
+# 29-Apr daily bar even carried the ex-date's open as its close), ABFRL (ex 22-May-2025) and RAYMOND (ex 14-May-2025)
+# keep their pre-demerger prices, while TMPV, SIEMENS and ITC were adjusted (checked 2026-12-03). A session whose
+# close is below CA_LOW or above CA_HIGH times the previous one is beyond NSE's price bands for almost every stock;
+# NSE's own daily file then names the ex-date (the session whose OPEN, set in the special pre-open session, is that
+# far from its PREV_CLOSE) and the factor open / prev_close, the ratio NSE itself uses. Every bar before the ex-date
+# is multiplied by it (volumes stay: a demerger does not change the share count), the two sessions around it are
+# rewritten from NSE's file, and `notes` says so. Unconfirmed gaps are left as they are, with a note.
+CA_LOW = 0.55
+CA_HIGH = 1.8
+CA_RETRY_S = 600
+_CA_MEMO = {}
+_CA_LOCK = threading.Lock()
+
+
+def _out_of_band(ratio):
+    return not (CA_LOW <= ratio <= CA_HIGH)
+
+
+def _session_last_closes(s):
+    """[(date, first index, last index)] per session, in order."""
+    out = []
+    for i, t in enumerate(s.t):
+        d = _ist_date(t)
+        if out and out[-1][0] == d:
+            out[-1][2] = i
+        else:
+            out.append([d, i, i])
+    return out
+
+
+def _ca_candidates(s):
+    """Session dates whose close is out of band against the previous session's close."""
+    sess = _session_last_closes(s)
+    out = []
+    for k in range(1, len(sess)):
+        prev, cur = s.c[sess[k - 1][2]], s.c[sess[k][2]]
+        if prev and prev > 0 and cur > 0 and _out_of_band(cur / prev):
+            out.append(sess[k][0])
+    return out
+
+
+def _ca_confirm(code, d):
+    """{"ex", "factor", "row", "prev_row"} from NSE's daily files for a gap seen on session d, or None."""
+    key = (code, d.isoformat())
+    now = time.time()
+    with _CA_LOCK:
+        hit = _CA_MEMO.get(key)
+        if hit and (hit[1] is not None or now - hit[0] < CA_RETRY_S):
+            return hit[1]
+    found = None
+    try:
+        for ex in (d, market.next_trading_day(d)):
+            if ex > market.now_ist().date():
+                break
+            row = (_bhav_day(ex) or {}).get(code)
+            if not row or not row.get("open") or not row.get("prev_close"):
+                continue
+            if _out_of_band(row["open"] / row["prev_close"]):
+                prev_row = (_bhav_day(market.prev_trading_day(ex)) or {}).get(code)
+                found = {"ex": ex, "factor": row["open"] / row["prev_close"], "row": row, "prev_row": prev_row}
+                break
+    except Exception:  # noqa: BLE001 (network, parsing): the gap stays unconfirmed
+        found = None
+    with _CA_LOCK:
+        _CA_MEMO[key] = (now, found)
+    return found
+
+
+def _set_bar(s, i, row, f=1.0):
+    s.o[i], s.h[i], s.l[i], s.c[i] = (_r(row["open"] * f), _r(row["high"] * f), _r(row["low"] * f),
+                                      _r(row["close"] * f))
+    if row.get("volume") is not None:
+        s.v[i] = int(row["volume"])
+
+
+def _fmt_day(d):
+    return "%d %s %d" % (d.day, d.strftime("%b"), d.year)
+
+
+def drop_nonpositive(s):
+    """`s` without bars that carry a price <= 0 (Moneycontrol's placeholders while a special pre-open session runs:
+    VEDL's 5-minute bars 09:15-09:30 on its demerger ex-date, 30-Apr-2026, were all 0.0), noted; `s` itself when
+    there are none."""
+    bad = [i for i in range(len(s)) if min(s.o[i], s.h[i], s.l[i], s.c[i]) <= 0]
+    if not bad:
+        return s
+    keep = [i for i in range(len(s)) if i not in set(bad)]
+    out = s._take(keep, s.last_bar_complete if keep and keep[-1] == len(s) - 1 else True)
+    days = sorted({_fmt_day(s.date(i)) for i in bad})
+    out.notes.append("dropped %d bar(s) with a zero price (provider placeholders) on %s"
+                     % (len(bad), ", ".join(days[:5]) + (" ..." if len(days) > 5 else "")))
+    return out
+
+
+def corporate_adjust(s):
+    """A copy of `s` with every confirmed, unadjusted corporate-action gap back-adjusted (see above); `s` itself
+    when there is nothing to do. Only provider-adjusted stock series are touched (not the raw bhavcopy, which
+    smc.unadjusted_start handles, nor fixtures, which must stay offline)."""
+    if (not len(s) or not s.adjusted or s.provider in ("fixture", "nse-bhavcopy")
+            or not str(s.symbol).endswith(".NS")):
+        return s
+    cands = _ca_candidates(s)
+    if not cands:
+        return s
+    code = symbols.nse_code(s.symbol)
+    out = s._take(list(range(len(s))))
+    for d in reversed(cands):
+        info = _ca_confirm(code, d)
+        if info is None:
+            out.notes.append("a %s move on %s looks like a corporate action the provider did not adjust, but "
+                             "NSE's daily file could not confirm it; the bars before it are left unadjusted"
+                             % ("one-session", _fmt_day(d)))
+            continue
+        ex, f = info["ex"], info["factor"]
+        prev_day = market.prev_trading_day(ex)
+        sess = _session_last_closes(out)
+        for day, first, last in sess:
+            if day >= ex:
+                break
+            for i in range(first, last + 1):
+                out.o[i], out.h[i], out.l[i], out.c[i] = (_r(out.o[i] * f), _r(out.h[i] * f), _r(out.l[i] * f),
+                                                          _r(out.c[i] * f))
+        by_day = {day: (first, last) for day, first, last in sess}
+        if out.interval == "1d":
+            if info.get("prev_row") and prev_day in by_day:
+                _set_bar(out, by_day[prev_day][0], info["prev_row"], f)
+            if ex in by_day:
+                i = by_day[ex][0]
+                if out.o[i] <= 0 or abs(out.c[i] / info["row"]["close"] - 1) > 0.005:
+                    _set_bar(out, i, info["row"])
+        out.notes.append("prices before %s multiplied by %.4f for a corporate action (likely a demerger) the provider "
+                         "had not adjusted: NSE's ex-date open %s / previous close %s"
+                         % (_fmt_day(ex), f, market.format_inr(info["row"]["open"]),
+                            market.format_inr(info["row"]["prev_close"])))
+    return out
+
+
 # ------------------------------------------------------------------ public API
 
 def get_series(symbol, interval, lookback_days, *, providers=None, use_cache=True):
@@ -1308,7 +1457,7 @@ def get_series(symbol, interval, lookback_days, *, providers=None, use_cache=Tru
     if use_cache and names != ["fixture"]:
         hit = _cache_get(sym, iv, lookback_days, names, now)
         if hit is not None:
-            return hit
+            return corporate_adjust(drop_nonpositive(hit))
     attempts = []
     for name in names:
         fn = PROVIDERS[name]
@@ -1321,7 +1470,7 @@ def get_series(symbol, interval, lookback_days, *, providers=None, use_cache=Tru
         s.notes = ["%s: %s" % a for a in attempts] + s.notes
         if use_cache and name != "fixture":
             _cache_put(s, lookback_days, now)
-        return s
+        return corporate_adjust(drop_nonpositive(s))
     raise DataError(sym, iv, attempts)
 
 
