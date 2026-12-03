@@ -36,6 +36,7 @@
     doc: null, err: null, loadedAt: 0, timer: 0,        // #holdings/<id>
     editing: false, keyForm: false, created: null, notice: null,
     sort: { key: "weight_pct", dir: -1 }, memKeys: {},
+    targets: null, targetsFor: null,                    // brokers' targets for the year view (a slower, separate call)
   };
   let ED = null;                                        // the open editor: { rows, imp, version, el }
 
@@ -243,6 +244,7 @@
       S.doc = r.data; S.err = null; S.loadedAt = A.nowMs();
       if (quiet && S.doc.view) { renderPortfolioParts(); announceRefresh(before); }
       else renderPortfolio();
+      loadTargets(id, r.data.portfolio.version);
     } else {
       S.err = { status: r.status, text: errText(r), storage: r.data && r.data.storage };
       if (quiet && S.doc) {
@@ -251,6 +253,17 @@
       } else renderPortfolio();
     }
     schedule();
+  }
+  // brokers' published targets for the year view: once per portfolio version, then redraw the rows
+  async function loadTargets(id, version) {
+    const key = id + "@" + version;
+    if (S.targetsFor === key) return;
+    S.targetsFor = key;
+    S.targets = { loading: true };
+    const r = await send("GET", "/api/holdings/" + id + "/targets");
+    if (S.targetsFor !== key) return;
+    S.targets = r.ok && r.data ? r.data : { error: errText(r) };
+    if (S.mode === "portfolio" && S.id === id && S.doc && S.doc.view) renderPortfolioParts();
   }
   function announceRefresh(before) {
     const s = S.doc.view && S.doc.view.summary;
@@ -321,7 +334,14 @@
     hb.replaceChildren(portfolioHead());
     const v = S.doc.view;
     if (!v) body.replaceChildren(stateCard("warn", "No prices", "The view was not computed."));
-    else body.replaceChildren(summaryCard(v), holdingsCard(v), foot(v.note, v.disclaimer, (v.notes || [])));
+    else {
+      const extra = [];
+      const yr = (v.rows || []).map((r) => r.year && r.year.note).find(Boolean);
+      if (yr) extra.push(yr);
+      if (S.targets && S.targets.note) extra.push(S.targets.note);
+      (S.targets && S.targets.notes || []).forEach((n) => extra.push(n));
+      body.replaceChildren(summaryCard(v), holdingsCard(v), foot(v.note, v.disclaimer, (v.notes || []).concat(extra)));
+    }
     if (v && (v.warnings || []).length) body.insertBefore(h("div", { class: "banner banner--warn", role: "note" }, icon("alert"), h("ul", null, v.warnings.map((w) => h("li", { text: w })))), body.firstChild);
     if (fk) { const el = root.querySelector("[data-focus='" + CSS.escape(fk) + "']"); if (el) { try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); } } }
   }
@@ -413,7 +433,7 @@
     return h("section", { class: "card ho-holdings", "aria-labelledby": "ho-hold-title" },
       h("div", { class: "ho-holdings__head" },
         h("div", null, h("h2", { class: "hm-h2", id: "ho-hold-title", text: "Holdings" }),
-          h("p", { class: "hm-sub", text: "P&L is before charges and taxes. The view describes each chart and its 1-month odds from history; choose a holding for the full analysis." })),
+          h("p", { class: "hm-sub", text: "P&L is before charges and taxes. 1 month: the chart and its odds measured from history. 1 year: what the last year looked like and the targets brokers published; no forecast, and no yearly chance (the odds reach 3 months). Choose a holding for the full analysis." })),
         sortBox),
       holdingsTable(rows),
       h("ul", { class: "ho-cards" }, rows.map(holdingCard)));
@@ -440,6 +460,33 @@
     if (o && o.text) return h("p", { class: "ho-odds", text: o.text });
     if (o && o.reason) return h("p", { class: "ho-odds muted", text: "Odds: " + o.reason });
     return null;
+  }
+  function yearChip(y) {
+    const label = (y && y.available && y.label) || "Not enough history";
+    const dir = /uptrend/i.test(label) ? "up" : /downtrend/i.test(label) ? "down" : "flat";
+    return h("span", { class: "ho-view ho-view--" + dir + (label === "Not enough history" ? " is-na" : ""),
+      title: "What the last year looked like (200-day average, return, falls), not a forecast" },
+    icon(dir === "up" ? "up" : dir === "down" ? "down" : "minus"), h("span", { text: label }));
+  }
+  function targetLine(r) {
+    const T = S.targets;
+    if (!T || T.loading) return h("p", { class: "ho-odds muted", text: "Brokers' targets: loading…" });
+    if (T.error) return null;
+    const t = (T.targets || {})[r.symbol];
+    if (!t) return null;
+    return h("p", { class: "ho-odds" }, h("span", { text: t.text || "" }), t.counted ? h("span", { class: "muted", text: " " + t.counted }) : null);
+  }
+  // the view cell: 1 month (chart, flags, odds) and 1 year (what the year looked like, brokers' targets)
+  function viewBlocks(r, v) {
+    const y = r.year || {};
+    return [
+      h("div", { class: "ho-hz" }, h("span", { class: "ho-hz__k", text: "1 month" }), viewChip(v),
+        v.brief ? h("p", { class: "ho-brief", text: v.brief }) : (v.reason ? h("p", { class: "ho-brief muted", text: v.reason }) : null),
+        flags(v), oddsLine(v), dataNote(v)),
+      h("div", { class: "ho-hz" }, h("span", { class: "ho-hz__k", text: "1 year" }), yearChip(y),
+        y.brief ? h("p", { class: "ho-brief", text: y.brief }) : (y.reason ? h("p", { class: "ho-brief muted", text: y.reason }) : null),
+        targetLine(r)),
+    ];
   }
   function openRow(r, ev) {
     if (ev && ev.target && ev.target.closest && ev.target.closest("a, button, input, select, textarea")) return;
@@ -473,7 +520,7 @@
             h("td", { class: "num" }, h("span", { class: "ho-strong", text: inr(pr.last) }), h("span", { class: "ho-small" + tone(r.day_change_pct), text: signedPct(r.day_change_pct) })),
             h("td", { class: "num" }, h("span", { class: "ho-strong" + tone(r.pnl), text: inrSigned(r.pnl) }), h("span", { class: "ho-small" + tone(r.pnl), text: signedPct(r.pnl_pct) })),
             h("td", { class: "num", text: ok(r.weight_pct) ? nf(1).format(r.weight_pct) + "%" : "—" }),
-            h("td", { class: "ho-tbl__view" }, viewChip(v), v.brief ? h("p", { class: "ho-brief", text: v.brief }) : (v.reason ? h("p", { class: "ho-brief muted", text: v.reason }) : null), flags(v), oddsLine(v), dataNote(v)));
+            h("td", { class: "ho-tbl__view" }, viewBlocks(r, v)));
         }))));
   }
   function holdingCard(r) {
@@ -490,7 +537,7 @@
         kv("Avg buy", inr(r.avg_price)),
         r.error ? null : kv("P&L", inrSigned(r.pnl) + " (" + signedPct(r.pnl_pct) + ")", tone(r.pnl)),
         r.error ? null : kv("Weight", ok(r.weight_pct) ? nf(1).format(r.weight_pct) + "%" : "—")),
-      r.error ? null : h("div", { class: "ho-card__view" }, viewChip(v), v.brief ? h("p", { class: "ho-brief", text: v.brief }) : null, flags(v), oddsLine(v), dataNote(v)));
+      r.error ? null : h("div", { class: "ho-card__view" }, viewBlocks(r, v)));
   }
 
   // ------------------------------------------------------------------ the edit key: "I have the edit key", the one-time link panel
