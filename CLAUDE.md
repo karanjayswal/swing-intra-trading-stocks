@@ -49,3 +49,9 @@ adapted to the Indian market. The full contract every module follows is in
   never the raw bhavcopy), `us/heatmap` (Nasdaq screener + cached bars). Colours describe the past: no forecast,
   no "will", never changes a probability; every map carries the note and the disclaimer, and 3M+ maps the
   survivorship note.
+- **Holdings (docs/design/holdings.md):** `holdingsstore` (anonymous portfolios: random id, generated alias, SHA-256 of
+  the edit key, per holding only symbol / qty / avg_price / buy_date; Upstash Redis on Vercel via `KV_REST_API_URL` +
+  `KV_REST_API_TOKEN`, `trader/holdings/` locally, never `/tmp`), `holdingsimport` (any broker's XLSX / CSV / pasted
+  rows read by column meaning; the file is never stored) and `holdings` (the view: the Analyze tab's own functions,
+  descriptive only, odds from `odds` method V, never buy / sell / hold or "will"). Anyone can view; only the edit key
+  edits. The edit key is never logged or stored in clear.
