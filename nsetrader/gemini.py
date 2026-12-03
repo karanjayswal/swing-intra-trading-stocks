@@ -338,6 +338,20 @@ def parse_response(raw):
         raise GeminiError("Gemini's answer is not valid JSON (finishReason %s)" % c.get("finishReason"))
 
 
+def _error_message(body):
+    """Gemini's own reason from a 4xx body ({"error": {"message": ...}}), scrubbed of the key, short."""
+    if not body:
+        return ""
+    try:
+        doc = json.loads(body.decode("utf-8", "replace") if isinstance(body, bytes) else body, strict=False)
+        msg = (doc.get("error") or {}).get("message") if isinstance(doc, dict) else None
+    except ValueError:
+        msg = None
+    if not msg:
+        return ""
+    return re.sub(r"\s+", " ", scrub(msg)).strip()[:200]
+
+
 def _post(model, payload, timeout):
     """One POST. Returns the parsed JSON object. Raises GeminiError with a scrubbed reason and the status."""
     url = API_URL % model
@@ -354,7 +368,11 @@ def _post(model, payload, timeout):
             _trip("the API key was rejected (HTTP %d)" % st, BREAKER_AUTH_S)
             raise GeminiError("Gemini rejected the API key (HTTP %d)" % st, status=st)
         if st == 400:
-            raise GeminiError("Gemini refused the request (HTTP 400)", status=400)
+            why = _error_message(getattr(exc, "body", None))
+            if re.search(r"api[ _-]?key", why, re.I):
+                _trip("the API key was rejected (HTTP 400)", BREAKER_AUTH_S)
+                raise GeminiError("Gemini rejected the API key (HTTP 400: %s)" % why, status=400)
+            raise GeminiError("Gemini refused the request (HTTP 400%s)" % (": " + why if why else ""), status=400)
         if st is None:
             raise GeminiError("could not reach Gemini (network error or timeout)", status=None)
         raise GeminiError("Gemini answered HTTP %d" % st, status=st)
