@@ -31,6 +31,9 @@ adapted to the Indian market. The full contract every module follows is in
   `stocksummary`, which import only `net`, `env` and `gemini`, and `us/smc` runs the `smc` engine on daily bars
   in dollars (its note: not tested on US history). The US heat map (`us/heatmap`) may use the market-neutral
   `mapcore`, which imports nothing from nsetrader.
+- **Demergers:** the provider may not adjust them (VEDL, ABFRL, RAYMOND). `data.get_series` back-adjusts a gap
+  only when NSE's bhavcopy confirms the ex-date (factor = ex-date open / PREV_CLOSE; volumes unchanged) and drops
+  zero-price placeholder bars; the heat map re-reads cut-looking tiles from those bars. Never adjust on a guess.
 - **Tests:** `python3 -m unittest discover -s tests -t .` runs offline on fixtures in `tests/fixtures/`.
   Tests that touch the network run only when `NSETRADER_LIVE=1`.
 - **Honesty:** probabilities are simulations from the stock's own history, never promises. Every
