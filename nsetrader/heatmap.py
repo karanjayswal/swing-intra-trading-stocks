@@ -439,6 +439,70 @@ def _adjusted_bars(syms, lookback_days, offline=None):
         return {k: v for k, v in ex.map(one, syms) if v}
 
 
+# NSE's daily files (the bhavcopy's PREV_CLOSE, the market-cap file's closes, even the 52-week file: VEDL's high was
+# still the pre-demerger 795 in Dec 2026) are not adjusted for a demerger, whose share count does not change. A
+# stock that looks cut (a fall of CUT_MOVE_PCT or more over the period, or CUT_FROM_HIGH_PCT below its 52-week high)
+# is read from data.get_series, which back-adjusts demergers from NSE's ex-date open / previous close
+# (data.corporate_adjust); when that series names a corporate action, its closes give the move, the 52-week range and
+# the history stats. A real fall reads the same on both, so a false alarm costs one download and changes nothing.
+CUT_MOVE_PCT = -40.0
+CUT_FROM_HIGH_PCT = -45.0
+CA_NOTE = ("adjusted for a corporate action (likely a demerger) that NSE's raw files do not adjust; move from the "
+           "adjusted daily bars")
+
+
+def _looks_cut(row):
+    ch, fh = row.get("change_pct"), row.get("from_high_pct")
+    return (ch is not None and ch <= CUT_MOVE_PCT) or (fh is not None and fh <= CUT_FROM_HIGH_PCT)
+
+
+def _corporate_bars(syms, lookback_days):
+    """{symbol: Series} for the symbols whose adjusted daily bars name a corporate-action adjustment."""
+    from nsetrader import data
+
+    def one(sym):
+        try:
+            ser = data.get_series(sym, "1d", lookback_days)
+        except Exception:                                       # noqa: BLE001 - the raw numbers stay
+            return sym, None
+        return sym, ser if any("corporate action" in n and "multiplied by" in n for n in ser.notes) else None
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(6, len(syms))) as ex:
+        return {k: v for k, v in ex.map(one, syms) if v is not None}
+
+
+def _fix_unadjusted(rows, changed, a, session, hist_days, use_live, offline):
+    """Re-read the rows of stocks that look cut by an unadjusted demerger (see CUT_MOVE_PCT)."""
+    sus = [r for r in rows if r["symbol"] not in changed and _looks_cut(r)]
+    if offline or not sus:
+        return
+    lookback = max((session - a).days, 380) + 15
+    got = _corporate_bars([r["symbol"] for r in sus], lookback)
+    for r in sus:
+        ser = got.get(r["symbol"])
+        if ser is None:
+            continue
+        dates = [ser.date(i) for i in range(len(ser))]
+        then_i = max((i for i, d in enumerate(dates) if d <= a), default=None)
+        now_i = max((i for i, d in enumerate(dates) if d <= session), default=None)
+        if then_i is None or now_i is None:
+            continue
+        last_px = r["last"] if (use_live and r.get("last")) else ser.c[now_i]
+        chg = mapcore.pct(last_px, ser.c[then_i])
+        if chg is None:
+            continue
+        r["change_pct"] = chg
+        r["ref"] = mapcore.clip(ser.c[then_i])
+        lo = max(0, now_i - 249)
+        high, low = max(max(ser.h[lo:now_i + 1]), last_px), min(min(ser.l[lo:now_i + 1]), last_px)
+        r["high52"], r["low52"] = mapcore.clip(high), mapcore.clip(low)
+        r["from_high_pct"] = mapcore.pct(last_px, high)
+        by = {dates[i]: (ser.c[i], ser.v[i]) for i in range(len(ser))}
+        seq = [by[d] for d in hist_days if d in by]
+        if seq:
+            r.update(mapcore.history_stats([c for c, _ in seq], [v for _, v in seq], last=last_px))
+        r["note"] = CA_NOTE
+
+
 def _shares_changed(a_row, b_row):
     """The share-count ratio b / a when it moved by SPLIT_RATIO or more, else None."""
     if not a_row or not b_row or not a_row.get("shares"):
@@ -703,6 +767,8 @@ def build(universe="nifty50", period="1d", *, now=None, offline=None, live=None,
                 row["change_pct"] = row["ref"] = None
                 row["note"] = ("share count changed x%.2f (a split, bonus, issue or merger) and no adjusted bars "
                                "were available" % ratio)
+
+    _fix_unadjusted(rows, changed, a, session, hist_days, use_live, offline)
 
     for row in rows:
         row["move_sigmas"] = mapcore.move_in_sigmas(row["change_pct"], row.get("sigma_pct"), n_sessions)
