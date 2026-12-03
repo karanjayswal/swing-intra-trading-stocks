@@ -38,6 +38,9 @@ adapted to the Indian market. The full contract every module follows is in
   Tests that touch the network run only when `NSETRADER_LIVE=1`.
 - **Honesty:** probabilities are simulations from the stock's own history, never promises. Every
   user-facing result carries the not-investment-advice note.
+- **NSE's website API is blocked (2026-12-03):** every `www.nseindia.com/api/` call answers HTTP 403 (Akamai); its
+  archive files still work. Never try to get round the bot protection. Quarterly results fall back to StockAnalysis
+  (`saresults`, owner's choice, switchable with `NSETRADER_RESULTS_FALLBACK`); shareholding and NSE filings say unavailable.
 - **Analysis tab (DESIGN §10):** `search`, `analyze` (orchestrator), `odds` (method V), `smc`, `fundamentals`
   + `xbrl`, `newsscore`, `bigmoney`. Probabilities come from `odds` (method V) only, as "about N%" with the
   horizon and the base rate, never "will"; SMC, news, fundamentals, broker calls and the verdict never change
