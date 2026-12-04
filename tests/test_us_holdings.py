@@ -37,7 +37,8 @@ class Clean(unittest.TestCase):
     def test_refusals_name_the_field(self):
         for bad, field in (([{"symbol": "RELIANCE.NS", "qty": 1, "avg_price": 1}], "holdings[0].symbol"),
                            ([{"symbol": "TOO-LONG-1", "qty": 1, "avg_price": 1}], "holdings[0].symbol"),
-                           ([{"symbol": "AAPL", "qty": 1.5, "avg_price": 1}], "holdings[0].qty"),
+                           ([{"symbol": "AAPL", "qty": 0, "avg_price": 1}], "holdings[0].qty"),
+                           ([{"symbol": "AAPL", "qty": "abc", "avg_price": 1}], "holdings[0].qty"),
                            ([{"symbol": "AAPL", "qty": 1, "avg_price": 2_000_000}], "holdings[0].avg_price"),
                            ([], "holdings")):
             with self.assertRaises(U.HoldingsError) as cm:
@@ -46,6 +47,16 @@ class Clean(unittest.TestCase):
         with self.assertRaises(U.HoldingsError) as cm:
             U.clean([{"symbol": "AAPL", "qty": 1, "avg_price": "₹500"}])
         self.assertIn("dollars", str(cm.exception))
+
+    def test_fractional_shares(self):
+        """US platforms sell fractions (the owner's choice, 2026-12-04): to 8 decimals; lots add up without noise."""
+        rows, merged = U.clean([{"symbol": "VOO", "qty": "0.14701415", "avg_price": 678.17},
+                                {"symbol": "VOO", "qty": 0.1, "avg_price": 600},
+                                {"symbol": "KO", "qty": 0.123456789, "avg_price": 94},
+                                {"symbol": "MSFT", "qty": 2.0, "avg_price": 470}])
+        self.assertEqual(merged, 1)
+        self.assertEqual([r["qty"] for r in rows], [0.24701415, 0.12345679, 2])
+        self.assertIsInstance(rows[2]["qty"], int)
 
 
 class Store(unittest.TestCase):
@@ -175,6 +186,8 @@ class Targets(unittest.TestCase):
         t = doc["targets"]["AAPL"]
         self.assertIn("Brokers' targets: median $", t["text"])
         self.assertTrue(t["reach"]["text"])
+        if t["reach"].get("p"):
+            self.assertEqual(t["reach"]["price"], t["median"])              # the median itself, not $99.97 for $100
         lt = doc["long_term"]["AAPL"]
         texts = [r["text"] for r in lt["reasons"]]
         self.assertTrue(any(x.startswith("Fundamentals ") and "SEC checks measured" in x for x in texts), texts)
@@ -187,6 +200,48 @@ class Targets(unittest.TestCase):
         self.assertEqual(doc["targets"], {})
         self.assertEqual(set(doc["long_term"]), {"AAPL", "MSFT", "ABBV", "ZZZZ"})
         self.assertEqual(doc["long_term"]["ZZZZ"]["label"], "Not enough data")
+
+
+class ETFs(unittest.TestCase):
+    """ETFs (VOO, QQQ) come from Nasdaq's ETF screener: SEC's list names companies, not fund series."""
+
+    def test_search_finds_etfs(self):
+        from nsetrader.us import search
+        search._CACHE.clear()
+        try:
+            src = Source(offline=US)
+            top = search.search("Vanguard S&P 500 ETF", source=src)[0]
+            self.assertEqual((top["ticker"], top["sector"], top["etf"]), ("VOO", "ETF", True))
+            self.assertEqual(search.search("QQQ", source=src)[0]["ticker"], "QQQ")
+            self.assertTrue(next(r for r in search.rows(src) if r["ticker"] == "SPY")["etf"])
+        finally:
+            search._CACHE.clear()
+
+    def test_an_etf_holding(self):
+        from nsetrader.us import search
+        search._CACHE.clear()
+        pf = {"holdings": [{"symbol": "SPY", "qty": 0.5, "avg_price": 600.0, "buy_date": None}]}
+        try:
+            v = U.view(pf, source=Source(offline=US), now="2026-12-01 10:00")
+            doc = U.targets(pf, source=Source(offline=US), now="2026-12-01 10:00", read_sites=False)
+            os.environ["NSETRADER_GEMINI"] = "0"
+            from nsetrader.us import analysts
+            real = analysts.analysts
+            analysts.analysts = lambda *a, **k: {"targets": {}, "indicator": {}, "sources": []}
+            try:
+                live = U.targets(pf, source=Source(offline=US), now="2026-12-01 10:00")
+            finally:
+                analysts.analysts = real
+                os.environ.pop("NSETRADER_GEMINI", None)
+        finally:
+            search._CACHE.clear()
+        r = v["rows"][0]
+        self.assertTrue(r["etf"])
+        self.assertAlmostEqual(r["value"], 0.5 * r["price"]["last"], places=1)
+        self.assertTrue(r["outlook"]["available"])
+        self.assertIn(doc["long_term"]["SPY"]["label"], core.LONG_LABELS)
+        texts = [x["text"] for x in live["long_term"]["SPY"]["reasons"]]
+        self.assertIn("No fundamental score (an ETF: a fund files no company results to score).", texts)
 
 
 class Core(unittest.TestCase):
