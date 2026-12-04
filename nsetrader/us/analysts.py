@@ -250,8 +250,10 @@ def _short(name, ticker):
 
 
 def analysts(ticker, *, name=None, last_price=None, now=None, source=None, budget_s=25.0,
-             gemini_timeout=core.GEMINI_TIMEOUT_S):
-    """The analysts block of a US analysis (docs/design/analysts.md §4). Never raises for data problems."""
+             gemini_timeout=core.GEMINI_TIMEOUT_S, headlines=True, use_gemini=True):
+    """The analysts block of a US analysis (docs/design/analysts.md §4). Never raises for data problems.
+    headlines=False skips the Google News search and use_gemini=False the Gemini read: the structured sites only
+    (the US holdings' targets, which must not spend the Gemini hourly cap), as nsetrader.analysts does."""
     t = ticker.upper()
     short = _short(name, t)
     get = _getter(source)
@@ -267,7 +269,7 @@ def analysts(ticker, *, name=None, last_price=None, now=None, source=None, budge
         jobs["stockanalysis"] = lambda: get(STOCKANALYSIS % t.lower(), name="analysts/stockanalysis-%s.html" % t)
     if core.enabled("zacks"):
         jobs["zacks"] = lambda: _json(get(ZACKS % t.replace(".", "-"), name="analysts/zacks-%s.json" % t))
-    if core.enabled("headlines"):
+    if headlines and core.enabled("headlines"):
         jobs["headlines"] = lambda: core.google_news(get_news, headline_query(t, short), "US")
     got, errs = {}, {}
     t0 = time.time()
@@ -335,6 +337,6 @@ def analysts(ticker, *, name=None, last_price=None, now=None, source=None, budge
     block = core.build_block(market="US", currency="USD", company=short, ticker=t, views=views, consensus=consensus,
                              headlines=headlines, sources=sources, last_price=last_price, now=now,
                              fallback=lambda title: extract_calls(title, last_price), covering=covering,
-                             extra_notes=notes, timeout=gemini_timeout)
+                             extra_notes=notes, timeout=gemini_timeout, use_gemini=use_gemini)
     block["seconds"] = round(time.time() - t0, 2)
     return block
