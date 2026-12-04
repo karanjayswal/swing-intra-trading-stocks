@@ -37,6 +37,7 @@
     editing: false, keyForm: false, created: null, notice: null,
     sort: { key: "weight_pct", dir: -1 }, memKeys: {},
     targets: null, targetsFor: null,                    // brokers' targets for the year view (a slower, separate call)
+    openOut: new Set(),                                 // symbols whose "Levels and long term" fold is open (kept across refreshes)
   };
   let ED = null;                                        // the open editor: { rows, imp, version, el }
 
@@ -338,6 +339,9 @@
       const extra = [];
       const yr = (v.rows || []).map((r) => r.year && r.year.note).find(Boolean);
       if (yr) extra.push(yr);
+      const on = (v.rows || []).map((r) => r.outlook && r.outlook.note).find(Boolean);
+      if (on) extra.push(on);
+      if (S.targets && S.targets.long_note) extra.push(S.targets.long_note);
       if (S.targets && S.targets.note) extra.push(S.targets.note);
       (S.targets && S.targets.notes || []).forEach((n) => extra.push(n));
       body.replaceChildren(summaryCard(v), holdingsCard(v), foot(v.note, v.disclaimer, (v.notes || []).concat(extra)));
@@ -433,7 +437,7 @@
     return h("section", { class: "card ho-holdings", "aria-labelledby": "ho-hold-title" },
       h("div", { class: "ho-holdings__head" },
         h("div", null, h("h2", { class: "hm-h2", id: "ho-hold-title", text: "Holdings" }),
-          h("p", { class: "hm-sub", text: "P&L is before charges and taxes. 1 month: the chart and its odds measured from history. 1 year: what the last year looked like and the targets brokers published; no forecast, and no yearly chance (the odds reach 3 months). Choose a holding for the full analysis." })),
+          h("p", { class: "hm-sub", text: "P&L is before charges and taxes. 1 month: the chart and its odds measured from history. 1 year: what the last year looked like and the targets brokers published; no forecast, and no yearly chance (the odds reach 3 months). Levels and long term: the price levels similar past cases touched within 1 week, 1 month and 3 months, and the stock's record over years (fundamentals and returns against NIFTY 50), with the reasons. Nothing here is a recommendation. Choose a holding for the full analysis." })),
         sortBox),
       holdingsTable(rows),
       h("ul", { class: "ho-cards" }, rows.map(holdingCard)));
@@ -486,10 +490,64 @@
       h("div", { class: "ho-hz" }, h("span", { class: "ho-hz__k", text: "1 year" }), yearChip(y),
         y.brief ? h("p", { class: "ho-brief", text: y.brief }) : (y.reason ? h("p", { class: "ho-brief muted", text: y.reason }) : null),
         targetLine(r)),
+      outlookBlock(r),
     ];
   }
+  // levels by time frame (method V, from the view) and the long-term record (from the slower targets call), folded
+  function sitesPart(key, sym) {
+    const T = S.targets;
+    if (!T || T.loading || T.error) return null;
+    return (T[key] || {})[sym] || null;
+  }
+  function longChip(lt) {
+    const label = (lt && lt.label) || "Not enough data";
+    const dir = /strong/i.test(label) ? "up" : /weak/i.test(label) ? "down" : "flat";
+    return h("span", { class: "ho-view ho-view--" + dir + (label === "Not enough data" ? " is-na" : ""),
+      title: "The stock's record over years (fundamentals, long-term trend, returns against NIFTY 50), not a forecast and not a recommendation" },
+    icon(dir === "up" ? "up" : dir === "down" ? "down" : "minus"), h("span", { text: label }));
+  }
+  function reasonList(items) {
+    if (!items || !items.length) return null;
+    return h("ul", { class: "ho-reasons" }, items.map((x) => h("li", { class: "ho-reason ho-reason--" + (x.tone === "warn" ? "warn" : x.tone === "good" ? "good" : "info") },
+      h("span", { class: "ho-reason__mark", "aria-hidden": "true", text: x.tone === "warn" ? "−" : x.tone === "good" ? "+" : "·" }),
+      h("span", { class: "sr-only", text: x.tone === "warn" ? "Unfavourable: " : x.tone === "good" ? "Favourable: " : "" }),
+      h("span", { text: x.text }))));
+  }
+  function levelsTable(o) {
+    const cell = (pct, price, sign) => h("td", { class: "num" }, h("span", { class: "ho-strong", text: (sign < 0 ? "−" : "+") + nf(1).format(Math.abs(pct)) + "%" }), h("span", { class: "ho-small", text: inr(price, 0) }));
+    return h("table", { class: "ho-lv" },
+      h("caption", { class: "sr-only", text: "Price levels similar past cases touched, by time frame" }),
+      h("thead", null, h("tr", null, h("th", { scope: "col", text: "Within" }), h("th", { scope: "col", class: "num", text: "Half touched" }),
+        h("th", { scope: "col", class: "num", text: "1 in 5 reached" }), h("th", { scope: "col", class: "num", text: "Half dipped" }))),
+      h("tbody", null, (o.levels || []).map((x) => h("tr", null, h("th", { scope: "row", text: x.label }),
+        cell(x.up_50_pct, x.up_50_price, 1), cell(x.up_20_pct, x.up_20_price, 1), cell(x.down_50_pct, x.down_50_price, -1)))));
+  }
+  function outlookBlock(r) {
+    const o = r.outlook || {};
+    const lt = sitesPart("long_term", r.symbol);
+    const tg = sitesPart("targets", r.symbol);
+    const loading = S.targets && S.targets.loading;
+    const q = (o.levels || []).find((x) => x.horizon === "3m");
+    const line = [];
+    if (q) line.push("3 months: half touched +" + nf(1).format(q.up_50_pct) + "% (" + inr(q.up_50_price, 0) + ")");
+    line.push("Long term: " + (lt ? lt.label : loading ? "loading…" : "—"));
+    const near = o.available
+      ? [levelsTable(o), o.back_to_cost ? h("p", { class: "ho-odds", text: o.back_to_cost.text }) : null,
+        tg && tg.reach && tg.reach.text ? h("p", { class: "ho-odds", text: tg.reach.text }) : null, reasonList(o.reasons)]
+      : [h("p", { class: "ho-brief muted", text: "Levels: " + (o.reason || "not available") })];
+    const far = lt
+      ? [longChip(lt), h("p", { class: "ho-brief", text: lt.summary || "" }), reasonList(lt.reasons)]
+      : [h("p", { class: "ho-odds muted", text: loading ? "Fundamentals and the long-term record: loading…" : (S.targets && S.targets.error) ? "The long-term record could not be loaded." : "No long-term record." })];
+    const d = h("details", { class: "ho-hz ho-out", ontoggle: () => { if (d.open) S.openOut.add(r.symbol); else S.openOut.delete(r.symbol); } },
+      h("summary", { class: "ho-out__sum", "data-focus": "out-" + r.symbol },
+        h("span", { class: "ho-hz__k", text: "Levels and long term" }), h("span", { class: "ho-out__line", text: line.join(" · ") })),
+      h("div", { class: "ho-out__part" }, h("span", { class: "ho-out__k", text: "Price levels by time frame (from past prices)" }), near),
+      h("div", { class: "ho-out__part" }, h("span", { class: "ho-out__k", text: "Long term (years)" }), far));
+    if (S.openOut.has(r.symbol)) d.open = true;
+    return d;
+  }
   function openRow(r, ev) {
-    if (ev && ev.target && ev.target.closest && ev.target.closest("a, button, input, select, textarea")) return;
+    if (ev && ev.target && ev.target.closest && ev.target.closest("a, button, input, select, textarea, details")) return;
     const p = S.doc && S.doc.portfolio;
     window.NSEHoldingContext = { id: p ? p.id : S.id, alias: p ? p.alias : "", symbol: r.symbol, qty: r.qty, avg_price: r.avg_price };
     location.hash = r.analyze_url || "#analyze/" + encodeURIComponent(r.symbol);
