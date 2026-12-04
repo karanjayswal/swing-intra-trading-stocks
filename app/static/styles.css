@@ -2211,6 +2211,8 @@ textarea:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3p
 .ho-danger:hover { color: var(--down-text); border-color: color-mix(in srgb, var(--down) 40%, transparent); }
 .ho-new { padding: 0 22px; text-decoration: none; height: 46px; }
 .ho-new svg { width: 18px; height: 18px; }
+.ho-new-group { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ho-new--us { height: 46px; padding: 0 18px; text-decoration: none; }
 .btn-primary[disabled] { opacity: .5; cursor: not-allowed; box-shadow: none; }
 .ho-slot:empty { display: none; }
 .ho-crumbs { display: flex; align-items: center; gap: 8px; margin-bottom: -6px; }
