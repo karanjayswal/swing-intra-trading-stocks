@@ -56,7 +56,7 @@ HOLDINGS_TTL_OPEN_S = 60                       # a portfolio's view is re-priced
 HOLDINGS_TTL_CLOSED_S = 900
 HOLDINGS_BUDGET_S = 90
 HOLDINGS_TARGETS_TTL_S = 6 * 3600              # broker targets change a few times a month
-HOLDINGS_TARGETS_BUDGET_S = 45
+HOLDINGS_TARGETS_BUDGET_S = 90                 # broker targets and fundamentals (the long-term profile) per stock
 
 PERIODS = {"intraday": 0, "2d": 2, "1w": 5, "2w": 10, "1m": 21, "3m": 63}
 # the same custom forms as picker.parse_period: Nd = N sessions, Nw = 5N, Nm = 21N (DESIGN 5 and 6.2)
@@ -2159,16 +2159,18 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(200, {"portfolio": portfolio, "view": doc, "cached": False})
 
     def api_holdings_targets(self, pid):
-        """Brokers' published targets for every holding (the year view), slower than the view, so a separate call;
-        cached per portfolio version for HOLDINGS_TARGETS_TTL_S."""
+        """Brokers' published targets and the long-term profile (fundamentals + 1-2 years of prices) of every holding,
+        slower than the view, so a separate call; cached per portfolio version for HOLDINGS_TARGETS_TTL_S."""
         hs, store = self._holdings_store()
         portfolio = self._holdings_call(hs, store.get, pid)
         if portfolio is None:
             raise ApiError(404, "No portfolio with this id (it may have been deleted).")
         mod = require_module("holdings", "The holdings view")
         if self.server.mock:
-            return self.send_json(200, {"targets": {}, "note": mod.TARGETS_NOTE, "mock": True, "cached": False,
-                                        "notes": ["Mock mode: the analyst sites are not read."], "seconds": 0})
+            os.environ.setdefault("NSETRADER_FIXTURES", os.path.join(PROJECT_ROOT, "tests", "fixtures", "market"))
+            doc = mod.targets(portfolio, providers=["fixture"], read_sites=False)
+            doc["notes"] = ["Mock mode: the analyst sites and the filings are not read."] + doc.get("notes", [])
+            return self.send_json(200, dict(doc, mock=True, cached=False))
         srv = self.server
         if getattr(srv, "holdings_lock", None) is None:
             srv.holdings_lock = threading.Lock()
