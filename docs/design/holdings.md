@@ -341,3 +341,44 @@ put the two variables in `.env`.
 - **Phase 3.** Value history (one snapshot a day in Redis), lots with holding periods (STCG / LTCG), dividends
   and results dates per holding (`data.corporate_events`), alerts on holdings (trader-alerts), more broker
   APIs (Upstox, Dhan, FYERS, Angel SmartAPI are free).
+
+## 11. US portfolios (added 2026-12-04)
+
+The owner asked (2026-12-04) for a way to keep US stocks in Holdings, with the same readings. The owner chose a
+**separate US portfolio** (its own list entries and page, dollars only) over a `market` field on the NSE holdings,
+and **separate totals**: a US portfolio's dollars are never added to an Indian portfolio's rupees, so no exchange
+rate is needed. The NSE data model, `holdingsstore.clean` and `holdingsimport` are unchanged.
+
+- **Module:** `nsetrader/us/holdings.py` (US only, inside the isolated package). `clean()` validates tickers
+  (`AAPL`, `BRK.B`; `brk-b` and `BRK/B` normalised; a `.NS` symbol is refused with "add it to an India portfolio"),
+  whole shares, the average price in dollars ($0.01 to $1,000,000, Berkshire class A included) and the buying date on
+  the New York calendar; lots merge as in §2. Storage reuses `holdingsstore`'s backends, ids, aliases, SHA-256 edit
+  keys and caps under its own keys: Upstash `nsh:us:` (`NSETRADER_US_HOLDINGS_PREFIX`), files in
+  `trader/holdings-us/` (`NSETRADER_US_HOLDINGS_DIR`), none when hosted without Upstash, memory in mock mode
+  (`app/mock/us_holdings_sample.json`, the same demo edit key). Same privacy rules (§1).
+- **View** (`view()`, the §5 shape, `kind: "us-holdings-view"`, `currency: "USD"`): prices from `us.prices` (Nasdaq,
+  then CNBC; delayed daily closes), SPY for the index; per holding `us.analyze.price_block` and `technical` (the
+  1-month label and brief), the 1-month odds of touching +/-5% and +/-10% from `us.odds.touch_table` (2,000 paths of
+  the stock's own last two years, block bootstrap; SPY's share as the base rate), the 1-year view and the levels by
+  time frame and the way back to the buying price from the same paths, worded by `outlookcore` ("half of the
+  simulated paths", dollars, "the S&P 500"). Flags as §5, except "Held over 24 months (long-term for Indian tax on
+  foreign shares)". Every view carries the US disclaimer, the LRS note and "not yet back-tested on US history".
+- **Targets** (`targets()`): `us.analysts` with `headlines=False, use_gemini=False` (Nasdaq, Finviz, StockAnalysis,
+  Zacks; never the Gemini hourly cap), the median target's reach on the same paths, and the long-term record from
+  `us.fundamentals.for_cik` (the SEC score, counted from 50% coverage; label Strong >= 75 / Good >= 60 / Mixed >= 45 /
+  Weak) and two years of prices against the S&P 500, with the six measures of §5 (`outlookcore.long_term`).
+- **Shared rules:** `nsetrader/outlookcore.py` (market-neutral, imports only `nsetrader.indicators`, like `mapcore`)
+  holds the year view, the long-term measures and labels, and the sentences; `nsetrader.outlook` (NSE, method V) and
+  `us.holdings` (US engine) each bring their own probabilities, index and money.
+- **API** (`app/server.py`, the §6 table under `/api/us-holdings`): list, create (`edit_path: "#holdings/us/<id>/edit/
+  <key>"`), get, update, delete, verify, targets; no `/import` (404: "add US holdings by hand"). The server keeps
+  each kind's caches apart.
+- **UI:** "New US portfolio" beside "New portfolio"; routes `#holdings/us/new`, `#holdings/us/<id>`,
+  `#holdings/us/<id>/edit/<key>`; the list shows both kinds, tagged "India · ₹" or "US · $"; a US page shows dollars,
+  NYSE's state, the ticker typeahead (`/api/us-search`) and a note instead of the file upload; a holding opens
+  `#analyze/us/<TICKER>`. Edit keys sit in the same localStorage map, US ids prefixed `us:`.
+- **Not built yet:** uploading a US broker's file (the importer resolves NSE symbols; a US resolver is the next
+  step), and the "Your holding" strip on the US analysis page.
+- **Tests:** `tests/test_us_holdings.py` (validation, separate stores and keys, the view and levels on
+  `tests/fixtures/us`, the SEC and analyst captures, no will / buy / sell / hold, `outlookcore` imports, the routes).
+
