@@ -162,35 +162,41 @@
    "text": "+0.5% over the last 1 week, close to NIFTY 50's +0.2%.",
    "horizon": "1w"
   },
+  "scenarios": null,
   "points": [
    {
     "tone": "info",
     "key": "odds",
-    "text": "About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it."
+    "text": "About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it.",
+    "group": null
    },
    {
     "tone": "info",
     "key": "levels",
-    "text": "Half of similar past cases touched +2.1% (₹1,379.37) within 1 week; one in five reached +4.4% (₹1,410.44); half dipped 1.8% (₹1,326.68) at some point."
+    "text": "Half of similar past cases touched +2.1% (₹1,379.37) within 1 week; one in five reached +4.4% (₹1,410.44); half dipped 1.8% (₹1,326.68) at some point.",
+    "group": null
    },
    {
     "tone": "good",
     "key": "technical",
-    "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+    "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive).",
+    "group": null
    },
    {
     "tone": "info",
     "key": "news",
-    "text": "News Neutral (51/100) over the recent stories."
+    "text": "News Neutral (51/100) over the recent stories.",
+    "group": null
    },
    {
     "tone": "info",
     "key": "past",
-    "text": "+0.5% over the last 1 week, close to NIFTY 50's +0.2%."
+    "text": "+0.5% over the last 1 week, close to NIFTY 50's +0.2%.",
+    "group": null
    }
   ],
   "text": "For 1 week: About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it. The verdict for 1 week is Bullish; it leans on the chart (55%) and the news (20%).",
-  "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
  },
  "summary": {
   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Time frame picked: 1 week. +0.5% over the last 1 week, close to NIFTY 50's +0.2%. Overall reading Bullish (agreement Low). About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it. Chart Bullish (75/100), trend up. News Neutral (51/100): 6 stories in the last 12 days (18 Economic Times headlines and 5 NSE filings in 30 days; 5 procedural filings listed, not scored): neutral (51/100). Biggest driver: \"Reliance, Indian Oil, other Indian refiners race to secure oil tankers as freight costs rise\" (+0.5). Headlines are leads, not facts: open the story or the NSE filing before acting.",
@@ -226,7 +232,10 @@
   "timeframe": {
    "key": "1w",
    "label": "1 week"
-  }
+  },
+  "conclusion": "Final reading for Reliance Industries over 1 week: overall reading Bullish (agreement Low). In favour: results fair (68/100); chart bullish, trend up; analysts strongly in favour: 10 of 10 in favour.",
+  "conclusion_engine": "rules",
+  "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
  },
  "odds": {
   "available": true,
