@@ -17,7 +17,8 @@ adapted to the Indian market. The full contract every module follows is in
 - **Symbols:** keep `.NS` symbols exactly as given (`RELIANCE.NS`, `M&M.NS`, `BAJAJ-AUTO.NS`). A bare
   symbol is normalized by appending `.NS`. Strip `.NS` only at the edge where a broker API needs the
   bare NSE code. URL-encode `&`.
-- **Money:** rupees, shown as `₹1,23,456.70` (Indian digit grouping). Whole shares. Long by default.
+- **Money:** rupees, shown as `₹1,23,456.70` (Indian digit grouping). Whole shares (one exception: a US portfolio in
+  Holdings records fractional quantities to 8 decimals, as US platforms report them; orders stay whole shares). Long by default.
   Intraday (MIS) shorts only when asked (side short/both); never swing shorts, never leverage.
 - **Network:** this machine is behind a TLS-intercepting proxy. All HTTPS goes through
   `nsetrader.net` (CA bundle: `$NSETRADER_CA_BUNDLE`, `$SSL_CERT_FILE`, then `./cacert.pem`). Never
