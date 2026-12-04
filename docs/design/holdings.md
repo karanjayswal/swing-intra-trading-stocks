@@ -208,6 +208,38 @@ headlines=False, use_gemini=False)`: Trendlyne, StockAnalysis, Tickertape; no Go
 never spends the Gemini hourly cap), per stock `{n, median, low, high, upside_pct, counted, sources, text}`, cached
 6 hours per portfolio version. The page shows them under "1 year" when they arrive.
 
+### Levels and long term (added 2026-12-04)
+
+The owner asked (2026-12-04) for each holding to say what target price to look for, in how many days or months, or
+whether it is a stock to keep for years, with the reasons. The owner chose (same day) to keep §1: the answer is
+descriptive, never "hold", "sell" or "will". It is a folded block under the two horizons, "Levels and long term".
+
+- **Price levels by time frame** (`row.outlook`, `holdings.outlook`, part of every view, from the daily bars only):
+  for 1 week, 1 month and 3 months, the move half of similar past cases touched (`up_50_pct` / `_price`, from
+  `odds.upside_at_confidence(atr, h, 50)`), the one one in five reached (`up_20`), and the dip half of them saw
+  along the way (`down_50`, `odds.downside_at_confidence`). Reasons: the daily range (ATR 14) the levels scale
+  with, and where the nearest resistance sits against them. A holding below its buying price gets
+  `back_to_cost` (`holdings.reach`): how often similar cases touched the buying price within 1 week, 2 weeks,
+  1 month and 3 months (`odds.probability("touch_up", ...)`, with `odds.base_rate` beside it) and the first time
+  frame in which half of them did, or "beyond the 3 months the odds cover". The note carries the 3-month
+  survivorship warning.
+- **How soon the brokers' median target was reached** (`targets[sym].reach`, the slower call): the same `reach`
+  for the median target, with "Brokers usually set targets 12 months ahead"; a median at or below the price says
+  so.
+- **The long-term record, years** (`long_term[sym]`, `holdings.long_term`, the slower call, which now also reads
+  `fundamentals.fundamentals(sym, price=last)`, timeout 30 s, per stock, alongside the analyst sites; budget
+  90 s): six counted measures, fixed in code: the fundamental score (>= 60 favourable, < 45 unfavourable), the
+  long-term trend (above a rising / below a falling 200-day average), the 1-year and 2-year returns against
+  NIFTY 50 over the same sessions (5 points either way), the biggest fall in the year (30% or more
+  unfavourable) and volatility against NIFTY 50's (1.75 times or more unfavourable); anything in between counts
+  as neither. Label: **Strong record** (at least 3 favourable, 2 more favourable than unfavourable, fundamentals
+  not unfavourable), **Weak record** (2 more unfavourable than favourable), **Mixed record**, or **Not enough
+  data** (under 3 measures). The strongest and weakest fundamental pillars and the analysts' count are listed
+  as reasons but never counted (analysts never vote, docs/design/analysts.md). Note: describes filings and the
+  past one to two years, not a forecast and not a recommendation to keep or to sell.
+- Mock mode (`--mock`) and `targets(read_sites=False)` read no site and no filing: no brokers' targets, and the
+  long-term record from the prices alone.
+
 Short and unadjusted histories (found on the first real portfolio, 2026-12-03):
 - A recent listing (Vedanta's demerged VAML, VEDPOWER, VISL, VOGL from 15-Jun-2026) has no 200-day average: the
   brief says "too little history for a 200-day average", and a range shorter than a year reads "high since
@@ -239,7 +271,7 @@ and 15 minutes otherwise; the page re-asks every `refresh_s` while it is visible
 | PUT | `/api/holdings/<id>` | `X-Edit-Key`; JSON `{"holdings", "version"}` | `{"portfolio", "merged"}`; 403 wrong key, 409 version changed |
 | DELETE | `/api/holdings/<id>` | `X-Edit-Key` | `{"deleted": true}` |
 | POST | `/api/holdings/<id>/verify` | `X-Edit-Key` | `{"ok": bool}` (the page checks a pasted key) |
-| GET | `/api/holdings/<id>/targets` | | `{"targets": {symbol: {...}}, "note", "notes", "seconds", "cached"}` (brokers' targets; mock mode: `{}`) |
+| GET | `/api/holdings/<id>/targets` | | `{"targets": {symbol: {..., "reach"}}, "long_term": {symbol: {...}}, "note", "long_note", "notes", "seconds", "cached"}` (brokers' targets and the long-term record; mock mode: no targets, the price-only record) |
 | POST | `/api/holdings/import` | JSON `{"filename", "content_b64"}` or `{"text"}`, optional `mapping` | the §4 preview (nothing stored); body up to 3 MB on this path only |
 
 Same CSRF / Origin, 415 / 411 / 413 and keep-alive rules as every other write. 400 errors carry `field`
@@ -276,7 +308,8 @@ Kite web CSV, Groww XLSX, Upstox CSV, a name-only file, an ISIN-only file, paste
 rows, BSE codes and mutual funds skipped, merging, zip-bomb and size limits), `tests/test_holdingsstore.py`
 (file and memory stores, an Upstash store over a fake `net.fetch`, edit-key checks, version conflicts, the
 hourly and total caps, nothing personal in a stored document), `tests/test_holdings.py` (the view on
-`tests/fixtures/market`: totals, weights, flags, odds wording, no "will"), `tests/test_holdings_server.py`
+`tests/fixtures/market`: totals, weights, flags, odds wording, no "will"; the levels by time frame, the way back to
+the buying price, the long-term labels, analysts never counted), `tests/test_holdings_server.py`
 (the endpoints, CSRF, 403 / 404 / 409 / 413 / 503).
 
 ## 9. Setting up storage on Vercel (once)
