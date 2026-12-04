@@ -1884,7 +1884,7 @@ textarea:focus { outline: none; border-color: var(--focus); box-shadow: 0 0 0 3p
 
 /* ------------------------------------------------------------------ "What analysts say", the summary and the US analysis
    (docs/design/analysts.md; analysts.js, us-analyze.js). Existing tokens only, both themes. */
-.az-search__head { grid-row: span 4; }
+.az-search__head { grid-row: span 5; }   /* market, search, time frame, hint, recent */
 .az-market { justify-self: start; }
 .az-market button { height: 32px; padding: 0 12px; font-size: 13px; }
 .az-market button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -2538,3 +2538,55 @@ td.ho-tbl__err svg { display: inline-block; vertical-align: -3px; margin-right: 
 .ol-chip.is-na { color: var(--ink-3); font-weight: 600; }
 .az-outlook .ol-lv { font-size: 13px; }
 .az-outlook .ol-text, .az-outlook .ol-reason { font-size: 13px; }
+
+/* ------------------------------------------------------------------ the time frame (DESIGN 10.12; analyze.js).
+   Existing tokens only, both themes: the picker under the search and the "Your time frame" card. */
+.az-tf { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; align-items: center; }
+.az-tf__k { float: left; padding: 0; font-size: 12px; font-weight: 700; color: var(--ink-2); letter-spacing: .01em; }
+.az-tf__seg { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; background: var(--raised); border: 1px solid var(--hairline); border-radius: 12px; min-width: 0; }
+.az-tf__seg .seg { flex: 1 1 auto; }
+.az-tf__seg .seg span { height: 30px; padding: 0 9px; }
+.az-tf__seg .seg:nth-child(6) { margin-left: 6px; }
+.az-tf__seg .seg:nth-child(6)::before { content: ""; position: absolute; left: -6px; top: 6px; bottom: 6px; border-left: 1px solid var(--hairline-strong); }
+.az-tf__seg .seg input:disabled + span { color: var(--ink-3); opacity: .5; cursor: not-allowed; background: transparent; box-shadow: none; }
+.az-tf__hint { grid-column: 2; margin: 0; font-size: 11.5px; color: var(--ink-3); line-height: 1.4; }
+
+.an-summary__tags { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.az-grid > .is-wide { grid-column: span 12; }
+.az-odds__stop { display: flex; gap: 8px; align-items: flex-start; margin: 0 0 12px; padding: 9px 12px; border-radius: 10px; font-size: 12.5px; line-height: 1.45;
+  color: var(--warning-text); background: var(--warning-wash); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); }
+.az-odds__stop svg { width: 15px; height: 15px; flex: none; margin-top: 1px; }
+
+.az-tfc__lede { margin: 2px 0 12px; max-width: 110ch; }
+.az-tfc__tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 12px; }
+.az-tfc__tiles .vtile:first-child { grid-column: auto; }
+.az-yrs { margin: 4px 0 10px; }
+.az-yr__list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.az-yr { display: grid; grid-template-columns: minmax(150px, 210px) minmax(0, 1fr) minmax(96px, 140px); gap: 10px; align-items: center; font-size: 12.5px; color: var(--ink-2); }
+.az-yr__k { font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.az-yr__bars { display: grid; gap: 3px; }
+.az-yr__t { position: relative; height: 7px; border-radius: 4px; background: var(--raised-hover); overflow: hidden; }
+.az-yr__t i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; }
+.az-yr__t i.is-me { background: var(--up-fill); }
+.az-yr__t i.is-me.is-neg { background: var(--down-fill, var(--down)); }
+.az-yr__t i.is-ix { background: var(--neutral-fill); }
+.az-yr__v { text-align: right; font-variant-numeric: tabular-nums; }
+.az-yr__v b { font-weight: 700; }
+.az-yr__v small { display: block; color: var(--ink-3); font-size: 11px; }
+.az-yr__key { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.az-yr__sw { display: inline-block; width: 12px; height: 7px; border-radius: 3px; }
+.az-yr__sw.is-me { background: var(--up-fill); }
+.az-yr__sw.is-ix { background: var(--neutral-fill); margin-left: 8px; }
+@media (max-width: 1280px) {
+  .az-tfc__tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .az-tf { grid-template-columns: 1fr; }
+  .az-tf__hint { grid-column: 1; }
+  .az-tf__seg .seg span { padding: 0 6px; font-size: 12px; }
+  .az-tf__seg .seg:nth-child(6) { margin-left: 0; }
+  .az-tf__seg .seg:nth-child(6)::before { display: none; }
+  .az-tfc__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .az-yr { grid-template-columns: minmax(0, 1fr) 92px; }
+  .az-yr__bars { grid-column: 1 / -1; grid-row: 2; }
+}
