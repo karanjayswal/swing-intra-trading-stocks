@@ -34,7 +34,8 @@ Sources, all offline and real (captured 24 Nov 2026, NSE holiday; last session M
                 and the NSE announcement captures, and recomputes the verdict with that score
   calls         broker calls from the headline captures (tests/fixtures/stock/google-news), broker_calls_extracted.jsonl
   big money     NSE PIT, bulk / block CSVs of 23 Nov (no RELIANCE or M&M deal), fiidiiTradeReact
-  analysts      build_analysts.py (run last): Trendlyne, StockAnalysis and Tickertape captures in tests/fixtures/analysts,
+  outlook       build_outlook.py (run last): nsetrader.analyze.outlook_block on the samples' bars and blocks
+  analysts      build_analysts.py (run before it): Trendlyne, StockAnalysis and Tickertape captures in tests/fixtures/analysts,
                 plus the summary; it also writes us_analysis_AAPL.json
 
 Educational tool, not investment advice.
@@ -1076,6 +1077,8 @@ def main():
     subprocess.run([sys.executable, os.path.join(HERE, "build_news_us.py"), "--only", "analysis"], check=True)
     # what analysts say and the summary (docs/design/analysts.md), then the US analysis sample
     subprocess.run([sys.executable, os.path.join(HERE, "build_analysts.py")], check=True)
+    # levels by time frame and the long-term record (DESIGN §10.11), from the samples' own blocks
+    subprocess.run([sys.executable, os.path.join(HERE, "build_outlook.py")], check=True)
 
 
 if __name__ == "__main__":
