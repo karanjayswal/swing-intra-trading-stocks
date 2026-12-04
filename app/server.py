@@ -84,7 +84,7 @@ STAGES = ("Universe", "Prices", "Setups", "Simulation", "Ranking")
 # the "Analyze a stock" tab (DESIGN 10)
 ANALYZE_STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Analysts",
                   "Verdict", "Summary")
-ANALYZE_HORIZONS = ("1d", "1w", "2w", "1m", "3m", "6m", "1y", "3y", "5y")    # NSE: the time frames (DESIGN 10.12)
+ANALYZE_HORIZONS = ("general", "1d", "1w", "2w", "1m", "3m", "6m", "1y", "3y", "5y")   # NSE time frames (DESIGN 10.12)
 ANALYZE_ODDS_HORIZONS = ("1d", "1w", "2w", "1m", "3m")                        # the odds stop at 3 months
 US_ANALYZE_HORIZONS = ANALYZE_ODDS_HORIZONS                                   # US: its odds' horizons only
 MAX_QUERY_LEN = 60
@@ -1309,7 +1309,7 @@ def run_mock_analysis(job, params, delay):
     if params["target_pct"] is not None:
         odds = result.get("odds") or {}
         if odds.get("available"):
-            odds_hz = hz if hz in ANALYZE_ODDS_HORIZONS else "3m"
+            odds_hz = hz if hz in ANALYZE_ODDS_HORIZONS else "1m" if hz == "general" else "3m"
             odds["query"] = mock_odds_query(odds, params["target_pct"], odds_hz)
             if odds_hz != hz:
                 odds["query"]["asked_horizon"] = hz
