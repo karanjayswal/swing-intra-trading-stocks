@@ -57,6 +57,14 @@ HOLDINGS_TTL_CLOSED_S = 900
 HOLDINGS_BUDGET_S = 90
 HOLDINGS_TARGETS_TTL_S = 6 * 3600              # broker targets change a few times a month
 HOLDINGS_TARGETS_BUDGET_S = 90                 # broker targets and fundamentals (the long-term profile) per stock
+# the two kinds of portfolio (docs/design/holdings.md §11): India (NSE, rupees) and US (NYSE / Nasdaq, dollars), each
+# with its own store keys, view module and routes; never added together
+HOLDINGS_MARKETS = {
+    "nse": {"api": "/api/holdings", "store": "holdingsstore", "view": "holdings", "seed": "holdings_sample.json",
+            "edit": "#holdings/%s/edit/%s", "attr": "holdings_store", "cache": "", "currency": "INR"},
+    "us": {"api": "/api/us-holdings", "store": "us.holdings", "view": "us.holdings", "seed": "us_holdings_sample.json",
+           "edit": "#holdings/us/%s/edit/%s", "attr": "us_holdings_store", "cache": "us:", "currency": "USD"},
+}
 
 PERIODS = {"intraday": 0, "2d": 2, "1w": 5, "2w": 10, "1m": 21, "3m": 63}
 # the same custom forms as picker.parse_period: Nd = N sessions, Nw = 5N, Nm = 21N (DESIGN 5 and 6.2)
@@ -1762,6 +1770,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_heatmap(query, "us")
         if path == "/api/holdings" or path.startswith("/api/holdings/"):
             return self.route_holdings(method, path, query)
+        if path == "/api/us-holdings" or path.startswith("/api/us-holdings/"):
+            return self.route_holdings(method, path, query, "us")
         for name, fn in (("/api/news-picks", self.api_news_picks), ("/api/livecheck", self.api_livecheck),
                          ("/api/us-pick", self.api_us_pick), ("/api/us-analyze", self.api_us_analyze)):
             if path == name:
@@ -1990,18 +2000,22 @@ class Handler(BaseHTTPRequestHandler):
                                     "budget_s": LIVECHECK_BUDGET_S, "note": lc.NOTE,
                                     "disclaimer": (out.get(first) or {}).get("disclaimer"), "mock": False})
 
-    # ---- holdings (docs/design/holdings.md §6)
-    def _holdings_store(self):
-        hs = require_module("holdingsstore", "Holdings")
+    # ---- holdings (docs/design/holdings.md §6; US portfolios §11: the same routes under /api/us-holdings)
+    def _hm(self, mk):
+        return HOLDINGS_MARKETS[mk]
+
+    def _holdings_store(self, mk="nse"):
+        m = self._hm(mk)
+        hs = require_module(m["store"], "Holdings")
         srv = self.server
         if srv.mock:
-            if getattr(srv, "holdings_store", None) is None:
+            if getattr(srv, m["attr"], None) is None:
                 seed = []
-                path = os.path.join(MOCK_DIR, "holdings_sample.json")
+                path = os.path.join(MOCK_DIR, m["seed"])
                 if os.path.isfile(path):
                     seed = read_json_file(path).get("portfolios") or []
-                srv.holdings_store = hs.MemoryStore(seed)
-            return hs, srv.holdings_store
+                setattr(srv, m["attr"], hs.MemoryStore(seed))
+            return hs, getattr(srv, m["attr"])
         return hs, hs.get_store()
 
     def _edit_key(self):
@@ -2010,7 +2024,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ApiError(403, "Send the portfolio's edit key in the X-Edit-Key header.")
         return key
 
-    def _holdings_call(self, hs, fn, *a):
+    def _holdings_call(self, hs, fn, *a, mk="nse"):
         """Run a store call and turn its errors into answers."""
         try:
             return fn(*a)
@@ -2019,7 +2033,7 @@ class Handler(BaseHTTPRequestHandler):
         except hs.LimitError as exc:
             raise ApiError(429, str(exc))
         except hs.StoreError as exc:
-            raise ApiError(503, str(exc), storage=self._holdings_store()[1].status())
+            raise ApiError(503, str(exc), storage=self._holdings_store(mk)[1].status())
         except hs.BadKey as exc:
             raise ApiError(403, str(exc))
         except hs.VersionConflict as exc:
@@ -2027,59 +2041,64 @@ class Handler(BaseHTTPRequestHandler):
         except KeyError:
             raise ApiError(404, "No portfolio with this id.")
 
-    def route_holdings(self, method, path, query):
-        rest = path[len("/api/holdings"):].strip("/")
+    def route_holdings(self, method, path, query, mk="nse"):
+        base = self._hm(mk)["api"]
+        rest = path[len(base):].strip("/")
         parts = rest.split("/") if rest else []
         if not parts:
             if method in ("GET", "HEAD"):
-                return self.api_holdings_list(query)
+                return self.api_holdings_list(query, mk)
             if method == "POST":
-                return self.api_holdings_create()
-            raise ApiError(405, "Use GET or POST for /api/holdings.")
+                return self.api_holdings_create(mk)
+            raise ApiError(405, "Use GET or POST for %s." % base)
         if parts == ["import"]:
+            if mk != "nse":
+                raise ApiError(404, "Uploading a broker file works for India (NSE) portfolios; add US holdings by hand.")
             if method != "POST":
                 raise ApiError(405, "Use POST for /api/holdings/import.")
             return self.api_holdings_import()
         pid = parts[0]
-        hs = require_module("holdingsstore", "Holdings")
+        hs = require_module(self._hm(mk)["store"], "Holdings")
         if not hs.valid_id(pid):
             raise InputError("id", "A portfolio id is 10 letters and digits.")
         if len(parts) == 2 and parts[1] == "targets":
             if method not in ("GET", "HEAD"):
-                raise ApiError(405, "Use GET for /api/holdings/<id>/targets.")
-            return self.api_holdings_targets(pid)
+                raise ApiError(405, "Use GET for %s/<id>/targets." % base)
+            return self.api_holdings_targets(pid, mk)
         if len(parts) == 2 and parts[1] == "verify":
             if method != "POST":
-                raise ApiError(405, "Use POST for /api/holdings/<id>/verify.")
-            _hs, store = self._holdings_store()
-            return self.send_json(200, {"ok": bool(self._holdings_call(hs, store.verify, pid, self._edit_key()))})
+                raise ApiError(405, "Use POST for %s/<id>/verify." % base)
+            _hs, store = self._holdings_store(mk)
+            return self.send_json(200, {"ok": bool(self._holdings_call(hs, store.verify, pid, self._edit_key(), mk=mk))})
         if len(parts) != 1:
             raise ApiError(404, "Unknown API path %s." % path[:60])
         if method in ("GET", "HEAD"):
-            return self.api_holdings_get(pid, query)
+            return self.api_holdings_get(pid, query, mk)
         if method == "PUT":
-            return self.api_holdings_update(pid)
+            return self.api_holdings_update(pid, mk)
         if method == "DELETE":
-            hs, store = self._holdings_store()
-            self._holdings_call(hs, store.delete, pid, self._edit_key())
-            self._holdings_forget(pid)
+            hs, store = self._holdings_store(mk)
+            self._holdings_call(hs, store.delete, pid, self._edit_key(), mk=mk)
+            self._holdings_forget(pid, mk)
             return self.send_json(200, {"deleted": True, "id": pid})
-        raise ApiError(405, "Use GET, PUT or DELETE for /api/holdings/<id>.")
+        raise ApiError(405, "Use GET, PUT or DELETE for %s/<id>." % base)
 
-    def api_holdings_list(self, query):
+    def api_holdings_list(self, query, mk="nse"):
         try:
             limit = int((query.get("limit") or ["50"])[0])
         except ValueError:
             raise InputError("limit", "limit must be a whole number.")
         if not 1 <= limit <= 100:
             raise InputError("limit", "limit must be between 1 and 100.")
-        hs, store = self._holdings_store()
-        rows = self._holdings_call(hs, store.list, limit)
-        view = optional_module("holdings")
+        hs, store = self._holdings_store(mk)
+        rows = self._holdings_call(hs, store.list, limit, mk=mk)
+        view = optional_module(self._hm(mk)["view"])
+        disclaimer = getattr(view, "DISCLAIMER_ALL", None) or getattr(view, "DISCLAIMER", None)
         return self.send_json(200, {"storage": store.status(), "portfolios": rows, "limits": store.limits(),
+                                    "market": mk, "currency": self._hm(mk)["currency"],
                                     "note": "Portfolios are anonymous and public: anyone with the link can see "
                                             "them; only the holder of the edit key can change them.",
-                                    "disclaimer": getattr(view, "DISCLAIMER", None), "mock": bool(self.server.mock)})
+                                    "disclaimer": disclaimer, "mock": bool(self.server.mock)})
 
     def _holdings_body(self, hs, body):
         if not isinstance(body, dict):
@@ -2089,65 +2108,83 @@ class Handler(BaseHTTPRequestHandler):
         except hs.HoldingsError as exc:
             raise InputError(exc.field, str(exc))
 
-    def api_holdings_create(self):
+    def api_holdings_create(self, mk="nse"):
         body = self.read_body()
-        hs, store = self._holdings_store()
+        hs, store = self._holdings_store(mk)
         holdings, merged = self._holdings_body(hs, body)
-        portfolio, key = self._holdings_call(hs, store.create, holdings)
-        return self.send_json(201, {"portfolio": portfolio, "edit_key": key,
-                                    "edit_path": "#holdings/%s/edit/%s" % (portfolio["id"], key), "merged": merged,
+        portfolio, key = self._holdings_call(hs, store.create, holdings, mk=mk)
+        return self.send_json(201, {"portfolio": portfolio, "edit_key": key, "market": mk,
+                                    "edit_path": self._hm(mk)["edit"] % (portfolio["id"], key), "merged": merged,
                                     "note": "Keep the edit link: it is the only way to change this portfolio, and it "
                                             "cannot be recovered."})
 
-    def api_holdings_update(self, pid):
+    def api_holdings_update(self, pid, mk="nse"):
         key = self._edit_key()
         body = self.read_body()
-        hs, store = self._holdings_store()
+        hs, store = self._holdings_store(mk)
         holdings, merged = self._holdings_body(hs, body)
         version = body.get("version")
         if version is not None and (isinstance(version, bool) or not isinstance(version, int) or version < 1):
             raise InputError("version", "version must be the portfolio's version number.")
-        portfolio = self._holdings_call(hs, store.update, pid, key, holdings, version)
-        self._holdings_forget(pid)
+        portfolio = self._holdings_call(hs, store.update, pid, key, holdings, version, mk=mk)
+        self._holdings_forget(pid, mk)
         return self.send_json(200, {"portfolio": portfolio, "merged": merged})
 
-    def _holdings_forget(self, pid):
+    def _holdings_forget(self, pid, mk="nse"):
         cache = getattr(self.server, "holdings_cache", None)
+        ck = self._hm(mk)["cache"]
         if cache is not None:
             with self.server.holdings_lock:
-                cache.pop(pid, None)
-                cache.pop(("targets", pid), None)
+                cache.pop(ck + pid, None)
+                cache.pop(("targets", ck + pid), None)
 
-    def api_holdings_get(self, pid, query):
-        hs, store = self._holdings_store()
-        portfolio = self._holdings_call(hs, store.get, pid)
+    def _holdings_open(self, mk):
+        """Is the portfolio's exchange in its session now (the view's cache lasts a minute then)?"""
+        if mk == "us":
+            usm = optional_module("us.market")
+            return usm is not None and usm.market_status().get("state") == "open"
+        market = optional_module("market")
+        return market is not None and market.session_status().get("state") == "open"
+
+    def _holdings_compute(self, mod, mk, what, portfolio):
+        """The view ("view") or the targets ("targets") of a portfolio; mock mode reads the fixture bars only."""
+        fn = getattr(mod, what)
+        if self.server.mock:
+            if mk == "us":
+                from nsetrader.us.sources import Source
+                kw = {"source": Source(offline=os.path.join(PROJECT_ROOT, "tests", "fixtures", "us"))}
+            else:
+                os.environ.setdefault("NSETRADER_FIXTURES", os.path.join(PROJECT_ROOT, "tests", "fixtures", "market"))
+                kw = {"providers": ["fixture"]}
+            return fn(portfolio, read_sites=False, **kw) if what == "targets" else fn(portfolio, **kw)
+        return fn(portfolio, budget_s=HOLDINGS_TARGETS_BUDGET_S if what == "targets" else HOLDINGS_BUDGET_S)
+
+    def api_holdings_get(self, pid, query, mk="nse"):
+        hs, store = self._holdings_store(mk)
+        portfolio = self._holdings_call(hs, store.get, pid, mk=mk)
         if portfolio is None:
             status = store.status()
             if not status.get("ready"):
                 raise ApiError(503, status.get("reason") or "Holdings storage is not set up.", storage=status)
             raise ApiError(404, "No portfolio with this id (it may have been deleted).")
+        portfolio = dict(portfolio, market=mk, currency=self._hm(mk)["currency"])
         want_view = (query.get("view") or ["1"])[0].strip() not in ("0", "false", "no")
         if not want_view:
             return self.send_json(200, {"portfolio": portfolio, "view": None, "cached": False})
-        mod = require_module("holdings", "The holdings view")
+        mod = require_module(self._hm(mk)["view"], "The holdings view")
         srv = self.server
         if getattr(srv, "holdings_lock", None) is None:
             srv.holdings_lock = threading.Lock()
             srv.holdings_cache = {}
-        market = optional_module("market")
-        is_open = market is not None and market.session_status().get("state") == "open"
-        ttl = HOLDINGS_TTL_OPEN_S if is_open else HOLDINGS_TTL_CLOSED_S
+        ttl = HOLDINGS_TTL_OPEN_S if self._holdings_open(mk) else HOLDINGS_TTL_CLOSED_S
         key = (portfolio["version"], portfolio.get("updated_at"))
+        ck = self._hm(mk)["cache"] + pid
         with srv.holdings_lock:
-            hit = srv.holdings_cache.get(pid)
+            hit = srv.holdings_cache.get(ck)
         if hit and hit[0] == key and time.time() - hit[1] < ttl:
             return self.send_json(200, {"portfolio": portfolio, "view": hit[2], "cached": True})
         try:
-            if srv.mock:
-                os.environ.setdefault("NSETRADER_FIXTURES", os.path.join(PROJECT_ROOT, "tests", "fixtures", "market"))
-                doc = mod.view(portfolio, providers=["fixture"])
-            else:
-                doc = mod.view(portfolio, budget_s=HOLDINGS_BUDGET_S)
+            doc = self._holdings_compute(mod, mk, "view", portfolio)
         except Exception as exc:
             traceback.print_exc()
             raise ApiError(502, "The holdings view failed: %s: %s" % (type(exc).__name__, exc))
@@ -2155,34 +2192,33 @@ class Handler(BaseHTTPRequestHandler):
         with srv.holdings_lock:
             if len(srv.holdings_cache) > 200:
                 srv.holdings_cache.clear()
-            srv.holdings_cache[pid] = (key, time.time(), doc)
+            srv.holdings_cache[ck] = (key, time.time(), doc)
         return self.send_json(200, {"portfolio": portfolio, "view": doc, "cached": False})
 
-    def api_holdings_targets(self, pid):
+    def api_holdings_targets(self, pid, mk="nse"):
         """Brokers' published targets and the long-term profile (fundamentals + 1-2 years of prices) of every holding,
         slower than the view, so a separate call; cached per portfolio version for HOLDINGS_TARGETS_TTL_S."""
-        hs, store = self._holdings_store()
-        portfolio = self._holdings_call(hs, store.get, pid)
+        hs, store = self._holdings_store(mk)
+        portfolio = self._holdings_call(hs, store.get, pid, mk=mk)
         if portfolio is None:
             raise ApiError(404, "No portfolio with this id (it may have been deleted).")
-        mod = require_module("holdings", "The holdings view")
+        mod = require_module(self._hm(mk)["view"], "The holdings view")
         if self.server.mock:
-            os.environ.setdefault("NSETRADER_FIXTURES", os.path.join(PROJECT_ROOT, "tests", "fixtures", "market"))
-            doc = mod.targets(portfolio, providers=["fixture"], read_sites=False)
+            doc = self._holdings_compute(mod, mk, "targets", portfolio)
             doc["notes"] = ["Mock mode: the analyst sites and the filings are not read."] + doc.get("notes", [])
             return self.send_json(200, dict(doc, mock=True, cached=False))
         srv = self.server
         if getattr(srv, "holdings_lock", None) is None:
             srv.holdings_lock = threading.Lock()
             srv.holdings_cache = {}
-        ckey = ("targets", pid)
+        ckey = ("targets", self._hm(mk)["cache"] + pid)
         vkey = (portfolio["version"], portfolio.get("updated_at"))
         with srv.holdings_lock:
             hit = srv.holdings_cache.get(ckey)
         if hit and hit[0] == vkey and time.time() - hit[1] < HOLDINGS_TARGETS_TTL_S:
             return self.send_json(200, dict(hit[2], cached=True))
         try:
-            doc = mod.targets(portfolio, budget_s=HOLDINGS_TARGETS_BUDGET_S)
+            doc = self._holdings_compute(mod, mk, "targets", portfolio)
         except Exception as exc:
             traceback.print_exc()
             raise ApiError(502, "The analyst targets failed: %s" % type(exc).__name__)
