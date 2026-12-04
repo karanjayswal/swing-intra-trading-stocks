@@ -388,6 +388,7 @@ svg { display: block; }
 }
 .risk-warn svg { width: 15px; height: 15px; flex: none; margin-top: 1px; color: var(--warning-text); }
 .risk-warn b { color: var(--warning-text); font-weight: 700; }
+.chart-gap { margin: 0 0 8px; }
 .input--select select { appearance: none; -webkit-appearance: none; cursor: pointer; padding-right: 22px;
   background: linear-gradient(45deg, transparent 50%, var(--ink-3) 50%) right 10px center / 5px 5px no-repeat,
               linear-gradient(-45deg, transparent 50%, var(--ink-3) 50%) right 5px center / 5px 5px no-repeat; }
