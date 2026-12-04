@@ -2550,9 +2550,13 @@
       try { sec = decodeURIComponent(sec); } catch (e) { /* keep as typed */ }
       return { tab: "heatmap", arg: (hm[1] || "in").toLowerCase() + (sec ? "|" + sec : "") };
     }
-    // #holdings, #holdings/new, #holdings/<id>, #holdings/<id>/edit/<key> (docs/design/holdings.md §7)
-    const ho = /^holdings(?:\/(?:(new)|([a-z2-9]{10})(?:\/edit\/([A-Za-z0-9_-]{20,100}))?))?\/?$/.exec(raw);
-    if (ho) return { tab: "holdings", arg: ho[1] ? "new" : ho[2] ? ho[2] + (ho[3] ? "|" + ho[3] : "") : "" };
+    // #holdings, #holdings/new, #holdings/<id>, #holdings/<id>/edit/<key> (docs/design/holdings.md §7); the same under
+    // #holdings/us/ for a US portfolio (§11), passed on as "us:<arg>"
+    const ho = /^holdings(?:\/(us))?(?:\/(?:(new)|([a-z2-9]{10})(?:\/edit\/([A-Za-z0-9_-]{20,100}))?))?\/?$/.exec(raw);
+    if (ho) {
+      const a = ho[2] ? "new" : ho[3] ? ho[3] + (ho[4] ? "|" + ho[4] : "") : "";
+      return { tab: "holdings", arg: ho[1] && a ? "us:" + a : a };
+    }
     if (/^holdings(\/|$)/i.test(raw)) return { tab: "holdings", arg: "" };
     return { tab: "find", arg: "" };
   }
