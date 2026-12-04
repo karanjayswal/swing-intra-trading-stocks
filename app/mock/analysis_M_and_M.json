@@ -158,35 +158,41 @@
    "text": "+4.4% over the last 1 week, ahead of NIFTY 50's +0.2%.",
    "horizon": "1w"
   },
+  "scenarios": null,
   "points": [
    {
     "tone": "info",
     "key": "odds",
-    "text": "About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it."
+    "text": "About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it.",
+    "group": null
    },
    {
     "tone": "info",
     "key": "levels",
-    "text": "Half of similar past cases touched +2.5% (₹3,574.58) within 1 week; one in five reached +5.2% (₹3,668.74); half dipped 2.2% (₹3,410.68) at some point."
+    "text": "Half of similar past cases touched +2.5% (₹3,574.58) within 1 week; one in five reached +5.2% (₹3,668.74); half dipped 2.2% (₹3,410.68) at some point.",
+    "group": null
    },
    {
     "tone": "good",
     "key": "technical",
-    "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+    "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive).",
+    "group": null
    },
    {
     "tone": "info",
     "key": "news",
-    "text": "News Neutral (50/100) over the recent stories."
+    "text": "News Neutral (50/100) over the recent stories.",
+    "group": null
    },
    {
     "tone": "good",
     "key": "past",
-    "text": "+4.4% over the last 1 week, ahead of NIFTY 50's +0.2%."
+    "text": "+4.4% over the last 1 week, ahead of NIFTY 50's +0.2%.",
+    "group": null
    }
   ],
   "text": "For 1 week: About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it. The verdict for 1 week is Bullish; it leans on the chart (55%) and the news (20%).",
-  "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
  },
  "summary": {
   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Time frame picked: 1 week. +4.4% over the last 1 week, ahead of NIFTY 50's +0.2%. Overall reading Bullish (agreement Low). About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it. Chart Bullish (75/100), trend up. News Neutral (50/100): 5 stories in the last 12 days (9 Economic Times headlines and 10 NSE filings in 30 days; 9 procedural filings listed, not scored): neutral (50/100). Headlines are leads, not facts: open the story or the NSE filing before acting.",
@@ -222,7 +228,10 @@
   "timeframe": {
    "key": "1w",
    "label": "1 week"
-  }
+  },
+  "conclusion": "Final reading for Mahindra & Mahindra over 1 week: overall reading Bullish (agreement Low). In favour: past 1 week: +4.4%, ahead of NIFTY 50; results fair (69/100); chart bullish, trend up.",
+  "conclusion_engine": "rules",
+  "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
  },
  "odds": {
   "available": true,
