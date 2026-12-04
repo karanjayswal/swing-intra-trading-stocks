@@ -12,9 +12,9 @@ levels, fundamentals and analysts blocks, in nsetrader.analyze.KEYS order; and "
 analysis_RELIANCE_timeframes.json, analysis_M_and_M_timeframes.json hold, for every time frame (1d ... 5y), what the
 page changes for it: {"<hz>": {"timeframe", "verdict", "summary", "odds"}} (nsetrader.analyze.timeframe_block,
 verdict and stocksummary on the sample's blocks; the odds question answered by the mock server's own
-mock_odds_query, for 3 months beyond 3 months, so the card and the time-frame text quote the same numbers).
-app/server.py's mock mode swaps them in for the time frame asked. The fixtures hold about two years of bars, so the
-3- and 5-year views say they cover only those two years. build_analysis.py runs this last, after build_analysts.py
+mock_odds_query, for 3 months beyond 3 months and 1 month in the general view, so the card and the time-frame text
+quote the same numbers; 6 months and longer carry the scenarios). app/server.py's mock mode swaps them in for the
+time frame asked; the summary carries the final analysis (the rules' conclusion: Gemini is off). build_analysis.py runs this last, after build_analysts.py
 (the blocks read the analysts' median target and count). Gemini is off: the summaries say "rules".
 Educational tool, not investment advice.
 """
@@ -51,34 +51,30 @@ def _odds_for(srv, odds, hz):
     o = copy.deepcopy(odds or {})
     if not o.get("available"):
         return o
-    ohz = hz if hz in analyze.ODDS_HORIZONS else analyze.ODDS_HORIZONS[-1]
+    ohz = analyze._odds_horizon(hz)
     q = o.get("query") or {}
     if q.get("horizon") != ohz:
         o["query"] = srv.mock_odds_query(o, q.get("pct", analyze.DEFAULT_PCT), ohz)
         o["query"]["default"] = q.get("default", True)
     if ohz != hz:
         o["query"]["asked_horizon"] = hz
-        o["horizon_note"] = analyze.ODDS_STOP_NOTE % analyze.HORIZON_LABEL[hz]
+        o["horizon_note"] = analyze.horizon_note(hz)
     return o
 
 
 def timeframes(r, daily, index, srv):
     """{hz: {"timeframe", "verdict", "summary", "odds"}} for every time frame, from the sample's blocks."""
-    span_daily = data.get_series(r["symbol"], "1d", max(analyze.SPAN_LOOKBACK_DAYS.values()), providers=["fixture"])
-    span_index = data.index_series(analyze.INDEX, "1d", max(analyze.SPAN_LOOKBACK_DAYS.values()), providers=["fixture"])
     short = analyze._short_name(r.get("name"), r["symbol"][:-3])
     an = r.get("analysts") or {}
     blocks = {"technical": r.get("technical"), "news": r.get("news"), "big_money": r.get("big_money"),
               "fundamentals": r.get("fundamentals")}
     out = {}
     for hz in analyze.HORIZONS:
-        long_bars = hz in analyze.SPAN_LOOKBACK_DAYS
         o = _odds_for(srv, r.get("odds"), hz)
         v = analyze.verdict(blocks, hz)
-        tf = analyze.timeframe_block(hz, daily=span_daily if long_bars else daily,
-                                     index=span_index if long_bars else index, odds_block=o, tech=r.get("technical"),
+        tf = analyze.timeframe_block(hz, daily=daily, index=index, odds_block=o, tech=r.get("technical"),
                                      smc_b=r.get("smc"), news=r.get("news"), fund=r.get("fundamentals"),
-                                     outlook_b=r.get("outlook"), an=an, v=v)
+                                     outlook_b=r.get("outlook"), an=an, v=v, last=(r.get("price") or {}).get("last"))
         summ = stocksummary.summarize(
             company=short, ticker=r["symbol"], market="NSE India", currency="Indian rupees",
             facts=analyze._facts(r.get("price"), v, an, o, r.get("technical"), r.get("fundamentals"), r.get("news"),
