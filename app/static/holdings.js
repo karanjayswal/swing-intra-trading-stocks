@@ -46,6 +46,8 @@
   function M() { return MARKETS[S.mk] || MARKETS.nse; }
   function usd(x, d) { return ok(x) && Money ? Money.usd(x, d) : "—"; }
   function usdSigned(x, d) { return !ok(x) ? "—" : (x > 0 ? "+" : "") + usd(x, d); }
+  const qtyFmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 8 });
+  function qtyText(q) { return !ok(q) ? "—" : S.mk === "us" ? qtyFmt.format(q) : nf(0).format(q); }
   function money(x, d) { return S.mk === "us" ? usd(x, d) : inr(x, d); }
   function moneySigned(x, d) { return S.mk === "us" ? usdSigned(x, d) : inrSigned(x, d); }
 
@@ -105,9 +107,18 @@
     try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(A.nowMs())); } catch (e) { return new Date().toISOString().slice(0, 10); }
   }
   function cleanNum(text) { return String(text == null ? "" : text).replace(/₹|rs\.?|inr|\$|usd/gi, "").replace(/[,\s]/g, ""); }
+  // US portfolios record fractional shares to 8 decimals, as US platforms report them (owner's choice, 2026-12-04);
+  // Indian portfolios stay whole shares
   function parseQty(text) {
     const s = cleanNum(text);
     if (!s) return { empty: true };
+    if (S.mk === "us") {
+      if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return { error: "A number of shares, such as 10 or 0.14701415." };
+      if ((s.split(".")[1] || "").length > 8) return { error: "Up to 8 decimals, as your platform shows them." };
+      const f = Number(s);
+      if (!(f > 0) || f > 10000000) return { error: "More than 0 and at most 10,000,000 shares." };
+      return { value: f };
+    }
     if (!/^\d+$/.test(s)) return { error: "Whole shares only, such as 40." };
     const n = Number(s);
     if (n < 1 || n > 10000000) return { error: "Between 1 and 1,00,00,000 shares." };
@@ -585,11 +596,11 @@
             r.buy_date ? h("span", { class: "ho-tbl__date", text: "Bought " + dayLabel(r.buy_date, false) + " " + String(r.buy_date).slice(0, 4) }) : null);
           if (r.error) {
             return h("tr", { class: "ho-tr is-error", onclick: (e) => openRow(r, e) }, stock,
-              h("td", { class: "num", text: nf(0).format(r.qty) }), h("td", { class: "num", text: money(r.avg_price) }),
+              h("td", { class: "num", text: qtyText(r.qty) }), h("td", { class: "num", text: money(r.avg_price) }),
               h("td", { colspan: "4", class: "ho-tbl__err" }, icon("alert"), h("span", { text: r.error })));
           }
           return h("tr", { class: "ho-tr", onclick: (e) => openRow(r, e) }, stock,
-            h("td", { class: "num", text: nf(0).format(r.qty) }),
+            h("td", { class: "num", text: qtyText(r.qty) }),
             h("td", { class: "num", text: money(r.avg_price) }),
             h("td", { class: "num" }, h("span", { class: "ho-strong", text: money(pr.last) }), h("span", { class: "ho-small" + tone(r.day_change_pct), text: signedPct(r.day_change_pct) })),
             h("td", { class: "num" }, h("span", { class: "ho-strong" + tone(r.pnl), text: moneySigned(r.pnl) }), h("span", { class: "ho-small" + tone(r.pnl), text: signedPct(r.pnl_pct) })),
@@ -607,7 +618,7 @@
         r.error ? null : h("div", { class: "ho-card__px" }, h("span", { class: "ho-strong num", text: money(pr.last) }), h("span", { class: "ho-small num" + tone(r.day_change_pct), text: signedPct(r.day_change_pct) + " today" }))),
       r.error ? h("p", { class: "ho-tbl__err" }, icon("alert"), h("span", { text: r.error })) : null,
       h("dl", { class: "ho-kvs" },
-        kv("Qty", nf(0).format(r.qty)),
+        kv("Qty", qtyText(r.qty)),
         kv("Avg buy", money(r.avg_price)),
         r.error ? null : kv("P&L", moneySigned(r.pnl) + " (" + signedPct(r.pnl_pct) + ")", tone(r.pnl)),
         r.error ? null : kv("Weight", ok(r.weight_pct) ? nf(1).format(r.weight_pct) + "%" : "—")),
@@ -801,7 +812,9 @@
     const listId = id + "-list";
     const sym = h("input", { id: id + "-sym", type: "text", role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": listId,
       "aria-label": "Stock (company name or " + M().symWord + ")", placeholder: first ? M().placeholder : "", autocomplete: "off", spellcheck: "false", autocapitalize: "characters", maxlength: "60", value: d.symbol });
-    const qty = h("input", { id: id + "-qty", type: "text", inputmode: "numeric", "aria-label": "Quantity (whole shares)", placeholder: first ? "e.g. 40" : "", autocomplete: "off", value: d.qty });
+    const us = S.mk === "us";
+    const qty = h("input", { id: id + "-qty", type: "text", inputmode: us ? "decimal" : "numeric", "aria-label": us ? "Quantity (shares; fractions allowed)" : "Quantity (whole shares)",
+      placeholder: first ? (us ? "e.g. 0.147" : "e.g. 40") : "", autocomplete: "off", value: d.qty });
     const avg = h("input", { id: id + "-avg", type: "text", inputmode: "decimal", "aria-label": "Average buy price in " + (S.mk === "us" ? "US dollars" : "rupees"), placeholder: first ? (S.mk === "us" ? "e.g. 189.50" : "e.g. 1,234.50") : "", autocomplete: "off", value: d.avg });
     const date = h("input", { id: id + "-date", type: "date", "aria-label": "Buy date (optional)", min: "1990-01-01", max: todayIST(), value: d.date });
     const name = h("span", { class: "ho-row__name", id: id + "-name", text: d.name || "" });
