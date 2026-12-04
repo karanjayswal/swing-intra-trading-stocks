@@ -1662,4 +1662,6 @@ never buy / sell / hold advice, never "will", and changes no probability. Prices
 re-asked every 60 seconds while NSE is open. Each holding has two horizons: 1 month (the reading and its odds) and
 1 year (descriptive: the 200-day trend, the year's return against NIFTY 50, the biggest fall, volatility, and the
 brokers' published targets from `GET /api/holdings/<id>/targets`; no yearly chance, the odds reach 3 months). Phase 2 (planned): Zerodha Kite Connect Personal sync and a Kite MCP
-skill (holdings.md §10).
+skill (holdings.md §10). US portfolios (2026-12-04, holdings.md §11): a separate kind in dollars (`nsetrader/us/holdings.py`,
+`/api/us-holdings`, `#holdings/us/<id>`) with the same readings from the US engine (SPY as the index and base rate,
+SEC fundamentals), never added to an Indian portfolio's rupees; the shared rules live in `nsetrader/outlookcore.py`.
