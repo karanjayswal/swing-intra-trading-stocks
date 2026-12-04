@@ -641,6 +641,21 @@ class RealModeCase(unittest.TestCase):
                 got = {k: doc["overlays"]["ema%d" % k][-1]["value"] for k in (20, 50, 200)}
                 self.assertEqual(got, want, bars)
 
+    def test_chart_names_a_provider_gap(self):
+        # added 2026-12-04: Moneycontrol's bars can stop hours before the close (GAIL 4-Dec at 13:05); the chart
+        # says so in "gaps" instead of looking like the day ended there. The M&M fixture stops at 14:25 on 23-Nov.
+        if importlib.util.find_spec("nsetrader.data") is None:
+            self.skipTest("nsetrader.data not written yet")
+        with tempfile.TemporaryDirectory() as cache, env(NSETRADER_FIXTURES=FIXTURES, NSETRADER_NOW="2026-11-25 08:00",
+                                                          NSETRADER_PROVIDERS=None, NSETRADER_CACHE=cache):
+            res, doc = self.c.json("GET", "/api/chart?symbol=M%26M.NS&interval=5m&bars=150")
+            self.assertEqual(res.status, 200, doc)
+            self.assertEqual([(g["date"], g["state"], g["last_bar"]) for g in doc["gaps"]],
+                             [("2026-11-23", "closed", "14:25")])
+            self.assertIn("5-minute bar for Mon 23 Nov starts at 14:25 IST", doc["gaps"][0]["text"])
+            res, doc = self.c.json("GET", "/api/chart?symbol=M%26M.NS&interval=1d&bars=100")
+            self.assertEqual((res.status, doc["gaps"]), (200, []))
+
     def test_chart_error_has_no_local_paths(self):
         if importlib.util.find_spec("nsetrader.data") is None:
             self.skipTest("nsetrader.data not written yet")
