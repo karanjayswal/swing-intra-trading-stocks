@@ -2193,6 +2193,7 @@
         toggle),
       h("div", { class: "chart-readout", id: "chart-readout", "aria-hidden": "true" }),
       h("ul", { class: "chart-legend", id: "chart-legend", "aria-label": "Chart legend" }),
+      h("p", { class: "risk-warn chart-gap", id: "chart-gap", role: "note", hidden: true }),
       h("div", { class: "chart-box", id: "chart-box", role: "img", "aria-label": "Price chart of " + p.symbol + " with entry, stop and target lines" },
         h("div", { class: "chart-box__msg", text: "Loading chart…" })),
       h("p", { class: "smc-note", id: "chart-smc-note", hidden: true }),
@@ -2230,6 +2231,16 @@
       h("span", { class: "linekey linekey--dash", style: { "--c": x[2] } }), x[0] + " ", h("b", { text: inr(x[1]) }))));
   }
 
+  // /api/chart "gaps" (added 2026-12-04): the provider's intraday bars stop short (a session that ended early,
+  // or a feed that is behind), so the chart does not look as if the day ended there. Text only, from the API.
+  function chartGaps(el, gaps) {
+    if (!el) return;
+    const list = Array.isArray(gaps) ? gaps.filter((g) => g && g.text) : [];
+    el.hidden = !list.length;
+    el.replaceChildren.apply(el, list.length ? [icon("alert"), h("span", null, h("b", { text: "Bars missing. " }),
+      list.map((g) => g.text).join(" "))] : []);
+  }
+
   async function loadChart(p, iv) {
     const req = ++S.chartReq;
     S.chartPick = p;
@@ -2245,10 +2256,12 @@
       if (!data.bars || !data.bars.length) throw new Error("no bars");
       S.chartData = data;
       drawChart(p, data);
+      chartGaps($("#chart-gap"), data.gaps);
     } catch (err) {
       if (req !== S.chartReq) return;
       box.style.opacity = "";
       S.chartData = null;
+      chartGaps($("#chart-gap"), null);
       const what = iv === "1d" ? "daily" : "5-minute";
       const other = iv === "1d" ? "5m" : "1d";
       chartMsg("No " + what + " chart for " + p.symbol + " right now: the data providers did not return those bars.", [
@@ -2602,7 +2615,7 @@
 
   window.NSEApp = {
     h, icon, inr, inrSigned, pctTxt, nf, trimNum, ok, prob, dayLabel, timeLabel, istTime, tok, getJSON, apiUrl, announce,
-    showTip, hideTip, withTip, providerName, baseSym, plural, upFirst, setSource, barLabel, route,
+    showTip, hideTip, withTip, providerName, baseSym, plural, upFirst, setSource, barLabel, route, chartGaps,
     nowMs: () => nowMs(), status: () => S.status,
     // the News and US tabs: the pick card, the live check and the news pieces of this screen
     heroCard, eligibility, cleanReason, liveOf, isInvalid, sideOf, isShort, liveBadge, liveTone, liveShort, liveWhen, recheckPicks, busyButtons, liveError,
