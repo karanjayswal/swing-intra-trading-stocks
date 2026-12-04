@@ -30,7 +30,8 @@ adapted to the Indian market. The full contract every module follows is in
   import it and it changes no NSE rule (docs/design/us.md). It may use the market-neutral `analystcore` and
   `stocksummary`, which import only `net`, `env` and `gemini`, and `us/smc` runs the `smc` engine on daily bars
   in dollars (its note: not tested on US history). The US heat map (`us/heatmap`) may use the market-neutral
-  `mapcore`, which imports nothing from nsetrader.
+  `mapcore`, which imports nothing from nsetrader. US portfolios (`us/holdings`) may use the market-neutral
+  `outlookcore` (imports only `indicators`) and `holdingsstore`'s storage backends under their own keys.
 - **Demergers:** the provider may not adjust them (VEDL, ABFRL, RAYMOND). `data.get_series` back-adjusts a gap
   only when NSE's bhavcopy confirms the ex-date (factor = ex-date open / PREV_CLOSE; volumes unchanged) and drops
   zero-price placeholder bars; the heat map re-reads cut-looking tiles from those bars. Never adjust on a guess.
@@ -62,3 +63,5 @@ adapted to the Indian market. The full contract every module follows is in
   rows read by column meaning; the file is never stored) and `holdings` (the view: the Analyze tab's own functions,
   descriptive only, odds from `odds` method V, never buy / sell / hold or "will"). Anyone can view; only the edit key
   edits. The edit key is never logged or stored in clear.
+  US portfolios (holdings.md §11, owner's choice): a separate kind (`us/holdings`, `/api/us-holdings`,
+  `#holdings/us/<id>`), dollars only, never added to rupees; the NSE holdings model stays as it is.
