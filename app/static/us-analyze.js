@@ -563,6 +563,7 @@
     const opts = { money: (x, d) => usd(x, d), idPrefix: "usa", market: "US" };
     view.replaceChildren(h("div", { class: "az-grid usa-az" },
       headerCard(r),
+      AN && AN.finalCard ? AN.finalCard(r.summary, opts) : null,
       AN ? AN.summaryCard(r.summary, opts) : null,
       verdictCard(r),
       oddsCard(r),
