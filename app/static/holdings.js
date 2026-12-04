@@ -2,6 +2,8 @@
    Routes: #holdings (your portfolios, then the public ones, and "New portfolio"), #holdings/new (the editor),
    #holdings/<id> (one portfolio with a view on every holding), #holdings/<id>/edit/<key> (the key is moved to
    localStorage and the address becomes #holdings/<id>, so the key does not linger in the address bar).
+   US portfolios (docs/design/holdings.md §11): the same routes under #holdings/us/ (new, <id>, <id>/edit/<key>),
+   dollars only, their own API (/api/us-holdings) and ticker search (/api/us-search); never added to rupees.
    Privacy and honesty (§1): portfolios are anonymous and public; the edit key lives only in this browser's
    localStorage and the X-Edit-Key header of a write. Each view describes the chart and the odds from history;
    nothing here is a recommendation, and every value from the API is inserted as text (never as HTML). */
@@ -18,6 +20,8 @@
   const ID_RE = /^[a-z2-9]{10}$/;
   const KEY_RE = /^[A-Za-z0-9_-]{20,100}$/;
   const SYMBOL_RE = /^[A-Z0-9&-]{1,20}\.NS$/;
+  const US_RE = /^[A-Z][A-Z0-9]{0,5}(\.[A-Z]{1,2})?$/;
+  const Money = window.NSEMoney;
   const MAX_FILE = 2 * 1024 * 1024;
   const MAX_ROWS = 100;
   const DISCLAIMER = "Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and unofficial. Probabilities are measured from past prices, not promises.";
@@ -28,11 +32,26 @@
   const BROKERS = [["Zerodha Console", "Portfolio → Holdings → Download (XLSX)"], ["Kite web", "Holdings → Download (CSV)"],
     ["Groww", "Stocks → Holdings → Download"], ["Upstox, Angel One, Dhan", "Holdings or Portfolio → Download / Export"]];
   const STATE_TEXT = { open: "NSE open", pre_open: "NSE pre-open", closed: "NSE closed", holiday: "NSE holiday", weekend: "NSE closed (weekend)" };
-  const SORTS = [["weight_pct", "Weight"], ["pnl_pct", "P&L %"], ["pnl", "P&L ₹"], ["day_change_pct", "Today"], ["symbol", "Name"]];
+  const US_STATE_TEXT = { open: "NYSE open", closed: "NYSE closed", holiday: "NYSE holiday" };
+  const SORTS = [["weight_pct", "Weight"], ["pnl_pct", "P&L %"], ["pnl", "P&L"], ["day_change_pct", "Today"], ["symbol", "Name"]];
+  // the two kinds of portfolio: India (NSE, rupees) and US (NYSE / Nasdaq, dollars); never mixed or added together
+  const MARKETS = {
+    nse: { code: "nse", api: "/api/holdings", hash: "#holdings/", keyPrefix: "", label: "India (NSE)", short: "India", cur: "₹",
+      exch: "NSE", search: "/api/search", symRe: SYMBOL_RE, states: STATE_TEXT, symWord: "NSE symbol", example: "RELIANCE.NS",
+      placeholder: "Reliance, TCS, M&M…", priceHint: PRICE_HINT, newTitle: "New portfolio" },
+    us: { code: "us", api: "/api/us-holdings", hash: "#holdings/us/", keyPrefix: "us:", label: "US (NYSE / Nasdaq)", short: "US", cur: "$",
+      exch: "NYSE", search: "/api/us-search", symRe: US_RE, states: US_STATE_TEXT, symWord: "US ticker", example: "AAPL",
+      placeholder: "Apple, MSFT, BRK.B…", priceHint: "Use the average price your broker or platform shows, in US dollars.", newTitle: "New US portfolio" },
+  };
+  function M() { return MARKETS[S.mk] || MARKETS.nse; }
+  function usd(x, d) { return ok(x) && Money ? Money.usd(x, d) : "—"; }
+  function usdSigned(x, d) { return !ok(x) ? "—" : (x > 0 ? "+" : "") + usd(x, d); }
+  function money(x, d) { return S.mk === "us" ? usd(x, d) : inr(x, d); }
+  function moneySigned(x, d) { return S.mk === "us" ? usdSigned(x, d) : inrSigned(x, d); }
 
   const S = {
-    built: false, mode: null, id: null, req: 0,
-    list: null, listErr: null, own: {},                 // #holdings
+    built: false, mode: null, id: null, req: 0, mk: "nse",   // mk: the open portfolio's kind ("nse" | "us")
+    list: null, listErr: null, own: {}, lists: {},      // #holdings (lists: {nse, us} answers)
     doc: null, err: null, loadedAt: 0, timer: 0,        // #holdings/<id>
     editing: false, keyForm: false, created: null, notice: null,
     sort: { key: "weight_pct", dir: -1 }, memKeys: {},
@@ -48,20 +67,24 @@
       return v && typeof v === "object" && !Array.isArray(v) ? v : {};
     } catch (e) { return {}; }
   }
-  function keyFor(id) {
-    const k = keysAll()[id] || S.memKeys[id];
+  function kid(id, mk) { return (MARKETS[mk || S.mk] || MARKETS.nse).keyPrefix + id; }
+  function keyFor(id, mk) {
+    const k = keysAll()[kid(id, mk)] || S.memKeys[kid(id, mk)];
     return typeof k === "string" && KEY_RE.test(k) ? k : null;
   }
-  function saveKey(id, key) {
-    S.memKeys[id] = key;                                // this page keeps it even when storage is blocked
-    try { const all = keysAll(); all[id] = key; window.localStorage.setItem(KEYS, JSON.stringify(all)); return true; } catch (e) { return false; }
+  function saveKey(id, key, mk) {
+    S.memKeys[kid(id, mk)] = key;                       // this page keeps it even when storage is blocked
+    try { const all = keysAll(); all[kid(id, mk)] = key; window.localStorage.setItem(KEYS, JSON.stringify(all)); return true; } catch (e) { return false; }
   }
-  function dropKey(id) {
-    delete S.memKeys[id];
-    try { const all = keysAll(); delete all[id]; window.localStorage.setItem(KEYS, JSON.stringify(all)); } catch (e) { /* blocked storage */ }
+  function dropKey(id, mk) {
+    delete S.memKeys[kid(id, mk)];
+    try { const all = keysAll(); delete all[kid(id, mk)]; window.localStorage.setItem(KEYS, JSON.stringify(all)); } catch (e) { /* blocked storage */ }
   }
-  function ownIds() {
-    const ids = Object.keys(keysAll()).concat(Object.keys(S.memKeys)).filter((id) => ID_RE.test(id) && keyFor(id));
+  function ownIds(mk) {
+    const pre = (MARKETS[mk || S.mk] || MARKETS.nse).keyPrefix;
+    const ids = Object.keys(keysAll()).concat(Object.keys(S.memKeys))
+      .filter((k) => pre ? k.indexOf(pre) === 0 : k.indexOf(":") < 0).map((k) => k.slice(pre.length))
+      .filter((id) => ID_RE.test(id) && keyFor(id, mk));
     return Array.from(new Set(ids));
   }
 
@@ -81,7 +104,7 @@
   function todayIST() {
     try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(A.nowMs())); } catch (e) { return new Date().toISOString().slice(0, 10); }
   }
-  function cleanNum(text) { return String(text == null ? "" : text).replace(/₹|rs\.?|inr/gi, "").replace(/[,\s]/g, ""); }
+  function cleanNum(text) { return String(text == null ? "" : text).replace(/₹|rs\.?|inr|\$|usd/gi, "").replace(/[,\s]/g, ""); }
   function parseQty(text) {
     const s = cleanNum(text);
     if (!s) return { empty: true };
@@ -93,15 +116,22 @@
   function parsePrice(text) {
     const s = cleanNum(text);
     if (!s) return { empty: true };
-    if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return { error: "A price in rupees, such as 1,234.50." };
+    const us = S.mk === "us";
+    if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return { error: us ? "A price in US dollars, such as 189.50." : "A price in rupees, such as 1,234.50." };
     const n = Math.round(Number(s) * 100) / 100;
-    if (n < 0.01 || n > 1000000) return { error: "Between ₹0.01 and ₹10,00,000." };
+    if (n < 0.01 || n > 1000000) return { error: us ? "Between $0.01 and $1,000,000." : "Between ₹0.01 and ₹10,00,000." };
     return { value: n };
   }
   function normSym(text) {
+    if (S.mk === "us") return normTicker(text);
     let s = String(text || "").trim().toUpperCase().replace(/^NSE:/, "").replace(/-(EQ|BE)$/, "");
     if (!s) return "";
     if (!/\.NS$/.test(s)) s = s.replace(/\.(BO|NSE)$/, "") + ".NS";
+    return s;
+  }
+  function normTicker(text) {
+    let s = String(text || "").trim().toUpperCase().replace("/", ".").replace(/^(NYSE|NASDAQ):/, "");
+    if (/-[A-Z]$/.test(s)) s = s.replace(/-([A-Z])$/, ".$1");
     return s;
   }
   function focusEl(el) { if (el) { try { el.focus({ preventScroll: false }); } catch (e) { el.focus(); } } }
@@ -155,19 +185,23 @@
     const req = ++S.req;
     S.mode = "list";
     renderList(true);
-    const r = await send("GET", "/api/holdings");
+    const [r, ru] = await Promise.all([send("GET", MARKETS.nse.api), send("GET", MARKETS.us.api)]);
     if (req !== S.req) return;
     if (r.ok) { S.list = r.data; S.listErr = null; } else { S.listErr = errText(r); }
+    S.lists = { nse: r.ok ? r.data : null, us: ru.ok ? ru.data : null };
     renderList(false);
     // your portfolios that are not on the public page (it shows the newest 50): ask for them one by one
-    const known = new Set(((S.list && S.list.portfolios) || []).map((p) => p.id));
-    const missing = ownIds().filter((id) => !known.has(id) && !S.own[id]).slice(0, 20);
-    if (!missing.length) return;
-    await Promise.all(missing.map(async (id) => {
-      const x = await send("GET", "/api/holdings/" + id + "?view=0");
-      if (x.ok && x.data.portfolio) { const p = x.data.portfolio; S.own[id] = { id: id, alias: p.alias, count: p.count != null ? p.count : (p.holdings || []).length, updated_at: p.updated_at }; }
-      else if (x.status === 404) S.own[id] = { id: id, gone: true };
-    }));
+    const jobs = [];
+    ["nse", "us"].forEach((mk) => {
+      const known = new Set(((S.lists[mk] && S.lists[mk].portfolios) || []).map((p) => p.id));
+      ownIds(mk).filter((id) => !known.has(id) && !S.own[kid(id, mk)]).slice(0, 20).forEach((id) => jobs.push(async () => {
+        const x = await send("GET", MARKETS[mk].api + "/" + id + "?view=0");
+        if (x.ok && x.data.portfolio) { const p = x.data.portfolio; S.own[kid(id, mk)] = { id: id, mk: mk, alias: p.alias, count: p.count != null ? p.count : (p.holdings || []).length, updated_at: p.updated_at }; }
+        else if (x.status === 404) S.own[kid(id, mk)] = { id: id, mk: mk, gone: true };
+      }));
+    });
+    if (!jobs.length) return;
+    await Promise.all(jobs.map((j) => j()));
     if (req === S.req && S.mode === "list") renderList(false);
   }
   function renderList(busy) {
@@ -179,9 +213,10 @@
         h("span", { class: "eyebrow", text: "Holdings" }),
         title("Your holdings, with a view on every stock"),
         h("p", { class: "ho-head__lede", text: "Keep the stocks you hold in one place: what you paid, where each one stands now, and a short description of its chart and odds from history. Choose a holding to open its full analysis." })),
-      h("div", { class: "ho-head__side" },
+      h("div", { class: "ho-head__side ho-new-group" },
         ready ? h("a", { class: "btn-primary ho-new", href: "#holdings/new" }, icon("wallet"), h("span", { text: "New portfolio" }))
-          : h("button", { type: "button", class: "btn-primary ho-new", disabled: true, title: (storage && storage.reason) || "Saving is not possible right now" }, icon("wallet"), h("span", { text: "New portfolio" })))]);
+          : h("button", { type: "button", class: "btn-primary ho-new", disabled: true, title: (storage && storage.reason) || "Saving is not possible right now" }, icon("wallet"), h("span", { text: "New portfolio" })),
+        ready ? h("a", { class: "btn btn--accent ho-new ho-new--us", href: "#holdings/us/new", title: "A separate portfolio of US stocks (NYSE / Nasdaq), in dollars" }, icon("wallet"), h("span", { text: "New US portfolio" })) : null)]);
     const kids = [head];
     kids.push(h("p", { class: "ho-public-note", role: "note" }, icon("shield"), h("span", { text: L.note || PUBLIC_NOTE })));
     if (storage && storage.ready === false) {
@@ -192,17 +227,19 @@
     else if (S.listErr && !S.list) {
       kids.push(stateCard("error", "The portfolios could not be loaded", S.listErr, [h("button", { type: "button", class: "btn", onclick: () => loadList() }, icon("retry"), h("span", { text: "Try again" }))]));
     } else {
-      const rows = (L.portfolios || []).slice();
+      const tag = (mk) => (p) => Object.assign({ mk: mk }, p);
+      const rows = (L.portfolios || []).map(tag("nse")).concat(((S.lists.us && S.lists.us.portfolios) || []).map(tag("us")))
+        .sort((a, b) => String(b.updated_at || "").localeCompare(String(a.updated_at || "")));
       const byId = {};
-      rows.forEach((p) => { byId[p.id] = p; });
-      const mine = ownIds().map((id) => byId[id] || S.own[id] || { id: id, pending: true });
+      rows.forEach((p) => { byId[kid(p.id, p.mk)] = p; });
+      const mine = ["nse", "us"].flatMap((mk) => ownIds(mk).map((id) => byId[kid(id, mk)] || S.own[kid(id, mk)] || { id: id, mk: mk, pending: true }));
       kids.push(h("section", { class: "card ho-section", "aria-labelledby": "ho-own-title" },
         h("div", { class: "ho-section__head" },
           h("h2", { class: "hm-h2", id: "ho-own-title", text: "Your portfolios" }),
           h("p", { class: "hm-sub", text: "The portfolios this browser holds an edit key for. The key is kept only here; keep your edit link somewhere safe too." })),
         mine.length ? h("ul", { class: "ho-plist" }, mine.map((p) => listItem(p, true)))
-          : h("p", { class: "muted ho-empty", text: ready ? "None yet. Create one with “New portfolio”, or open your edit link to add one you made elsewhere." : "None on this browser." })));
-      const others = rows.filter((p) => !keyFor(p.id));
+          : h("p", { class: "muted ho-empty", text: ready ? "None yet. Create one with “New portfolio” (India) or “New US portfolio”, or open your edit link to add one you made elsewhere." : "None on this browser." })));
+      const others = rows.filter((p) => !keyFor(p.id, p.mk));
       kids.push(h("section", { class: "card ho-section", "aria-labelledby": "ho-pub-title" },
         h("div", { class: "ho-section__head" },
           h("h2", { class: "hm-h2", id: "ho-pub-title", text: "Public portfolios" }),
@@ -217,11 +254,12 @@
     if (p.gone) {
       return h("li", { class: "ho-pitem is-gone" },
         h("div", { class: "ho-pitem__main" }, h("b", { class: "ho-pitem__alias", text: p.id }), h("span", { class: "muted", text: "Not found: it may have been deleted." })),
-        h("button", { type: "button", class: "btn btn--ghost btn--sm", onclick: () => { dropKey(p.id); delete S.own[p.id]; renderList(false); announce("Forgotten on this browser."); } }, h("span", { text: "Forget it" })));
+        h("button", { type: "button", class: "btn btn--ghost btn--sm", onclick: () => { dropKey(p.id, p.mk); delete S.own[kid(p.id, p.mk)]; renderList(false); announce("Forgotten on this browser."); } }, h("span", { text: "Forget it" })));
     }
-    const meta = p.pending ? "Loading…" : [ok(p.count) ? plural(p.count, "holding") : null, p.updated_at ? "updated " + when(p.updated_at) : null].filter(Boolean).join(" · ");
+    const mk = MARKETS[p.mk] || MARKETS.nse;
+    const meta = p.pending ? "Loading…" : [mk.short + " · " + mk.cur, ok(p.count) ? plural(p.count, "holding") : null, p.updated_at ? "updated " + when(p.updated_at) : null].filter(Boolean).join(" · ");
     return h("li", { class: "ho-pitem" },
-      h("a", { class: "ho-pitem__link", href: "#holdings/" + p.id },
+      h("a", { class: "ho-pitem__link", href: mk.hash + p.id, "aria-label": (p.alias || p.id) + ", " + mk.label + " portfolio" },
         h("span", { class: "ho-pitem__avatar", "aria-hidden": "true", text: initials(p.alias || p.id) }),
         h("span", { class: "ho-pitem__main" },
           h("b", { class: "ho-pitem__alias", text: p.alias || p.id }),
@@ -237,7 +275,7 @@
     if (!quiet) { S.doc = null; S.err = null; renderPortfolio(); }
     const body = $("#ho-body");
     if (quiet && body) body.setAttribute("aria-busy", "true");
-    const r = await send("GET", "/api/holdings/" + id);
+    const r = await send("GET", M().api + "/" + id);
     if (req !== S.req || S.id !== id || S.mode !== "portfolio") return;
     if (body) body.removeAttribute("aria-busy");
     if (r.ok && r.data && r.data.portfolio) {
@@ -257,11 +295,11 @@
   }
   // brokers' published targets for the year view: once per portfolio version, then redraw the rows
   async function loadTargets(id, version) {
-    const key = id + "@" + version;
+    const key = S.mk + ":" + id + "@" + version;
     if (S.targetsFor === key) return;
     S.targetsFor = key;
     S.targets = { loading: true };
-    const r = await send("GET", "/api/holdings/" + id + "/targets");
+    const r = await send("GET", M().api + "/" + id + "/targets");
     if (S.targetsFor !== key) return;
     S.targets = r.ok && r.data ? r.data : { error: errText(r) };
     if (S.mode === "portfolio" && S.id === id && S.doc && S.doc.view) renderPortfolioParts();
@@ -270,7 +308,7 @@
     const s = S.doc.view && S.doc.view.summary;
     if (!s) return;
     const changed = !before || before.value !== s.value;
-    announce("Prices refreshed" + (changed ? ". Value " + inr(s.value) + ", P&L " + inrSigned(s.pnl) + " (" + signedPct(s.pnl_pct) + ")." : ", no change."));
+    announce("Prices refreshed" + (changed ? ". Value " + money(s.value) + ", P&L " + moneySigned(s.pnl) + " (" + signedPct(s.pnl_pct) + ")." : ", no change."));
   }
   function schedule() {
     clearTimer();
@@ -285,14 +323,14 @@
     refreshState();
   }
   function clearTimer() { if (S.timer) { window.clearTimeout(S.timer); S.timer = 0; } }
-  function routeId() { const m = /^#holdings\/([a-z2-9]{10})(?:\/|$)/.exec(location.hash); return m ? m[1] : null; }
+  function routeId() { const m = /^#holdings\/(?:us\/)?([a-z2-9]{10})(?:\/|$)/.exec(location.hash); return m ? m[1] : null; }
   function refreshText() {
     const v = S.doc && S.doc.view;
     if (!v) return "";
     if (ok(v.refresh_s) && v.refresh_s > 0) {
       return document.visibilityState === "visible" ? "Auto-refresh every " + v.refresh_s + " s while this page is open" : "Auto-refresh paused while this page is hidden";
     }
-    return "Auto-refresh off while NSE is closed";
+    return "Auto-refresh off while " + M().exch + " is closed";
   }
   function refreshState() { const el = $("#ho-refresh-state"); if (el) el.textContent = refreshText(); }
 
@@ -354,7 +392,7 @@
     const key = keyFor(p.id);
     const m = v.market || {};
     const state = m.state || "unknown";
-    const stateText = (STATE_TEXT[state] || "NSE") + (state === "holiday" && m.holiday_name ? " · " + m.holiday_name : "");
+    const stateText = (M().states[state] || M().exch) + (state === "holiday" && m.holiday_name ? " · " + m.holiday_name : "");
     const asOfMs = Date.parse(v.as_of);
     const prices = !v.as_of ? "No prices yet"
       : v.live ? "Prices delayed · as of " + timeLabel(v.as_of) + " IST · " + ago(A.nowMs() - asOfMs)
@@ -362,7 +400,7 @@
     const count = ok(p.count) ? p.count : (p.holdings || []).length;
     return headCard([
       h("div", { class: "ho-head__text" },
-        h("div", { class: "ho-head__eyebrow" }, h("span", { class: "eyebrow", text: "Portfolio" }),
+        h("div", { class: "ho-head__eyebrow" }, h("span", { class: "eyebrow", text: S.mk === "us" ? "US portfolio · dollars" : "Portfolio" }),
           key ? h("span", { class: "badge badge--accent", text: "You can edit" }) : h("span", { class: "badge", text: "View only" })),
         title(p.alias || p.id),
         h("p", { class: "ho-head__meta" },
@@ -374,7 +412,7 @@
           h("span", { class: "ho-head__refresh", id: "ho-refresh-state", text: refreshText() }))),
       h("div", { class: "ho-head__side ho-actions" },
         h("button", { type: "button", class: "btn btn--ghost btn--sm", "data-focus": "refresh", onclick: () => loadPortfolio(p.id, true) }, icon("retry"), h("span", { text: "Refresh" })),
-        h("button", { type: "button", class: "btn btn--ghost btn--sm", "data-focus": "share", onclick: (e) => copyText(location.origin + "/#holdings/" + p.id, e.currentTarget, "Link copied") }, icon("copy"), h("span", { text: "Copy view link" })),
+        h("button", { type: "button", class: "btn btn--ghost btn--sm", "data-focus": "share", onclick: (e) => copyText(location.origin + "/" + M().hash + p.id, e.currentTarget, "Link copied") }, icon("copy"), h("span", { text: "Copy view link" })),
         key ? h("button", { type: "button", class: "btn btn--accent btn--sm", "data-focus": "edit", "aria-expanded": String(S.editing), onclick: () => { if (S.editing) closeEditor(); else openEditor(true); } }, h("span", { text: S.editing ? "Close the editor" : "Edit holdings" })) : null,
         key ? h("button", { type: "button", class: "btn btn--ghost btn--sm ho-danger", "data-focus": "delete", onclick: () => deletePortfolio() }, icon("x"), h("span", { text: "Delete" })) : null,
         !key ? h("button", { type: "button", class: "btn btn--ghost btn--sm", "data-focus": "havekey", "aria-expanded": String(S.keyForm), onclick: () => { S.keyForm = !S.keyForm; renderKeyBox(); renderPortfolioParts(); if (S.keyForm) focusEl($("#ho-key-input")); } }, icon("shield"), h("span", { text: "I have the edit key" })) : null)]);
@@ -391,10 +429,10 @@
     return h("section", { class: "card ho-summary", "aria-labelledby": "ho-sum-title" },
       h("h2", { class: "sr-only", id: "ho-sum-title", text: "Summary" }),
       h("div", { class: "ho-tiles" },
-        tile("Invested", inr(s.invested), partial ? s.priced + " of " + s.count + " priced" : plural(s.count || 0, "holding")),
-        tile("Current value", inr(s.value), ok(s.gainers) ? s.gainers + " in profit · " + (s.losers || 0) + " at a loss" : null),
-        tile("P&L", inrSigned(s.pnl), signedPct(s.pnl_pct), tone(s.pnl)),
-        tile(dayLabelText, inrSigned(s.day_pnl), signedPct(s.day_pnl_pct), tone(s.day_pnl))),
+        tile("Invested", money(s.invested), partial ? s.priced + " of " + s.count + " priced" : plural(s.count || 0, "holding")),
+        tile("Current value", money(s.value), ok(s.gainers) ? s.gainers + " in profit · " + (s.losers || 0) + " at a loss" : null),
+        tile("P&L", moneySigned(s.pnl), signedPct(s.pnl_pct), tone(s.pnl)),
+        tile(dayLabelText, moneySigned(s.day_pnl), signedPct(s.day_pnl_pct), tone(s.day_pnl))),
       sectorBar(s));
   }
   function sectorBar(s) {
@@ -433,11 +471,13 @@
         onclick: () => {
           S.sort = { key: s[0], dir: S.sort.key === s[0] ? -S.sort.dir : (s[0] === "symbol" ? 1 : -1) };
           renderPortfolioParts();
-        } }, s[1], S.sort.key === s[0] ? (S.sort.dir > 0 ? " ▲" : " ▼") : ""))));
+        } }, s[0] === "pnl" ? "P&L " + M().cur : s[1], S.sort.key === s[0] ? (S.sort.dir > 0 ? " ▲" : " ▼") : ""))));
     return h("section", { class: "card ho-holdings", "aria-labelledby": "ho-hold-title" },
       h("div", { class: "ho-holdings__head" },
         h("div", null, h("h2", { class: "hm-h2", id: "ho-hold-title", text: "Holdings" }),
-          h("p", { class: "hm-sub", text: "P&L is before charges and taxes. 1 month: the chart and its odds measured from history. 1 year: what the last year looked like and the targets brokers published; no forecast, and no yearly chance (the odds reach 3 months). Levels and long term: the price levels similar past cases touched within 1 week, 1 month and 3 months, and the stock's record over years (fundamentals and returns against NIFTY 50), with the reasons. Nothing here is a recommendation. Choose a holding for the full analysis." })),
+          h("p", { class: "hm-sub", text: S.mk === "us"
+            ? "P&L is in US dollars, before charges and taxes. 1 month: the chart and its odds, simulated from the stock's own last two years (not yet back-tested on US history). 1 year: what the last year looked like and the targets brokers published; no forecast, and no yearly chance (the odds reach 3 months). Levels and long term: the price levels the simulated paths touched within 1 week, 1 month and 3 months, and the stock's record over years (SEC fundamentals and returns against the S&P 500), with the reasons. Nothing here is a recommendation. Choose a holding for the full US analysis."
+            : "P&L is before charges and taxes. 1 month: the chart and its odds measured from history. 1 year: what the last year looked like and the targets brokers published; no forecast, and no yearly chance (the odds reach 3 months). Levels and long term: the price levels similar past cases touched within 1 week, 1 month and 3 months, and the stock's record over years (fundamentals and returns against NIFTY 50), with the reasons. Nothing here is a recommendation. Choose a holding for the full analysis." })),
         sortBox),
       holdingsTable(rows),
       h("ul", { class: "ho-cards" }, rows.map(holdingCard)));
@@ -506,11 +546,11 @@
     const loading = S.targets && S.targets.loading;
     const q = (o.levels || []).find((x) => x.horizon === "3m");
     const line = [];
-    if (q) line.push("3 months: half touched +" + nf(1).format(q.up_50_pct) + "% (" + inr(q.up_50_price, 0) + ")");
+    if (q) line.push("3 months: half touched +" + nf(1).format(q.up_50_pct) + "% (" + money(q.up_50_price, 0) + ")");
     line.push("Long term: " + (lt ? lt.label : loading ? "loading…" : "—"));
     const O = window.NSEOutlook;
     if (!O) return null;
-    const near = O.nearPart(o, [o.back_to_cost && o.back_to_cost.text, tg && tg.reach && tg.reach.text]);
+    const near = O.nearPart(o, [o.back_to_cost && o.back_to_cost.text, tg && tg.reach && tg.reach.text], money);
     const far = lt
       ? O.longPart(lt)
       : [h("p", { class: "ho-odds muted", text: loading ? "Fundamentals and the long-term record: loading…" : (S.targets && S.targets.error) ? "The long-term record could not be loaded." : "No long-term record." })];
@@ -545,14 +585,14 @@
             r.buy_date ? h("span", { class: "ho-tbl__date", text: "Bought " + dayLabel(r.buy_date, false) + " " + String(r.buy_date).slice(0, 4) }) : null);
           if (r.error) {
             return h("tr", { class: "ho-tr is-error", onclick: (e) => openRow(r, e) }, stock,
-              h("td", { class: "num", text: nf(0).format(r.qty) }), h("td", { class: "num", text: inr(r.avg_price) }),
+              h("td", { class: "num", text: nf(0).format(r.qty) }), h("td", { class: "num", text: money(r.avg_price) }),
               h("td", { colspan: "4", class: "ho-tbl__err" }, icon("alert"), h("span", { text: r.error })));
           }
           return h("tr", { class: "ho-tr", onclick: (e) => openRow(r, e) }, stock,
             h("td", { class: "num", text: nf(0).format(r.qty) }),
-            h("td", { class: "num", text: inr(r.avg_price) }),
-            h("td", { class: "num" }, h("span", { class: "ho-strong", text: inr(pr.last) }), h("span", { class: "ho-small" + tone(r.day_change_pct), text: signedPct(r.day_change_pct) })),
-            h("td", { class: "num" }, h("span", { class: "ho-strong" + tone(r.pnl), text: inrSigned(r.pnl) }), h("span", { class: "ho-small" + tone(r.pnl), text: signedPct(r.pnl_pct) })),
+            h("td", { class: "num", text: money(r.avg_price) }),
+            h("td", { class: "num" }, h("span", { class: "ho-strong", text: money(pr.last) }), h("span", { class: "ho-small" + tone(r.day_change_pct), text: signedPct(r.day_change_pct) })),
+            h("td", { class: "num" }, h("span", { class: "ho-strong" + tone(r.pnl), text: moneySigned(r.pnl) }), h("span", { class: "ho-small" + tone(r.pnl), text: signedPct(r.pnl_pct) })),
             h("td", { class: "num", text: ok(r.weight_pct) ? nf(1).format(r.weight_pct) + "%" : "—" }),
             h("td", { class: "ho-tbl__view" }, viewBlocks(r, v)));
         }))));
@@ -564,12 +604,12 @@
     return h("li", { class: "ho-card" + (r.error ? " is-error" : ""), onclick: (e) => openRow(r, e) },
       h("div", { class: "ho-card__head" },
         h("div", { class: "ho-card__id" }, symLink(r, "ho-sym ho-card__sym"), h("span", { class: "ho-tbl__name", text: r.name || "" })),
-        r.error ? null : h("div", { class: "ho-card__px" }, h("span", { class: "ho-strong num", text: inr(pr.last) }), h("span", { class: "ho-small num" + tone(r.day_change_pct), text: signedPct(r.day_change_pct) + " today" }))),
+        r.error ? null : h("div", { class: "ho-card__px" }, h("span", { class: "ho-strong num", text: money(pr.last) }), h("span", { class: "ho-small num" + tone(r.day_change_pct), text: signedPct(r.day_change_pct) + " today" }))),
       r.error ? h("p", { class: "ho-tbl__err" }, icon("alert"), h("span", { text: r.error })) : null,
       h("dl", { class: "ho-kvs" },
         kv("Qty", nf(0).format(r.qty)),
-        kv("Avg buy", inr(r.avg_price)),
-        r.error ? null : kv("P&L", inrSigned(r.pnl) + " (" + signedPct(r.pnl_pct) + ")", tone(r.pnl)),
+        kv("Avg buy", money(r.avg_price)),
+        r.error ? null : kv("P&L", moneySigned(r.pnl) + " (" + signedPct(r.pnl_pct) + ")", tone(r.pnl)),
         r.error ? null : kv("Weight", ok(r.weight_pct) ? nf(1).format(r.weight_pct) + "%" : "—")),
       r.error ? null : h("div", { class: "ho-card__view" }, viewBlocks(r, v)));
   }
@@ -585,12 +625,12 @@
     const form = h("form", { class: "card ho-keyform", novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
       let k = input.value.trim();
-      const m = /#holdings\/([a-z2-9]{10})\/edit\/([A-Za-z0-9_-]{20,100})/.exec(k);  // a whole edit link pasted
+      const m = /#holdings\/(?:us\/)?([a-z2-9]{10})\/edit\/([A-Za-z0-9_-]{20,100})/.exec(k);  // a whole edit link pasted
       if (m) { if (m[1] !== S.id) { err.textContent = "That edit link is for another portfolio (" + m[1] + ")."; return; } k = m[2]; }
       if (!KEY_RE.test(k)) { err.textContent = "An edit key is 20 to 100 letters, digits, - and _."; focusEl(input); return; }
       err.textContent = "";
       const btn = form.querySelector("button[type=submit]"); btn.disabled = true;
-      const r = await send("POST", "/api/holdings/" + S.id + "/verify", undefined, k);
+      const r = await send("POST", M().api + "/" + S.id + "/verify", undefined, k);
       btn.disabled = false;
       if (r.ok && r.data.ok) {
         const stored = saveKey(S.id, k);
@@ -652,7 +692,7 @@
     const key = p && keyFor(p.id);
     if (!p || !key) return;
     if (!window.confirm("Delete the portfolio “" + p.alias + "”? Everyone with its link loses it. This cannot be undone.")) return;
-    const r = await send("DELETE", "/api/holdings/" + p.id, undefined, key);
+    const r = await send("DELETE", M().api + "/" + p.id, undefined, key);
     if (r.ok) {
       dropKey(p.id);
       S.doc = null; S.created = null; S.editing = false; ED = null;
@@ -691,20 +731,22 @@
   function showNew() {
     clearTimer();
     S.mode = "new"; S.id = null; S.editing = false;
-    if (!ED || ED.forId !== "new") { ED = newEditor(null, null); ED.forId = "new"; }
+    if (!ED || ED.forId !== S.mk + ":new") { ED = newEditor(null, null); ED.forId = S.mk + ":new"; }
     const storage = S.list && S.list.storage;
     const blocked = storage && storage.ready === false;
     root.replaceChildren.apply(root, [
       h("div", { class: "ho-crumbs" }, backLink()),
       headCard([h("div", { class: "ho-head__text" },
         h("span", { class: "eyebrow", text: "Holdings" }),
-        title("New portfolio"),
-        h("p", { class: "ho-head__lede", text: "Type your holdings, or upload the holdings file your broker lets you download. Only the stock, the quantity, the average buying price and an optional buying date are saved, under a generated name. Nothing that identifies you is stored." }))]),
+        title(M().newTitle),
+        h("p", { class: "ho-head__lede", text: S.mk === "us"
+          ? "Type the US stocks you hold (NYSE / Nasdaq), with prices in US dollars. This is a separate portfolio from your Indian ones: its money is never added to rupees. Only the ticker, the quantity, the average buying price and an optional buying date are saved, under a generated name. Nothing that identifies you is stored."
+          : "Type your holdings, or upload the holdings file your broker lets you download. Only the stock, the quantity, the average buying price and an optional buying date are saved, under a generated name. Nothing that identifies you is stored." }))]),
       h("p", { class: "ho-public-note", role: "note" }, icon("shield"), h("span", { text: PUBLIC_NOTE })),
       blocked ? h("div", { class: "banner banner--warn", role: "alert" }, icon("alert"), h("div", null, h("strong", { text: "Saving is not possible right now. " }), h("span", { text: storage.reason || "" }))) : null,
       editorCard(true),
       foot(null, S.list && S.list.disclaimer)].filter(Boolean));
-    if (!S.list) send("GET", "/api/holdings").then((r) => { if (r.ok) { S.list = r.data; if (S.mode === "new" && r.data.storage && r.data.storage.ready === false) showNew(); } });
+    if (!S.list) send("GET", MARKETS.nse.api).then((r) => { if (r.ok) { S.list = r.data; if (S.mode === "new" && r.data.storage && r.data.storage.ready === false) showNew(); } });
   }
 
   function editorCard(isNew) {
@@ -722,11 +764,11 @@
       h("div", { class: "ho-editor__cols" },
         h("div", { class: "ho-manual" },
           h("h3", { class: "ho-h3", text: "Type them in" }),
-          h("p", { class: "ho-hint" }, icon("info"), h("span", { text: PRICE_HINT })),
-          h("div", { class: "ho-rows__labels", "aria-hidden": "true" }, h("span", { text: "Stock" }), h("span", { text: "Qty" }), h("span", { text: "Avg buy price (₹)" }), h("span", { text: "Buy date (optional)" }), h("span")),
+          h("p", { class: "ho-hint" }, icon("info"), h("span", { text: M().priceHint })),
+          h("div", { class: "ho-rows__labels", "aria-hidden": "true" }, h("span", { text: "Stock" }), h("span", { text: "Qty" }), h("span", { text: "Avg buy price (" + M().cur + ")" }), h("span", { text: "Buy date (optional)" }), h("span")),
           rowsBox,
           h("button", { type: "button", class: "btn btn--ghost btn--sm ho-addrow", onclick: () => { addRow(blankRow(), true); } }, h("span", { text: "+ Add a row" }))),
-        importCard()),
+        S.mk === "us" ? usImportNote() : importCard()),
       h("div", { class: "ho-editor__foot" },
         formErr,
         h("div", { class: "ho-editor__actions" },
@@ -758,12 +800,12 @@
     const d = r.data;
     const listId = id + "-list";
     const sym = h("input", { id: id + "-sym", type: "text", role: "combobox", "aria-autocomplete": "list", "aria-expanded": "false", "aria-controls": listId,
-      "aria-label": "Stock (company name or NSE symbol)", placeholder: first ? "Reliance, TCS, M&M…" : "", autocomplete: "off", spellcheck: "false", autocapitalize: "characters", maxlength: "60", value: d.symbol });
+      "aria-label": "Stock (company name or " + M().symWord + ")", placeholder: first ? M().placeholder : "", autocomplete: "off", spellcheck: "false", autocapitalize: "characters", maxlength: "60", value: d.symbol });
     const qty = h("input", { id: id + "-qty", type: "text", inputmode: "numeric", "aria-label": "Quantity (whole shares)", placeholder: first ? "e.g. 40" : "", autocomplete: "off", value: d.qty });
-    const avg = h("input", { id: id + "-avg", type: "text", inputmode: "decimal", "aria-label": "Average buy price in rupees", placeholder: first ? "e.g. 1,234.50" : "", autocomplete: "off", value: d.avg });
+    const avg = h("input", { id: id + "-avg", type: "text", inputmode: "decimal", "aria-label": "Average buy price in " + (S.mk === "us" ? "US dollars" : "rupees"), placeholder: first ? (S.mk === "us" ? "e.g. 189.50" : "e.g. 1,234.50") : "", autocomplete: "off", value: d.avg });
     const date = h("input", { id: id + "-date", type: "date", "aria-label": "Buy date (optional)", min: "1990-01-01", max: todayIST(), value: d.date });
     const name = h("span", { class: "ho-row__name", id: id + "-name", text: d.name || "" });
-    const list = h("ul", { class: "az-list ho-ta", id: listId, role: "listbox", "aria-label": "Matching NSE stocks", hidden: true });
+    const list = h("ul", { class: "az-list ho-ta", id: listId, role: "listbox", "aria-label": S.mk === "us" ? "Matching US stocks" : "Matching NSE stocks", hidden: true });
     const err = h("p", { class: "field__error ho-row__error", id: id + "-err", role: "alert" });
     sym.setAttribute("aria-describedby", id + "-name " + id + "-err");
     [qty, avg, date].forEach((x) => x.setAttribute("aria-describedby", id + "-err"));
@@ -771,7 +813,7 @@
     const el = h("div", { class: "ho-row" },
       h("div", { class: "ho-row__cell ho-row__sym" }, h("span", { class: "ho-row__label", "aria-hidden": "true", text: "Stock" }),
         h("div", { class: "ho-combo" }, h("div", { class: "input ho-input" }, sym), list), name),
-      cell("Qty", qty, "ho-row__qty"), cell("Avg buy price (₹)", avg, "ho-row__avg"), cell("Buy date", date, "ho-row__date"),
+      cell("Qty", qty, "ho-row__qty"), cell("Avg buy price (" + M().cur + ")", avg, "ho-row__avg"), cell("Buy date", date, "ho-row__date"),
       h("button", { type: "button", class: "btn btn--ghost btn--sm ho-row__rm", "aria-label": "Remove this row", title: "Remove this row", onclick: () => removeRow(r) }, icon("x")),
       err);
     r.el = el; r.inputs = { symbol: sym, qty: qty, avg: avg, date: date }; r.nameEl = name; r.errEl = err;
@@ -805,16 +847,17 @@
     r.taT = window.setTimeout(async () => {
       const req = r.taReq = (r.taReq || 0) + 1;
       let res;
-      try { res = await getJSON(apiUrl("/api/search", { q: q, limit: 8 })); } catch (e) { return; }
+      const us = S.mk === "us";
+      try { res = await getJSON(apiUrl(M().search, { q: q, limit: 8 })); } catch (e) { return; }
       if (req !== r.taReq || r.inputs.symbol.value.trim() !== q) return;
-      const rows = (res.data && res.data.results) || [];
+      const rows = ((res.data && res.data.results) || []).map((x) => us ? { symbol: x.ticker, name: x.name, industry: x.sector } : x);
       r.ta = { rows: rows, active: -1 };
       if (!rows.length) {
-        list.replaceChildren(h("li", { class: "az-opt az-opt--empty", role: "option", "aria-disabled": "true", text: "No NSE stock matches “" + q + "”." }));
+        list.replaceChildren(h("li", { class: "az-opt az-opt--empty", role: "option", "aria-disabled": "true", text: "No " + (us ? "US" : "NSE") + " stock matches “" + q + "”." }));
       } else {
         list.replaceChildren.apply(list, rows.map((x, i) => h("li", { class: "az-opt", id: list.id + "-" + i, role: "option", "aria-selected": "false",
           onmousedown: (e) => { e.preventDefault(); pick(r, list, x); } },
-          h("span", { class: "az-opt__sym" }, h("b", { text: baseSym(x.symbol) }), h("span", { class: "suffix", text: ".NS" })),
+          h("span", { class: "az-opt__sym" }, h("b", { text: baseSym(x.symbol) }), us ? null : h("span", { class: "suffix", text: ".NS" })),
           h("span", { class: "az-opt__name", text: x.name || "" }), h("span", { class: "az-opt__meta", text: x.industry || "" }))));
       }
       list.hidden = false;
@@ -844,13 +887,21 @@
     focusEl(r.inputs.qty);
   }
   async function lookupName(r, s) {
-    if (!SYMBOL_RE.test(s)) return;
+    if (!M().symRe.test(s)) return;
+    const us = S.mk === "us";
     try {
-      const res = await getJSON(apiUrl("/api/search", { q: baseSym(s), limit: 3 }));
-      const hit = ((res.data && res.data.results) || []).find((x) => x.symbol === s);
+      const res = await getJSON(apiUrl(M().search, { q: us ? s : baseSym(s), limit: 3 }));
+      const hit = ((res.data && res.data.results) || []).find((x) => (us ? x.ticker : x.symbol) === s);
       if (hit && r.data.symbol === s) { r.data.name = hit.name || ""; r.nameEl.textContent = hit.name || ""; }
-      else if (!hit && r.data.symbol === s) r.nameEl.textContent = "Not in the NSE list here: check the symbol.";
+      else if (!hit && r.data.symbol === s) r.nameEl.textContent = us ? "Not in the US list here: check the ticker." : "Not in the NSE list here: check the symbol.";
     } catch (e) { /* offline: the server checks on save */ }
+  }
+
+  // US portfolios are typed in for now: the importer reads Indian broker files and resolves NSE symbols (§11)
+  function usImportNote() {
+    return h("div", { class: "ho-import" },
+      h("h3", { class: "ho-h3", text: "Uploading a broker file" }),
+      h("p", { class: "ho-hint" }, icon("info"), h("span", { text: "Uploading a holdings file works for India (NSE) portfolios. For US stocks, type each ticker, the quantity and the average price in US dollars; the list suggests tickers as you type." })));
   }
 
   // ------------------------------------------------------------------ import: upload or paste a broker file (§4)
@@ -1003,14 +1054,14 @@
               h("td", { "data-l": "Stock" }, stockCell, from ? h("span", { class: "ho-ptbl__src", text: "In the file: " + from }) : null,
                 row.reason ? h("span", { class: "ho-ptbl__note", text: row.reason }) : null),
               h("td", { "data-l": "Qty" }, ok(row.qty) ? h("span", { class: "num", text: nf(0).format(row.qty) }) : numIn("qty", "Quantity", "e.g. 40")),
-              h("td", { "data-l": "Avg price" }, ok(row.avg_price) ? h("span", { class: "num", text: inr(row.avg_price) }) : numIn("avg", "Average buy price", "e.g. 1,234.50")));
+              h("td", { "data-l": "Avg price" }, ok(row.avg_price) ? h("span", { class: "num", text: money(row.avg_price) }) : numIn("avg", "Average buy price", "e.g. 1,234.50")));
           }
           return h("tr", { class: row.status === "ok" ? "is-ok" : "is-skipped" },
             h("td", { class: "num", "data-l": "Line", text: String(row.line) }), h("td", { "data-l": "Status" }, statusChip(row.status)),
             h("td", { "data-l": "Stock" }, row.symbol ? h("b", { text: baseSym(row.symbol) }) : h("span", { text: from || "—" }), row.name ? h("span", { class: "ho-ptbl__src", text: row.name }) : null,
               row.reason ? h("span", { class: "ho-ptbl__note", text: row.reason }) : null),
             h("td", { class: "num", "data-l": "Qty", text: ok(row.qty) ? nf(0).format(row.qty) : "—" }),
-            h("td", { class: "num", "data-l": "Avg price", text: ok(row.avg_price) ? inr(row.avg_price) : "—" }));
+            h("td", { class: "num", "data-l": "Avg price", text: ok(row.avg_price) ? money(row.avg_price) : "—" }));
         }))),
       rows.length > shown.length ? h("p", { class: "hm-sub", text: "The first " + shown.length + " of " + rows.length + " rows are shown." }) : null);
   }
@@ -1064,7 +1115,7 @@
       let bad = null;
       const sym = normSym(d.symbol);
       if (!sym) { errs.push("Choose a stock."); bad = bad || r.inputs.symbol; }
-      else if (!SYMBOL_RE.test(sym)) { errs.push("Pick a stock from the list (an NSE symbol such as RELIANCE.NS)."); bad = bad || r.inputs.symbol; }
+      else if (!M().symRe.test(sym)) { errs.push("Pick a stock from the list (" + (S.mk === "us" ? "a US ticker such as AAPL" : "an NSE symbol such as RELIANCE.NS") + ")."); bad = bad || r.inputs.symbol; }
       const q = parseQty(d.qty);
       if (q.empty) { errs.push("Type the quantity."); bad = bad || r.inputs.qty; } else if (q.error) { errs.push(q.error); bad = bad || r.inputs.qty; }
       const pr = parsePrice(d.avg);
@@ -1092,8 +1143,8 @@
     let r;
     const isNew = ED.isNew;
     const id = S.id;
-    if (isNew) r = await send("POST", "/api/holdings", { holdings: c.holdings });
-    else r = await send("PUT", "/api/holdings/" + id, { holdings: c.holdings, version: ED.version }, keyFor(id));
+    if (isNew) r = await send("POST", M().api, { holdings: c.holdings });
+    else r = await send("PUT", M().api + "/" + id, { holdings: c.holdings, version: ED.version }, keyFor(id));
     if (ED) ED.saving = false;
     if (btn) { btn.removeAttribute("aria-busy"); btn.disabled = false; }
     if (r.ok) {
@@ -1106,7 +1157,7 @@
         ED = null;
         S.doc = null;
         announce("Portfolio saved as " + p.alias + ". Keep the edit link shown at the top.");
-        setHash("#holdings/" + p.id);
+        setHash(M().hash + p.id);
       } else {
         S.editing = false; ED = null;
         S.notice = "Saved" + (merged ? ": " + plural(merged, "duplicate row") + " merged." : ".");
@@ -1142,7 +1193,11 @@
   // ------------------------------------------------------------------ routes
   function show(changed, arg) {
     S.built = true;
-    const raw = String(arg || "");
+    let raw = String(arg || "");
+    const mk = raw.indexOf("us:") === 0 ? "us" : "nse";
+    if (mk === "us") raw = raw.slice(3);
+    if (S.mk !== mk) { S.doc = null; S.editing = false; S.keyForm = false; ED = null; S.targets = null; S.targetsFor = null; S.id = null; }
+    S.mk = mk;
     if (raw === "new") { S.req++; showNew(); focusTitle(); return; }
     const parts = raw.split("|");
     const id = ID_RE.test(parts[0]) ? parts[0] : null;
@@ -1156,7 +1211,7 @@
     const key = parts[1] && KEY_RE.test(parts[1]) ? parts[1] : null;
     if (key) {
       saveKey(id, key);
-      setHash("#holdings/" + id, true);                 // the key leaves the address bar and the history entry
+      setHash(M().hash + id, true);                     // the key leaves the address bar and the history entry
       S.notice = "Edit key kept on this browser. You can edit this portfolio.";
       verifyQuietly(id, key);
     }
@@ -1179,7 +1234,7 @@
     }
   }
   async function verifyQuietly(id, key) {
-    const r = await send("POST", "/api/holdings/" + id + "/verify", undefined, key);
+    const r = await send("POST", M().api + "/" + id + "/verify", undefined, key);
     if (r.ok && r.data.ok === false) {
       dropKey(id);
       S.notice = "The edit link's key does not match this portfolio, so editing stays off. Check that you copied the whole link.";
