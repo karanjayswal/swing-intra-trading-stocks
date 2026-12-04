@@ -1,0 +1,6104 @@
+{
+ "1d": {
+  "timeframe": {
+   "available": true,
+   "key": "1d",
+   "label": "1 day",
+   "kind": "near",
+   "odds_horizon": "1d",
+   "odds_cover": true,
+   "weights": {
+    "technical": 0.55,
+    "news": 0.2,
+    "big_money": 0.15,
+    "fundamentals": 0.1
+   },
+   "leans_on": "the chart (55%) and the news (20%)",
+   "order": [
+    "verdict",
+    "odds",
+    "chart",
+    "technical",
+    "news",
+    "analysts",
+    "outlook",
+    "big_money",
+    "fundamentals"
+   ],
+   "past": {
+    "available": true,
+    "label": "1 day",
+    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
+    "full_span": true,
+    "since": "2026-11-20",
+    "to": "2026-11-23",
+    "sessions": 1,
+    "span_years": 0.01,
+    "return_pct": -1.9,
+    "return_text": "-1.9%",
+    "yearly_pct": null,
+    "index": "NIFTY 50",
+    "index_return_pct": -1.7,
+    "index_yearly_pct": null,
+    "vs_index": "close to",
+    "tone": "info",
+    "high": 1377.5,
+    "high_date": "2026-11-20",
+    "low": 1351.0,
+    "low_date": "2026-11-23",
+    "from_high_pct": -1.9,
+    "biggest_fall": null,
+    "volatility_pct": null,
+    "index_volatility_pct": null,
+    "years": [],
+    "reasons": [
+     {
+      "tone": "info",
+      "key": "return",
+      "text": "-1.9% over the last 1 day, close to NIFTY 50's -1.7%."
+     }
+    ],
+    "text": "-1.9% over the last 1 day, close to NIFTY 50's -1.7%.",
+    "horizon": "1d"
+   },
+   "points": [
+    {
+     "tone": "info",
+     "key": "odds",
+     "text": "Under 3% chance of touching +5% (₹1,418.55) within 1 day; under 3% of closing the next session at or above it."
+    },
+    {
+     "tone": "info",
+     "key": "levels",
+     "text": "Half of similar past cases touched +0.9% (₹1,363.16) within 1 day; one in five reached +1.8% (₹1,375.32); half dipped 0.8% (₹1,340.19) at some point."
+    },
+    {
+     "tone": "good",
+     "key": "technical",
+     "text": "Chart Bullish (75/100), trend up; SMC structure bearish on the 15-minute chart (descriptive)."
+    },
+    {
+     "tone": "info",
+     "key": "news",
+     "text": "News Neutral (51/100) over the recent stories."
+    },
+    {
+     "tone": "info",
+     "key": "past",
+     "text": "-1.9% over the last 1 day, close to NIFTY 50's -1.7%."
+    }
+   ],
+   "text": "For 1 day: Under 3% chance of touching +5% (₹1,418.55) within 1 day; under 3% of closing the next session at or above it. The verdict for 1 day is Bullish; it leans on the chart (55%) and the news (20%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  },
+  "verdict": {
+   "label": "Bullish",
+   "lean": null,
+   "overall": 67.2,
+   "agreement": 31,
+   "agreement_label": "Low",
+   "horizon": "1d",
+   "pillars": {
+    "technical": {
+     "score": 75.0,
+     "weight": 0.55,
+     "weight_used": 0.55,
+     "label": "Bullish",
+     "used": true,
+     "why_not": null
+    },
+    "news": {
+     "score": 51.0,
+     "weight": 0.2,
+     "weight_used": 0.2,
+     "label": "Neutral",
+     "used": true,
+     "why_not": null
+    },
+    "big_money": {
+     "score": 60.0,
+     "weight": 0.15,
+     "weight_used": 0.15,
+     "label": "Supportive",
+     "used": true,
+     "why_not": null
+    },
+    "fundamentals": {
+     "score": 68.0,
+     "weight": 0.1,
+     "weight_used": 0.1,
+     "label": "Fair",
+     "used": true,
+     "why_not": null
+    }
+   },
+   "text": "Overall: Bullish · agreement Low (31/100). Weighted for 1 day: technical 55%, news 20%, big money 15%, fundamentals 10%.",
+   "conflict": null,
+   "missing": [],
+   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
+   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
+   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
+  },
+  "summary": {
+   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Time frame picked: 1 day. -1.9% over the last 1 day, close to NIFTY 50's -1.7%. Overall reading Bullish (agreement Low). Under 3% chance of touching +5% (₹1,418.55) within 1 day; under 3% of closing the next session at or above it. Chart Bullish (75/100), trend up. News Neutral (51/100): 6 stories in the last 12 days (18 Economic Times headlines and 5 NSE filings in 30 days; 5 procedural filings listed, not scored): neutral (51/100). Biggest driver: \"Reliance, Indian Oil, other Indian refiners race to secure oil tankers as freight costs rise\" (+0.5). Headlines are leads, not facts: open the story or the NSE filing before acting.",
+   "points": [
+    {
+     "tone": "neutral",
+     "text": "Past 1 day: -1.9%, close to NIFTY 50"
+    },
+    {
+     "tone": "positive",
+     "text": "Chart bullish, trend up"
+    },
+    {
+     "tone": "positive",
+     "text": "Analysts strongly in favour: 10 of 10 in favour"
+    },
+    {
+     "tone": "positive",
+     "text": "Results fair (68/100)"
+    }
+   ],
+   "about": {
+    "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms.",
+    "source": "Tickertape",
+    "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+    "sector": "Oil & Gas - Refining & Marketing"
+   },
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false,
+   "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+   "timeframe": {
+    "key": "1d",
+    "label": "1 day"
+   }
+  },
+  "odds": {
+   "available": true,
+   "method": "volatility-scaled pooled history (method V)",
+   "atr_pct": 2.2,
+   "close": 1351.0,
+   "as_of": "2026-11-23",
+   "horizons": [
+    {
+     "key": "1d",
+     "sessions": 1,
+     "label": "1 day",
+     "cases": 384000
+    },
+    {
+     "key": "1w",
+     "sessions": 5,
+     "label": "1 week",
+     "cases": 383000
+    },
+    {
+     "key": "2w",
+     "sessions": 10,
+     "label": "2 weeks",
+     "cases": 382000
+    },
+    {
+     "key": "1m",
+     "sessions": 21,
+     "label": "1 month",
+     "cases": 380000
+    },
+    {
+     "key": "3m",
+     "sessions": 63,
+     "label": "3 months",
+     "cases": 375000
+    }
+   ],
+   "touch_up": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.465,
+      "band": [
+       0.445,
+       0.485
+      ]
+     },
+     {
+      "pct": 2,
+      "p": 0.17,
+      "band": [
+       0.15,
+       0.19
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.073,
+      "band": [
+       0.053,
+       0.093
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.014,
+      "band": [
+       0.0,
+       0.034
+      ]
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.527,
+      "band": [
+       0.437,
+       0.497
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.361,
+      "band": [
+       0.341,
+       0.381
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.155,
+      "band": [
+       0.135,
+       0.175
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.049,
+      "band": [
+       0.029,
+       0.069
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.023,
+      "band": [
+       0.003,
+       0.043
+      ]
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.526,
+      "band": [
+       0.436,
+       0.496
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.306,
+      "band": [
+       0.286,
+       0.326
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.131,
+      "band": [
+       0.111,
+       0.151
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.074,
+      "band": [
+       0.054,
+       0.094
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.021,
+      "band": [
+       0.001,
+       0.041
+      ]
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.495,
+      "band": [
+       0.475,
+       0.515
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.289,
+      "band": [
+       0.269,
+       0.309
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.191,
+      "band": [
+       0.171,
+       0.211
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.077,
+      "band": [
+       0.057,
+       0.097
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.03,
+      "band": [
+       0.01,
+       0.05
+      ]
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.481,
+      "band": [
+       0.461,
+       0.501
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.302,
+      "band": [
+       0.282,
+       0.322
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.181,
+      "band": [
+       0.161,
+       0.201
+      ]
+     },
+     {
+      "pct": 30,
+      "p": 0.066,
+      "band": [
+       0.046,
+       0.086
+      ]
+     }
+    ]
+   },
+   "close_up": {
+    "1d": [
+     {
+      "pct": 0,
+      "p": 0.5
+     },
+     {
+      "pct": 1,
+      "p": 0.213
+     }
+    ],
+    "1w": [
+     {
+      "pct": 0,
+      "p": 0.517
+     },
+     {
+      "pct": 2,
+      "p": 0.264
+     },
+     {
+      "pct": 5,
+      "p": 0.075
+     }
+    ],
+    "2w": [
+     {
+      "pct": 0,
+      "p": 0.529
+     },
+     {
+      "pct": 3,
+      "p": 0.269
+     },
+     {
+      "pct": 5,
+      "p": 0.152
+     }
+    ],
+    "1m": [
+     {
+      "pct": 0,
+      "p": 0.548
+     },
+     {
+      "pct": 5,
+      "p": 0.26
+     },
+     {
+      "pct": 10,
+      "p": 0.098
+     }
+    ],
+    "3m": [
+     {
+      "pct": 0,
+      "p": 0.583
+     },
+     {
+      "pct": 10,
+      "p": 0.266
+     },
+     {
+      "pct": 20,
+      "p": 0.1
+     }
+    ]
+   },
+   "touch_down": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.41
+     },
+     {
+      "pct": 2,
+      "p": 0.141
+     },
+     {
+      "pct": 3,
+      "p": 0.053
+     },
+     {
+      "pct": 5,
+      "p": 0.009
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.469
+     },
+     {
+      "pct": 3,
+      "p": 0.304
+     },
+     {
+      "pct": 5,
+      "p": 0.116
+     },
+     {
+      "pct": 8,
+      "p": 0.029
+     },
+     {
+      "pct": 10,
+      "p": 0.012
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.452
+     },
+     {
+      "pct": 5,
+      "p": 0.236
+     },
+     {
+      "pct": 8,
+      "p": 0.084
+     },
+     {
+      "pct": 10,
+      "p": 0.041
+     },
+     {
+      "pct": 15,
+      "p": 0.009
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.39
+     },
+     {
+      "pct": 8,
+      "p": 0.186
+     },
+     {
+      "pct": 10,
+      "p": 0.114
+     },
+     {
+      "pct": 15,
+      "p": 0.035
+     },
+     {
+      "pct": 20,
+      "p": 0.012
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.296
+     },
+     {
+      "pct": 15,
+      "p": 0.144
+     },
+     {
+      "pct": 20,
+      "p": 0.068
+     },
+     {
+      "pct": 30,
+      "p": 0.015
+     }
+    ]
+   },
+   "confidence_upside": {
+    "1d": {
+     "80": 0.4,
+     "50": 0.9,
+     "20": 1.8,
+     "dip_50": 0.8
+    },
+    "1w": {
+     "80": 0.8,
+     "50": 2.1,
+     "20": 4.4,
+     "dip_50": 1.8
+    },
+    "2w": {
+     "80": 1.2,
+     "50": 3.2,
+     "20": 6.4,
+     "dip_50": 2.7
+    },
+    "1m": {
+     "80": 1.8,
+     "50": 4.9,
+     "20": 9.8,
+     "dip_50": 3.8
+    },
+    "3m": {
+     "80": 3.7,
+     "50": 9.6,
+     "20": 18.9,
+     "dip_50": 6.2
+    }
+   },
+   "direction": {
+    "1d": 0.5,
+    "1w": 0.517,
+    "2w": 0.529,
+    "1m": 0.548,
+    "3m": 0.583
+   },
+   "query": {
+    "pct": 5.0,
+    "horizon": "1d",
+    "p_touch": 0.015,
+    "p_close": 0.006,
+    "price": 1418.55,
+    "band": [
+     0.0,
+     0.035
+    ],
+    "cases": 384000,
+    "text": "Under 3% chance of touching +5% (₹1,418.55) within 1 day; under 3% of closing the next session at or above it.",
+    "default": true
+   },
+   "base_rate": {
+    "label": "a typical NIFTY 50 stock",
+    "touch_5pct_1w": 0.162,
+    "upside_80_1w": 0.7,
+    "text": "A typical NIFTY 50 stock: about 16% for +5% within a week (2024-2026)."
+   },
+   "calibration": {
+    "brier_skill_pct": {
+     "touch_3pct_1w": 6.2,
+     "touch_5pct_1w": 7.9
+    },
+    "years": "2016-2026",
+    "stocks": 152,
+    "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."
+   },
+   "notes": [
+    "3-month numbers are probably optimistic: built from stocks that are still listed today.",
+    "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
+    "Same tables for every NSE stock, scaled by Reliance Industries's own volatility (ATR 2.2% a day)."
+   ]
+  }
+ },
+ "1w": {
+  "timeframe": {
+   "available": true,
+   "key": "1w",
+   "label": "1 week",
+   "kind": "near",
+   "odds_horizon": "1w",
+   "odds_cover": true,
+   "weights": {
+    "technical": 0.55,
+    "news": 0.2,
+    "big_money": 0.15,
+    "fundamentals": 0.1
+   },
+   "leans_on": "the chart (55%) and the news (20%)",
+   "order": [
+    "verdict",
+    "odds",
+    "chart",
+    "technical",
+    "news",
+    "analysts",
+    "outlook",
+    "big_money",
+    "fundamentals"
+   ],
+   "past": {
+    "available": true,
+    "label": "1 week",
+    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
+    "full_span": true,
+    "since": "2026-11-16",
+    "to": "2026-11-23",
+    "sessions": 5,
+    "span_years": 0.02,
+    "return_pct": 0.5,
+    "return_text": "+0.5%",
+    "yearly_pct": null,
+    "index": "NIFTY 50",
+    "index_return_pct": 0.2,
+    "index_yearly_pct": null,
+    "vs_index": "close to",
+    "tone": "info",
+    "high": 1377.5,
+    "high_date": "2026-11-20",
+    "low": 1344.8,
+    "low_date": "2026-11-16",
+    "from_high_pct": -1.9,
+    "biggest_fall": null,
+    "volatility_pct": null,
+    "index_volatility_pct": null,
+    "years": [],
+    "reasons": [
+     {
+      "tone": "info",
+      "key": "return",
+      "text": "+0.5% over the last 1 week, close to NIFTY 50's +0.2%."
+     }
+    ],
+    "text": "+0.5% over the last 1 week, close to NIFTY 50's +0.2%.",
+    "horizon": "1w"
+   },
+   "points": [
+    {
+     "tone": "info",
+     "key": "odds",
+     "text": "About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it."
+    },
+    {
+     "tone": "info",
+     "key": "levels",
+     "text": "Half of similar past cases touched +2.1% (₹1,379.37) within 1 week; one in five reached +4.4% (₹1,410.44); half dipped 1.8% (₹1,326.68) at some point."
+    },
+    {
+     "tone": "good",
+     "key": "technical",
+     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+    },
+    {
+     "tone": "info",
+     "key": "news",
+     "text": "News Neutral (51/100) over the recent stories."
+    },
+    {
+     "tone": "info",
+     "key": "past",
+     "text": "+0.5% over the last 1 week, close to NIFTY 50's +0.2%."
+    }
+   ],
+   "text": "For 1 week: About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it. The verdict for 1 week is Bullish; it leans on the chart (55%) and the news (20%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  },
+  "verdict": {
+   "label": "Bullish",
+   "lean": null,
+   "overall": 67.2,
+   "agreement": 31,
+   "agreement_label": "Low",
+   "horizon": "1w",
+   "pillars": {
+    "technical": {
+     "score": 75.0,
+     "weight": 0.55,
+     "weight_used": 0.55,
+     "label": "Bullish",
+     "used": true,
+     "why_not": null
+    },
+    "news": {
+     "score": 51.0,
+     "weight": 0.2,
+     "weight_used": 0.2,
+     "label": "Neutral",
+     "used": true,
+     "why_not": null
+    },
+    "big_money": {
+     "score": 60.0,
+     "weight": 0.15,
+     "weight_used": 0.15,
+     "label": "Supportive",
+     "used": true,
+     "why_not": null
+    },
+    "fundamentals": {
+     "score": 68.0,
+     "weight": 0.1,
+     "weight_used": 0.1,
+     "label": "Fair",
+     "used": true,
+     "why_not": null
+    }
+   },
+   "text": "Overall: Bullish · agreement Low (31/100). Weighted for 1 week: technical 55%, news 20%, big money 15%, fundamentals 10%.",
+   "conflict": null,
+   "missing": [],
+   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
+   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
+   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
+  },
+  "summary": {
+   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Time frame picked: 1 week. +0.5% over the last 1 week, close to NIFTY 50's +0.2%. Overall reading Bullish (agreement Low). About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it. Chart Bullish (75/100), trend up. News Neutral (51/100): 6 stories in the last 12 days (18 Economic Times headlines and 5 NSE filings in 30 days; 5 procedural filings listed, not scored): neutral (51/100). Biggest driver: \"Reliance, Indian Oil, other Indian refiners race to secure oil tankers as freight costs rise\" (+0.5). Headlines are leads, not facts: open the story or the NSE filing before acting.",
+   "points": [
+    {
+     "tone": "neutral",
+     "text": "Past 1 week: +0.5%, close to NIFTY 50"
+    },
+    {
+     "tone": "positive",
+     "text": "Chart bullish, trend up"
+    },
+    {
+     "tone": "positive",
+     "text": "Analysts strongly in favour: 10 of 10 in favour"
+    },
+    {
+     "tone": "positive",
+     "text": "Results fair (68/100)"
+    }
+   ],
+   "about": {
+    "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms.",
+    "source": "Tickertape",
+    "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+    "sector": "Oil & Gas - Refining & Marketing"
+   },
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false,
+   "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+   "timeframe": {
+    "key": "1w",
+    "label": "1 week"
+   }
+  },
+  "odds": {
+   "available": true,
+   "method": "volatility-scaled pooled history (method V)",
+   "atr_pct": 2.2,
+   "close": 1351.0,
+   "as_of": "2026-11-23",
+   "horizons": [
+    {
+     "key": "1d",
+     "sessions": 1,
+     "label": "1 day",
+     "cases": 384000
+    },
+    {
+     "key": "1w",
+     "sessions": 5,
+     "label": "1 week",
+     "cases": 383000
+    },
+    {
+     "key": "2w",
+     "sessions": 10,
+     "label": "2 weeks",
+     "cases": 382000
+    },
+    {
+     "key": "1m",
+     "sessions": 21,
+     "label": "1 month",
+     "cases": 380000
+    },
+    {
+     "key": "3m",
+     "sessions": 63,
+     "label": "3 months",
+     "cases": 375000
+    }
+   ],
+   "touch_up": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.465,
+      "band": [
+       0.445,
+       0.485
+      ]
+     },
+     {
+      "pct": 2,
+      "p": 0.17,
+      "band": [
+       0.15,
+       0.19
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.073,
+      "band": [
+       0.053,
+       0.093
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.014,
+      "band": [
+       0.0,
+       0.034
+      ]
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.527,
+      "band": [
+       0.437,
+       0.497
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.361,
+      "band": [
+       0.341,
+       0.381
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.155,
+      "band": [
+       0.135,
+       0.175
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.049,
+      "band": [
+       0.029,
+       0.069
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.023,
+      "band": [
+       0.003,
+       0.043
+      ]
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.526,
+      "band": [
+       0.436,
+       0.496
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.306,
+      "band": [
+       0.286,
+       0.326
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.131,
+      "band": [
+       0.111,
+       0.151
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.074,
+      "band": [
+       0.054,
+       0.094
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.021,
+      "band": [
+       0.001,
+       0.041
+      ]
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.495,
+      "band": [
+       0.475,
+       0.515
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.289,
+      "band": [
+       0.269,
+       0.309
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.191,
+      "band": [
+       0.171,
+       0.211
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.077,
+      "band": [
+       0.057,
+       0.097
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.03,
+      "band": [
+       0.01,
+       0.05
+      ]
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.481,
+      "band": [
+       0.461,
+       0.501
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.302,
+      "band": [
+       0.282,
+       0.322
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.181,
+      "band": [
+       0.161,
+       0.201
+      ]
+     },
+     {
+      "pct": 30,
+      "p": 0.066,
+      "band": [
+       0.046,
+       0.086
+      ]
+     }
+    ]
+   },
+   "close_up": {
+    "1d": [
+     {
+      "pct": 0,
+      "p": 0.5
+     },
+     {
+      "pct": 1,
+      "p": 0.213
+     }
+    ],
+    "1w": [
+     {
+      "pct": 0,
+      "p": 0.517
+     },
+     {
+      "pct": 2,
+      "p": 0.264
+     },
+     {
+      "pct": 5,
+      "p": 0.075
+     }
+    ],
+    "2w": [
+     {
+      "pct": 0,
+      "p": 0.529
+     },
+     {
+      "pct": 3,
+      "p": 0.269
+     },
+     {
+      "pct": 5,
+      "p": 0.152
+     }
+    ],
+    "1m": [
+     {
+      "pct": 0,
+      "p": 0.548
+     },
+     {
+      "pct": 5,
+      "p": 0.26
+     },
+     {
+      "pct": 10,
+      "p": 0.098
+     }
+    ],
+    "3m": [
+     {
+      "pct": 0,
+      "p": 0.583
+     },
+     {
+      "pct": 10,
+      "p": 0.266
+     },
+     {
+      "pct": 20,
+      "p": 0.1
+     }
+    ]
+   },
+   "touch_down": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.41
+     },
+     {
+      "pct": 2,
+      "p": 0.141
+     },
+     {
+      "pct": 3,
+      "p": 0.053
+     },
+     {
+      "pct": 5,
+      "p": 0.009
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.469
+     },
+     {
+      "pct": 3,
+      "p": 0.304
+     },
+     {
+      "pct": 5,
+      "p": 0.116
+     },
+     {
+      "pct": 8,
+      "p": 0.029
+     },
+     {
+      "pct": 10,
+      "p": 0.012
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.452
+     },
+     {
+      "pct": 5,
+      "p": 0.236
+     },
+     {
+      "pct": 8,
+      "p": 0.084
+     },
+     {
+      "pct": 10,
+      "p": 0.041
+     },
+     {
+      "pct": 15,
+      "p": 0.009
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.39
+     },
+     {
+      "pct": 8,
+      "p": 0.186
+     },
+     {
+      "pct": 10,
+      "p": 0.114
+     },
+     {
+      "pct": 15,
+      "p": 0.035
+     },
+     {
+      "pct": 20,
+      "p": 0.012
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.296
+     },
+     {
+      "pct": 15,
+      "p": 0.144
+     },
+     {
+      "pct": 20,
+      "p": 0.068
+     },
+     {
+      "pct": 30,
+      "p": 0.015
+     }
+    ]
+   },
+   "confidence_upside": {
+    "1d": {
+     "80": 0.4,
+     "50": 0.9,
+     "20": 1.8,
+     "dip_50": 0.8
+    },
+    "1w": {
+     "80": 0.8,
+     "50": 2.1,
+     "20": 4.4,
+     "dip_50": 1.8
+    },
+    "2w": {
+     "80": 1.2,
+     "50": 3.2,
+     "20": 6.4,
+     "dip_50": 2.7
+    },
+    "1m": {
+     "80": 1.8,
+     "50": 4.9,
+     "20": 9.8,
+     "dip_50": 3.8
+    },
+    "3m": {
+     "80": 3.7,
+     "50": 9.6,
+     "20": 18.9,
+     "dip_50": 6.2
+    }
+   },
+   "direction": {
+    "1d": 0.5,
+    "1w": 0.517,
+    "2w": 0.529,
+    "1m": 0.548,
+    "3m": 0.583
+   },
+   "query": {
+    "pct": 5.0,
+    "horizon": "1w",
+    "p_touch": 0.155,
+    "p_close": 0.075,
+    "price": 1418.55,
+    "band": [
+     0.135,
+     0.175
+    ],
+    "cases": 383000,
+    "text": "About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it."
+   },
+   "base_rate": {
+    "label": "a typical NIFTY 50 stock",
+    "touch_5pct_1w": 0.162,
+    "upside_80_1w": 0.7,
+    "text": "A typical NIFTY 50 stock: about 16% for +5% within a week (2024-2026)."
+   },
+   "calibration": {
+    "brier_skill_pct": {
+     "touch_3pct_1w": 6.2,
+     "touch_5pct_1w": 7.9
+    },
+    "years": "2016-2026",
+    "stocks": 152,
+    "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."
+   },
+   "notes": [
+    "3-month numbers are probably optimistic: built from stocks that are still listed today.",
+    "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
+    "Same tables for every NSE stock, scaled by Reliance Industries's own volatility (ATR 2.2% a day)."
+   ]
+  }
+ },
+ "2w": {
+  "timeframe": {
+   "available": true,
+   "key": "2w",
+   "label": "2 weeks",
+   "kind": "near",
+   "odds_horizon": "2w",
+   "odds_cover": true,
+   "weights": {
+    "technical": 0.5,
+    "news": 0.2,
+    "big_money": 0.15,
+    "fundamentals": 0.15
+   },
+   "leans_on": "the chart (50%) and the news (20%)",
+   "order": [
+    "verdict",
+    "odds",
+    "chart",
+    "technical",
+    "news",
+    "analysts",
+    "outlook",
+    "big_money",
+    "fundamentals"
+   ],
+   "past": {
+    "available": true,
+    "label": "2 weeks",
+    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
+    "full_span": true,
+    "since": "2026-11-06",
+    "to": "2026-11-23",
+    "sessions": 10,
+    "span_years": 0.05,
+    "return_pct": 2.3,
+    "return_text": "+2.3%",
+    "yearly_pct": null,
+    "index": "NIFTY 50",
+    "index_return_pct": 1.3,
+    "index_yearly_pct": null,
+    "vs_index": "close to",
+    "tone": "info",
+    "high": 1377.5,
+    "high_date": "2026-11-20",
+    "low": 1320.0,
+    "low_date": "2026-11-06",
+    "from_high_pct": -1.9,
+    "biggest_fall": null,
+    "volatility_pct": null,
+    "index_volatility_pct": null,
+    "years": [],
+    "reasons": [
+     {
+      "tone": "info",
+      "key": "return",
+      "text": "+2.3% over the last 2 weeks, close to NIFTY 50's +1.3%."
+     }
+    ],
+    "text": "+2.3% over the last 2 weeks, close to NIFTY 50's +1.3%.",
+    "horizon": "2w"
+   },
+   "points": [
+    {
+     "tone": "info",
+     "key": "odds",
+     "text": "About 31% chance of touching +5% (₹1,418.55) within 2 weeks; about 15% of closing the two weeks at or above it."
+    },
+    {
+     "tone": "info",
+     "key": "levels",
+     "text": "Half of similar past cases touched +3.2% (₹1,394.23) within 2 weeks; one in five reached +6.4% (₹1,437.46); half dipped 2.7% (₹1,314.52) at some point."
+    },
+    {
+     "tone": "good",
+     "key": "technical",
+     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+    },
+    {
+     "tone": "info",
+     "key": "news",
+     "text": "News Neutral (51/100) over the recent stories."
+    },
+    {
+     "tone": "info",
+     "key": "past",
+     "text": "+2.3% over the last 2 weeks, close to NIFTY 50's +1.3%."
+    }
+   ],
+   "text": "For 2 weeks: About 31% chance of touching +5% (₹1,418.55) within 2 weeks; about 15% of closing the two weeks at or above it. The verdict for 2 weeks is Bullish; it leans on the chart (50%) and the news (20%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  },
+  "verdict": {
+   "label": "Bullish",
+   "lean": null,
+   "overall": 66.9,
+   "agreement": 30,
+   "agreement_label": "Low",
+   "horizon": "2w",
+   "pillars": {
+    "technical": {
+     "score": 75.0,
+     "weight": 0.5,
+     "weight_used": 0.5,
+     "label": "Bullish",
+     "used": true,
+     "why_not": null
+    },
+    "news": {
+     "score": 51.0,
+     "weight": 0.2,
+     "weight_used": 0.2,
+     "label": "Neutral",
+     "used": true,
+     "why_not": null
+    },
+    "big_money": {
+     "score": 60.0,
+     "weight": 0.15,
+     "weight_used": 0.15,
+     "label": "Supportive",
+     "used": true,
+     "why_not": null
+    },
+    "fundamentals": {
+     "score": 68.0,
+     "weight": 0.15,
+     "weight_used": 0.15,
+     "label": "Fair",
+     "used": true,
+     "why_not": null
+    }
+   },
+   "text": "Overall: Bullish · agreement Low (30/100). Weighted for 2 weeks: technical 50%, news 20%, big money 15%, fundamentals 15%.",
+   "conflict": null,
+   "missing": [],
+   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
+   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
+   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
+  },
+  "summary": {
+   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Time frame picked: 2 weeks. +2.3% over the last 2 weeks, close to NIFTY 50's +1.3%. Overall reading Bullish (agreement Low). About 31% chance of touching +5% (₹1,418.55) within 2 weeks; about 15% of closing the two weeks at or above it. Chart Bullish (75/100), trend up. News Neutral (51/100): 6 stories in the last 12 days (18 Economic Times headlines and 5 NSE filings in 30 days; 5 procedural filings listed, not scored): neutral (51/100). Biggest driver: \"Reliance, Indian Oil, other Indian refiners race to secure oil tankers as freight costs rise\" (+0.5). Headlines are leads, not facts: open the story or the NSE filing before acting.",
+   "points": [
+    {
+     "tone": "neutral",
+     "text": "Past 2 weeks: +2.3%, close to NIFTY 50"
+    },
+    {
+     "tone": "positive",
+     "text": "Chart bullish, trend up"
+    },
+    {
+     "tone": "positive",
+     "text": "Analysts strongly in favour: 10 of 10 in favour"
+    },
+    {
+     "tone": "positive",
+     "text": "Results fair (68/100)"
+    }
+   ],
+   "about": {
+    "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms.",
+    "source": "Tickertape",
+    "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+    "sector": "Oil & Gas - Refining & Marketing"
+   },
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false,
+   "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+   "timeframe": {
+    "key": "2w",
+    "label": "2 weeks"
+   }
+  },
+  "odds": {
+   "available": true,
+   "method": "volatility-scaled pooled history (method V)",
+   "atr_pct": 2.2,
+   "close": 1351.0,
+   "as_of": "2026-11-23",
+   "horizons": [
+    {
+     "key": "1d",
+     "sessions": 1,
+     "label": "1 day",
+     "cases": 384000
+    },
+    {
+     "key": "1w",
+     "sessions": 5,
+     "label": "1 week",
+     "cases": 383000
+    },
+    {
+     "key": "2w",
+     "sessions": 10,
+     "label": "2 weeks",
+     "cases": 382000
+    },
+    {
+     "key": "1m",
+     "sessions": 21,
+     "label": "1 month",
+     "cases": 380000
+    },
+    {
+     "key": "3m",
+     "sessions": 63,
+     "label": "3 months",
+     "cases": 375000
+    }
+   ],
+   "touch_up": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.465,
+      "band": [
+       0.445,
+       0.485
+      ]
+     },
+     {
+      "pct": 2,
+      "p": 0.17,
+      "band": [
+       0.15,
+       0.19
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.073,
+      "band": [
+       0.053,
+       0.093
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.014,
+      "band": [
+       0.0,
+       0.034
+      ]
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.527,
+      "band": [
+       0.437,
+       0.497
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.361,
+      "band": [
+       0.341,
+       0.381
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.155,
+      "band": [
+       0.135,
+       0.175
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.049,
+      "band": [
+       0.029,
+       0.069
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.023,
+      "band": [
+       0.003,
+       0.043
+      ]
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.526,
+      "band": [
+       0.436,
+       0.496
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.306,
+      "band": [
+       0.286,
+       0.326
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.131,
+      "band": [
+       0.111,
+       0.151
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.074,
+      "band": [
+       0.054,
+       0.094
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.021,
+      "band": [
+       0.001,
+       0.041
+      ]
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.495,
+      "band": [
+       0.475,
+       0.515
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.289,
+      "band": [
+       0.269,
+       0.309
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.191,
+      "band": [
+       0.171,
+       0.211
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.077,
+      "band": [
+       0.057,
+       0.097
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.03,
+      "band": [
+       0.01,
+       0.05
+      ]
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.481,
+      "band": [
+       0.461,
+       0.501
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.302,
+      "band": [
+       0.282,
+       0.322
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.181,
+      "band": [
+       0.161,
+       0.201
+      ]
+     },
+     {
+      "pct": 30,
+      "p": 0.066,
+      "band": [
+       0.046,
+       0.086
+      ]
+     }
+    ]
+   },
+   "close_up": {
+    "1d": [
+     {
+      "pct": 0,
+      "p": 0.5
+     },
+     {
+      "pct": 1,
+      "p": 0.213
+     }
+    ],
+    "1w": [
+     {
+      "pct": 0,
+      "p": 0.517
+     },
+     {
+      "pct": 2,
+      "p": 0.264
+     },
+     {
+      "pct": 5,
+      "p": 0.075
+     }
+    ],
+    "2w": [
+     {
+      "pct": 0,
+      "p": 0.529
+     },
+     {
+      "pct": 3,
+      "p": 0.269
+     },
+     {
+      "pct": 5,
+      "p": 0.152
+     }
+    ],
+    "1m": [
+     {
+      "pct": 0,
+      "p": 0.548
+     },
+     {
+      "pct": 5,
+      "p": 0.26
+     },
+     {
+      "pct": 10,
+      "p": 0.098
+     }
+    ],
+    "3m": [
+     {
+      "pct": 0,
+      "p": 0.583
+     },
+     {
+      "pct": 10,
+      "p": 0.266
+     },
+     {
+      "pct": 20,
+      "p": 0.1
+     }
+    ]
+   },
+   "touch_down": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.41
+     },
+     {
+      "pct": 2,
+      "p": 0.141
+     },
+     {
+      "pct": 3,
+      "p": 0.053
+     },
+     {
+      "pct": 5,
+      "p": 0.009
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.469
+     },
+     {
+      "pct": 3,
+      "p": 0.304
+     },
+     {
+      "pct": 5,
+      "p": 0.116
+     },
+     {
+      "pct": 8,
+      "p": 0.029
+     },
+     {
+      "pct": 10,
+      "p": 0.012
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.452
+     },
+     {
+      "pct": 5,
+      "p": 0.236
+     },
+     {
+      "pct": 8,
+      "p": 0.084
+     },
+     {
+      "pct": 10,
+      "p": 0.041
+     },
+     {
+      "pct": 15,
+      "p": 0.009
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.39
+     },
+     {
+      "pct": 8,
+      "p": 0.186
+     },
+     {
+      "pct": 10,
+      "p": 0.114
+     },
+     {
+      "pct": 15,
+      "p": 0.035
+     },
+     {
+      "pct": 20,
+      "p": 0.012
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.296
+     },
+     {
+      "pct": 15,
+      "p": 0.144
+     },
+     {
+      "pct": 20,
+      "p": 0.068
+     },
+     {
+      "pct": 30,
+      "p": 0.015
+     }
+    ]
+   },
+   "confidence_upside": {
+    "1d": {
+     "80": 0.4,
+     "50": 0.9,
+     "20": 1.8,
+     "dip_50": 0.8
+    },
+    "1w": {
+     "80": 0.8,
+     "50": 2.1,
+     "20": 4.4,
+     "dip_50": 1.8
+    },
+    "2w": {
+     "80": 1.2,
+     "50": 3.2,
+     "20": 6.4,
+     "dip_50": 2.7
+    },
+    "1m": {
+     "80": 1.8,
+     "50": 4.9,
+     "20": 9.8,
+     "dip_50": 3.8
+    },
+    "3m": {
+     "80": 3.7,
+     "50": 9.6,
+     "20": 18.9,
+     "dip_50": 6.2
+    }
+   },
+   "direction": {
+    "1d": 0.5,
+    "1w": 0.517,
+    "2w": 0.529,
+    "1m": 0.548,
+    "3m": 0.583
+   },
+   "query": {
+    "pct": 5.0,
+    "horizon": "2w",
+    "p_touch": 0.307,
+    "p_close": 0.153,
+    "price": 1418.55,
+    "band": [
+     0.287,
+     0.327
+    ],
+    "cases": 382000,
+    "text": "About 31% chance of touching +5% (₹1,418.55) within 2 weeks; about 15% of closing the two weeks at or above it.",
+    "default": true
+   },
+   "base_rate": {
+    "label": "a typical NIFTY 50 stock",
+    "touch_5pct_1w": 0.162,
+    "upside_80_1w": 0.7,
+    "text": "A typical NIFTY 50 stock: about 16% for +5% within a week (2024-2026)."
+   },
+   "calibration": {
+    "brier_skill_pct": {
+     "touch_3pct_1w": 6.2,
+     "touch_5pct_1w": 7.9
+    },
+    "years": "2016-2026",
+    "stocks": 152,
+    "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."
+   },
+   "notes": [
+    "3-month numbers are probably optimistic: built from stocks that are still listed today.",
+    "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
+    "Same tables for every NSE stock, scaled by Reliance Industries's own volatility (ATR 2.2% a day)."
+   ]
+  }
+ },
+ "1m": {
+  "timeframe": {
+   "available": true,
+   "key": "1m",
+   "label": "1 month",
+   "kind": "mid",
+   "odds_horizon": "1m",
+   "odds_cover": true,
+   "weights": {
+    "technical": 0.4,
+    "news": 0.15,
+    "big_money": 0.2,
+    "fundamentals": 0.25
+   },
+   "leans_on": "the chart (40%) and the fundamentals (25%)",
+   "order": [
+    "verdict",
+    "odds",
+    "analysts",
+    "outlook",
+    "chart",
+    "technical",
+    "fundamentals",
+    "news",
+    "big_money"
+   ],
+   "past": {
+    "available": true,
+    "label": "1 month",
+    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
+    "full_span": true,
+    "since": "2026-10-22",
+    "to": "2026-11-23",
+    "sessions": 21,
+    "span_years": 0.09,
+    "return_pct": 14.1,
+    "return_text": "+14.1%",
+    "yearly_pct": null,
+    "index": "NIFTY 50",
+    "index_return_pct": 11.7,
+    "index_yearly_pct": null,
+    "vs_index": "ahead of",
+    "tone": "good",
+    "high": 1377.5,
+    "high_date": "2026-11-20",
+    "low": 1158.0,
+    "low_date": "2026-10-28",
+    "from_high_pct": -1.9,
+    "biggest_fall": {
+     "pct": -3.6,
+     "from_date": "2026-10-26",
+     "from_price": 1201.8,
+     "to_date": "2026-10-28",
+     "to_price": 1158.0,
+     "recovered": true
+    },
+    "volatility_pct": 41.1,
+    "index_volatility_pct": 15.5,
+    "years": [],
+    "reasons": [
+     {
+      "tone": "good",
+      "key": "return",
+      "text": "+14.1% over the last 1 month, ahead of NIFTY 50's +11.7%."
+     },
+     {
+      "tone": "info",
+      "key": "fall",
+      "text": "Biggest fall in that time 3.6%, from ₹1,201.80 (26 Oct 2026) to ₹1,158.00 (28 Oct 2026); the price is back above that high."
+     },
+     {
+      "tone": "warn",
+      "key": "volatility",
+      "text": "Volatility 41% a year (NIFTY 50: 15%)."
+     }
+    ],
+    "text": "+14.1% over the last 1 month, ahead of NIFTY 50's +11.7%. Biggest fall in that time 3.6%, from ₹1,201.80 (26 Oct 2026) to ₹1,158.00 (28 Oct 2026); the price is back above that high.",
+    "horizon": "1m"
+   },
+   "points": [
+    {
+     "tone": "info",
+     "key": "odds",
+     "text": "About 50% chance of touching +5% (₹1,418.55) within 1 month; about 26% of closing the month at or above it."
+    },
+    {
+     "tone": "info",
+     "key": "levels",
+     "text": "Half of similar past cases touched +4.9% (₹1,417.20) within 1 month; one in five reached +9.8% (₹1,483.40); half dipped 3.8% (₹1,299.66) at some point."
+    },
+    {
+     "tone": "good",
+     "key": "technical",
+     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+    },
+    {
+     "tone": "good",
+     "key": "past",
+     "text": "+14.1% over the last 1 month, ahead of NIFTY 50's +11.7%."
+    }
+   ],
+   "text": "For 1 month: About 50% chance of touching +5% (₹1,418.55) within 1 month; about 26% of closing the month at or above it. The verdict for 1 month is Bullish; it leans on the chart (40%) and the fundamentals (25%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  },
+  "verdict": {
+   "label": "Bullish",
+   "lean": null,
+   "overall": 66.7,
+   "agreement": 31,
+   "agreement_label": "Low",
+   "horizon": "1m",
+   "pillars": {
+    "technical": {
+     "score": 75.0,
+     "weight": 0.4,
+     "weight_used": 0.4,
+     "label": "Bullish",
+     "used": true,
+     "why_not": null
+    },
+    "news": {
+     "score": 51.0,
+     "weight": 0.15,
+     "weight_used": 0.15,
+     "label": "Neutral",
+     "used": true,
+     "why_not": null
+    },
+    "big_money": {
+     "score": 60.0,
+     "weight": 0.2,
+     "weight_used": 0.2,
+     "label": "Supportive",
+     "used": true,
+     "why_not": null
+    },
+    "fundamentals": {
+     "score": 68.0,
+     "weight": 0.25,
+     "weight_used": 0.25,
+     "label": "Fair",
+     "used": true,
+     "why_not": null
+    }
+   },
+   "text": "Overall: Bullish · agreement Low (31/100). Weighted for 1 month: technical 40%, news 15%, big money 20%, fundamentals 25%.",
+   "conflict": null,
+   "missing": [],
+   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
+   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
+   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
+  },
+  "summary": {
+   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Time frame picked: 1 month. +14.1% over the last 1 month, ahead of NIFTY 50's +11.7%. Overall reading Bullish (agreement Low). About 50% chance of touching +5% (₹1,418.55) within 1 month; about 26% of closing the month at or above it. Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 10 in favour, 0 neutral, 0 against. Median target ₹1,540.00 (+14.0%). Chart Bullish (75/100), trend up.",
+   "points": [
+    {
+     "tone": "positive",
+     "text": "Past 1 month: +14.1%, ahead of NIFTY 50"
+    },
+    {
+     "tone": "positive",
+     "text": "Chart bullish, trend up"
+    },
+    {
+     "tone": "positive",
+     "text": "Analysts strongly in favour: 10 of 10 in favour"
+    },
+    {
+     "tone": "positive",
+     "text": "Results fair (68/100)"
+    }
+   ],
+   "about": {
+    "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms.",
+    "source": "Tickertape",
+    "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+    "sector": "Oil & Gas - Refining & Marketing"
+   },
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false,
+   "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+   "timeframe": {
+    "key": "1m",
+    "label": "1 month"
+   }
+  },
+  "odds": {
+   "available": true,
+   "method": "volatility-scaled pooled history (method V)",
+   "atr_pct": 2.2,
+   "close": 1351.0,
+   "as_of": "2026-11-23",
+   "horizons": [
+    {
+     "key": "1d",
+     "sessions": 1,
+     "label": "1 day",
+     "cases": 384000
+    },
+    {
+     "key": "1w",
+     "sessions": 5,
+     "label": "1 week",
+     "cases": 383000
+    },
+    {
+     "key": "2w",
+     "sessions": 10,
+     "label": "2 weeks",
+     "cases": 382000
+    },
+    {
+     "key": "1m",
+     "sessions": 21,
+     "label": "1 month",
+     "cases": 380000
+    },
+    {
+     "key": "3m",
+     "sessions": 63,
+     "label": "3 months",
+     "cases": 375000
+    }
+   ],
+   "touch_up": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.465,
+      "band": [
+       0.445,
+       0.485
+      ]
+     },
+     {
+      "pct": 2,
+      "p": 0.17,
+      "band": [
+       0.15,
+       0.19
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.073,
+      "band": [
+       0.053,
+       0.093
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.014,
+      "band": [
+       0.0,
+       0.034
+      ]
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.527,
+      "band": [
+       0.437,
+       0.497
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.361,
+      "band": [
+       0.341,
+       0.381
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.155,
+      "band": [
+       0.135,
+       0.175
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.049,
+      "band": [
+       0.029,
+       0.069
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.023,
+      "band": [
+       0.003,
+       0.043
+      ]
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.526,
+      "band": [
+       0.436,
+       0.496
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.306,
+      "band": [
+       0.286,
+       0.326
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.131,
+      "band": [
+       0.111,
+       0.151
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.074,
+      "band": [
+       0.054,
+       0.094
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.021,
+      "band": [
+       0.001,
+       0.041
+      ]
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.495,
+      "band": [
+       0.475,
+       0.515
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.289,
+      "band": [
+       0.269,
+       0.309
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.191,
+      "band": [
+       0.171,
+       0.211
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.077,
+      "band": [
+       0.057,
+       0.097
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.03,
+      "band": [
+       0.01,
+       0.05
+      ]
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.481,
+      "band": [
+       0.461,
+       0.501
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.302,
+      "band": [
+       0.282,
+       0.322
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.181,
+      "band": [
+       0.161,
+       0.201
+      ]
+     },
+     {
+      "pct": 30,
+      "p": 0.066,
+      "band": [
+       0.046,
+       0.086
+      ]
+     }
+    ]
+   },
+   "close_up": {
+    "1d": [
+     {
+      "pct": 0,
+      "p": 0.5
+     },
+     {
+      "pct": 1,
+      "p": 0.213
+     }
+    ],
+    "1w": [
+     {
+      "pct": 0,
+      "p": 0.517
+     },
+     {
+      "pct": 2,
+      "p": 0.264
+     },
+     {
+      "pct": 5,
+      "p": 0.075
+     }
+    ],
+    "2w": [
+     {
+      "pct": 0,
+      "p": 0.529
+     },
+     {
+      "pct": 3,
+      "p": 0.269
+     },
+     {
+      "pct": 5,
+      "p": 0.152
+     }
+    ],
+    "1m": [
+     {
+      "pct": 0,
+      "p": 0.548
+     },
+     {
+      "pct": 5,
+      "p": 0.26
+     },
+     {
+      "pct": 10,
+      "p": 0.098
+     }
+    ],
+    "3m": [
+     {
+      "pct": 0,
+      "p": 0.583
+     },
+     {
+      "pct": 10,
+      "p": 0.266
+     },
+     {
+      "pct": 20,
+      "p": 0.1
+     }
+    ]
+   },
+   "touch_down": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.41
+     },
+     {
+      "pct": 2,
+      "p": 0.141
+     },
+     {
+      "pct": 3,
+      "p": 0.053
+     },
+     {
+      "pct": 5,
+      "p": 0.009
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.469
+     },
+     {
+      "pct": 3,
+      "p": 0.304
+     },
+     {
+      "pct": 5,
+      "p": 0.116
+     },
+     {
+      "pct": 8,
+      "p": 0.029
+     },
+     {
+      "pct": 10,
+      "p": 0.012
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.452
+     },
+     {
+      "pct": 5,
+      "p": 0.236
+     },
+     {
+      "pct": 8,
+      "p": 0.084
+     },
+     {
+      "pct": 10,
+      "p": 0.041
+     },
+     {
+      "pct": 15,
+      "p": 0.009
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.39
+     },
+     {
+      "pct": 8,
+      "p": 0.186
+     },
+     {
+      "pct": 10,
+      "p": 0.114
+     },
+     {
+      "pct": 15,
+      "p": 0.035
+     },
+     {
+      "pct": 20,
+      "p": 0.012
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.296
+     },
+     {
+      "pct": 15,
+      "p": 0.144
+     },
+     {
+      "pct": 20,
+      "p": 0.068
+     },
+     {
+      "pct": 30,
+      "p": 0.015
+     }
+    ]
+   },
+   "confidence_upside": {
+    "1d": {
+     "80": 0.4,
+     "50": 0.9,
+     "20": 1.8,
+     "dip_50": 0.8
+    },
+    "1w": {
+     "80": 0.8,
+     "50": 2.1,
+     "20": 4.4,
+     "dip_50": 1.8
+    },
+    "2w": {
+     "80": 1.2,
+     "50": 3.2,
+     "20": 6.4,
+     "dip_50": 2.7
+    },
+    "1m": {
+     "80": 1.8,
+     "50": 4.9,
+     "20": 9.8,
+     "dip_50": 3.8
+    },
+    "3m": {
+     "80": 3.7,
+     "50": 9.6,
+     "20": 18.9,
+     "dip_50": 6.2
+    }
+   },
+   "direction": {
+    "1d": 0.5,
+    "1w": 0.517,
+    "2w": 0.529,
+    "1m": 0.548,
+    "3m": 0.583
+   },
+   "query": {
+    "pct": 5.0,
+    "horizon": "1m",
+    "p_touch": 0.496,
+    "p_close": 0.26,
+    "price": 1418.55,
+    "band": [
+     0.476,
+     0.516
+    ],
+    "cases": 380000,
+    "text": "About 50% chance of touching +5% (₹1,418.55) within 1 month; about 26% of closing the month at or above it.",
+    "default": true
+   },
+   "base_rate": {
+    "label": "a typical NIFTY 50 stock",
+    "touch_5pct_1w": 0.162,
+    "upside_80_1w": 0.7,
+    "text": "A typical NIFTY 50 stock: about 16% for +5% within a week (2024-2026)."
+   },
+   "calibration": {
+    "brier_skill_pct": {
+     "touch_3pct_1w": 6.2,
+     "touch_5pct_1w": 7.9
+    },
+    "years": "2016-2026",
+    "stocks": 152,
+    "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."
+   },
+   "notes": [
+    "3-month numbers are probably optimistic: built from stocks that are still listed today.",
+    "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
+    "Same tables for every NSE stock, scaled by Reliance Industries's own volatility (ATR 2.2% a day)."
+   ]
+  }
+ },
+ "3m": {
+  "timeframe": {
+   "available": true,
+   "key": "3m",
+   "label": "3 months",
+   "kind": "mid",
+   "odds_horizon": "3m",
+   "odds_cover": true,
+   "weights": {
+    "technical": 0.25,
+    "news": 0.1,
+    "big_money": 0.25,
+    "fundamentals": 0.4
+   },
+   "leans_on": "the fundamentals (40%) and the chart (25%)",
+   "order": [
+    "verdict",
+    "odds",
+    "analysts",
+    "outlook",
+    "chart",
+    "technical",
+    "fundamentals",
+    "news",
+    "big_money"
+   ],
+   "past": {
+    "available": true,
+    "label": "3 months",
+    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
+    "full_span": true,
+    "since": "2026-08-20",
+    "to": "2026-11-23",
+    "sessions": 63,
+    "span_years": 0.26,
+    "return_pct": 2.9,
+    "return_text": "+2.9%",
+    "yearly_pct": null,
+    "index": "NIFTY 50",
+    "index_return_pct": 4.6,
+    "index_yearly_pct": null,
+    "vs_index": "close to",
+    "tone": "info",
+    "high": 1377.5,
+    "high_date": "2026-11-20",
+    "low": 1158.0,
+    "low_date": "2026-10-28",
+    "from_high_pct": -1.9,
+    "biggest_fall": {
+     "pct": -12.4,
+     "from_date": "2026-09-04",
+     "from_price": 1322.0,
+     "to_date": "2026-10-28",
+     "to_price": 1158.0,
+     "recovered": true
+    },
+    "volatility_pct": 30.0,
+    "index_volatility_pct": 14.3,
+    "years": [],
+    "reasons": [
+     {
+      "tone": "info",
+      "key": "return",
+      "text": "+2.9% over the last 3 months, close to NIFTY 50's +4.6%."
+     },
+     {
+      "tone": "info",
+      "key": "fall",
+      "text": "Biggest fall in that time 12.4%, from ₹1,322.00 (4 Sep 2026) to ₹1,158.00 (28 Oct 2026); the price is back above that high."
+     },
+     {
+      "tone": "warn",
+      "key": "volatility",
+      "text": "Volatility 30% a year (NIFTY 50: 14%)."
+     }
+    ],
+    "text": "+2.9% over the last 3 months, close to NIFTY 50's +4.6%. Biggest fall in that time 12.4%, from ₹1,322.00 (4 Sep 2026) to ₹1,158.00 (28 Oct 2026); the price is back above that high.",
+    "horizon": "3m"
+   },
+   "points": [
+    {
+     "tone": "info",
+     "key": "odds",
+     "text": "About 73% chance of touching +5% (₹1,418.55) within 3 months; about 41% of closing the three months at or above it."
+    },
+    {
+     "tone": "info",
+     "key": "levels",
+     "text": "Half of similar past cases touched +9.6% (₹1,480.70) within 3 months; one in five reached +18.9% (₹1,606.34); half dipped 6.2% (₹1,267.24) at some point."
+    },
+    {
+     "tone": "good",
+     "key": "technical",
+     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+    },
+    {
+     "tone": "info",
+     "key": "past",
+     "text": "+2.9% over the last 3 months, close to NIFTY 50's +4.6%."
+    }
+   ],
+   "text": "For 3 months: About 73% chance of touching +5% (₹1,418.55) within 3 months; about 41% of closing the three months at or above it. The verdict for 3 months is Bullish; it leans on the fundamentals (40%) and the chart (25%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  },
+  "verdict": {
+   "label": "Bullish",
+   "lean": null,
+   "overall": 66.0,
+   "agreement": 30,
+   "agreement_label": "Low",
+   "horizon": "3m",
+   "pillars": {
+    "technical": {
+     "score": 75.0,
+     "weight": 0.25,
+     "weight_used": 0.25,
+     "label": "Bullish",
+     "used": true,
+     "why_not": null
+    },
+    "news": {
+     "score": 51.0,
+     "weight": 0.1,
+     "weight_used": 0.1,
+     "label": "Neutral",
+     "used": true,
+     "why_not": null
+    },
+    "big_money": {
+     "score": 60.0,
+     "weight": 0.25,
+     "weight_used": 0.25,
+     "label": "Supportive",
+     "used": true,
+     "why_not": null
+    },
+    "fundamentals": {
+     "score": 68.0,
+     "weight": 0.4,
+     "weight_used": 0.4,
+     "label": "Fair",
+     "used": true,
+     "why_not": null
+    }
+   },
+   "text": "Overall: Bullish · agreement Low (30/100). Weighted for 3 months: technical 25%, news 10%, big money 25%, fundamentals 40%.",
+   "conflict": null,
+   "missing": [],
+   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
+   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
+   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
+  },
+  "summary": {
+   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Time frame picked: 3 months. +2.9% over the last 3 months, close to NIFTY 50's +4.6%. Overall reading Bullish (agreement Low). About 73% chance of touching +5% (₹1,418.55) within 3 months; about 41% of closing the three months at or above it. Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 10 in favour, 0 neutral, 0 against. Median target ₹1,540.00 (+14.0%). Chart Bullish (75/100), trend up.",
+   "points": [
+    {
+     "tone": "neutral",
+     "text": "Past 3 months: +2.9%, close to NIFTY 50"
+    },
+    {
+     "tone": "positive",
+     "text": "Chart bullish, trend up"
+    },
+    {
+     "tone": "positive",
+     "text": "Analysts strongly in favour: 10 of 10 in favour"
+    },
+    {
+     "tone": "positive",
+     "text": "Results fair (68/100)"
+    }
+   ],
+   "about": {
+    "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms.",
+    "source": "Tickertape",
+    "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+    "sector": "Oil & Gas - Refining & Marketing"
+   },
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false,
+   "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+   "timeframe": {
+    "key": "3m",
+    "label": "3 months"
+   }
+  },
+  "odds": {
+   "available": true,
+   "method": "volatility-scaled pooled history (method V)",
+   "atr_pct": 2.2,
+   "close": 1351.0,
+   "as_of": "2026-11-23",
+   "horizons": [
+    {
+     "key": "1d",
+     "sessions": 1,
+     "label": "1 day",
+     "cases": 384000
+    },
+    {
+     "key": "1w",
+     "sessions": 5,
+     "label": "1 week",
+     "cases": 383000
+    },
+    {
+     "key": "2w",
+     "sessions": 10,
+     "label": "2 weeks",
+     "cases": 382000
+    },
+    {
+     "key": "1m",
+     "sessions": 21,
+     "label": "1 month",
+     "cases": 380000
+    },
+    {
+     "key": "3m",
+     "sessions": 63,
+     "label": "3 months",
+     "cases": 375000
+    }
+   ],
+   "touch_up": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.465,
+      "band": [
+       0.445,
+       0.485
+      ]
+     },
+     {
+      "pct": 2,
+      "p": 0.17,
+      "band": [
+       0.15,
+       0.19
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.073,
+      "band": [
+       0.053,
+       0.093
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.014,
+      "band": [
+       0.0,
+       0.034
+      ]
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.527,
+      "band": [
+       0.437,
+       0.497
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.361,
+      "band": [
+       0.341,
+       0.381
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.155,
+      "band": [
+       0.135,
+       0.175
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.049,
+      "band": [
+       0.029,
+       0.069
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.023,
+      "band": [
+       0.003,
+       0.043
+      ]
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.526,
+      "band": [
+       0.436,
+       0.496
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.306,
+      "band": [
+       0.286,
+       0.326
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.131,
+      "band": [
+       0.111,
+       0.151
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.074,
+      "band": [
+       0.054,
+       0.094
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.021,
+      "band": [
+       0.001,
+       0.041
+      ]
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.495,
+      "band": [
+       0.475,
+       0.515
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.289,
+      "band": [
+       0.269,
+       0.309
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.191,
+      "band": [
+       0.171,
+       0.211
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.077,
+      "band": [
+       0.057,
+       0.097
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.03,
+      "band": [
+       0.01,
+       0.05
+      ]
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.481,
+      "band": [
+       0.461,
+       0.501
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.302,
+      "band": [
+       0.282,
+       0.322
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.181,
+      "band": [
+       0.161,
+       0.201
+      ]
+     },
+     {
+      "pct": 30,
+      "p": 0.066,
+      "band": [
+       0.046,
+       0.086
+      ]
+     }
+    ]
+   },
+   "close_up": {
+    "1d": [
+     {
+      "pct": 0,
+      "p": 0.5
+     },
+     {
+      "pct": 1,
+      "p": 0.213
+     }
+    ],
+    "1w": [
+     {
+      "pct": 0,
+      "p": 0.517
+     },
+     {
+      "pct": 2,
+      "p": 0.264
+     },
+     {
+      "pct": 5,
+      "p": 0.075
+     }
+    ],
+    "2w": [
+     {
+      "pct": 0,
+      "p": 0.529
+     },
+     {
+      "pct": 3,
+      "p": 0.269
+     },
+     {
+      "pct": 5,
+      "p": 0.152
+     }
+    ],
+    "1m": [
+     {
+      "pct": 0,
+      "p": 0.548
+     },
+     {
+      "pct": 5,
+      "p": 0.26
+     },
+     {
+      "pct": 10,
+      "p": 0.098
+     }
+    ],
+    "3m": [
+     {
+      "pct": 0,
+      "p": 0.583
+     },
+     {
+      "pct": 10,
+      "p": 0.266
+     },
+     {
+      "pct": 20,
+      "p": 0.1
+     }
+    ]
+   },
+   "touch_down": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.41
+     },
+     {
+      "pct": 2,
+      "p": 0.141
+     },
+     {
+      "pct": 3,
+      "p": 0.053
+     },
+     {
+      "pct": 5,
+      "p": 0.009
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.469
+     },
+     {
+      "pct": 3,
+      "p": 0.304
+     },
+     {
+      "pct": 5,
+      "p": 0.116
+     },
+     {
+      "pct": 8,
+      "p": 0.029
+     },
+     {
+      "pct": 10,
+      "p": 0.012
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.452
+     },
+     {
+      "pct": 5,
+      "p": 0.236
+     },
+     {
+      "pct": 8,
+      "p": 0.084
+     },
+     {
+      "pct": 10,
+      "p": 0.041
+     },
+     {
+      "pct": 15,
+      "p": 0.009
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.39
+     },
+     {
+      "pct": 8,
+      "p": 0.186
+     },
+     {
+      "pct": 10,
+      "p": 0.114
+     },
+     {
+      "pct": 15,
+      "p": 0.035
+     },
+     {
+      "pct": 20,
+      "p": 0.012
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.296
+     },
+     {
+      "pct": 15,
+      "p": 0.144
+     },
+     {
+      "pct": 20,
+      "p": 0.068
+     },
+     {
+      "pct": 30,
+      "p": 0.015
+     }
+    ]
+   },
+   "confidence_upside": {
+    "1d": {
+     "80": 0.4,
+     "50": 0.9,
+     "20": 1.8,
+     "dip_50": 0.8
+    },
+    "1w": {
+     "80": 0.8,
+     "50": 2.1,
+     "20": 4.4,
+     "dip_50": 1.8
+    },
+    "2w": {
+     "80": 1.2,
+     "50": 3.2,
+     "20": 6.4,
+     "dip_50": 2.7
+    },
+    "1m": {
+     "80": 1.8,
+     "50": 4.9,
+     "20": 9.8,
+     "dip_50": 3.8
+    },
+    "3m": {
+     "80": 3.7,
+     "50": 9.6,
+     "20": 18.9,
+     "dip_50": 6.2
+    }
+   },
+   "direction": {
+    "1d": 0.5,
+    "1w": 0.517,
+    "2w": 0.529,
+    "1m": 0.548,
+    "3m": 0.583
+   },
+   "query": {
+    "pct": 5.0,
+    "horizon": "3m",
+    "p_touch": 0.732,
+    "p_close": 0.413,
+    "price": 1418.55,
+    "band": [
+     0.642,
+     0.702
+    ],
+    "cases": 375000,
+    "text": "About 73% chance of touching +5% (₹1,418.55) within 3 months; about 41% of closing the three months at or above it.",
+    "default": true
+   },
+   "base_rate": {
+    "label": "a typical NIFTY 50 stock",
+    "touch_5pct_1w": 0.162,
+    "upside_80_1w": 0.7,
+    "text": "A typical NIFTY 50 stock: about 16% for +5% within a week (2024-2026)."
+   },
+   "calibration": {
+    "brier_skill_pct": {
+     "touch_3pct_1w": 6.2,
+     "touch_5pct_1w": 7.9
+    },
+    "years": "2016-2026",
+    "stocks": 152,
+    "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."
+   },
+   "notes": [
+    "3-month numbers are probably optimistic: built from stocks that are still listed today.",
+    "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
+    "Same tables for every NSE stock, scaled by Reliance Industries's own volatility (ATR 2.2% a day)."
+   ]
+  }
+ },
+ "6m": {
+  "timeframe": {
+   "available": true,
+   "key": "6m",
+   "label": "6 months",
+   "kind": "long",
+   "odds_horizon": "3m",
+   "odds_cover": false,
+   "weights": {
+    "technical": 0.2,
+    "news": 0.1,
+    "big_money": 0.25,
+    "fundamentals": 0.45
+   },
+   "leans_on": "the fundamentals (45%) and big money (25%)",
+   "order": [
+    "verdict",
+    "outlook",
+    "fundamentals",
+    "analysts",
+    "big_money",
+    "odds",
+    "chart",
+    "technical",
+    "news"
+   ],
+   "past": {
+    "available": true,
+    "label": "6 months",
+    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
+    "full_span": true,
+    "since": "2026-05-21",
+    "to": "2026-11-23",
+    "sessions": 126,
+    "span_years": 0.51,
+    "return_pct": 0.1,
+    "return_text": "+0.1%",
+    "yearly_pct": null,
+    "index": "NIFTY 50",
+    "index_return_pct": 7.2,
+    "index_yearly_pct": null,
+    "vs_index": "behind",
+    "tone": "warn",
+    "high": 1377.5,
+    "high_date": "2026-11-20",
+    "low": 1158.0,
+    "low_date": "2026-10-28",
+    "from_high_pct": -1.9,
+    "biggest_fall": {
+     "pct": -15.3,
+     "from_date": "2026-05-25",
+     "from_price": 1367.0,
+     "to_date": "2026-10-28",
+     "to_price": 1158.0,
+     "recovered": false
+    },
+    "volatility_pct": 24.8,
+    "index_volatility_pct": 12.8,
+    "years": [],
+    "reasons": [
+     {
+      "tone": "warn",
+      "key": "return",
+      "text": "+0.1% over the last 6 months, behind NIFTY 50's +7.2%."
+     },
+     {
+      "tone": "info",
+      "key": "fall",
+      "text": "Biggest fall in that time 15.3%, from ₹1,367.00 (25 May 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high."
+     },
+     {
+      "tone": "warn",
+      "key": "volatility",
+      "text": "Volatility 25% a year (NIFTY 50: 13%)."
+     }
+    ],
+    "text": "+0.1% over the last 6 months, behind NIFTY 50's +7.2%. Biggest fall in that time 15.3%, from ₹1,367.00 (25 May 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high.",
+    "horizon": "6m"
+   },
+   "points": [
+    {
+     "tone": "warn",
+     "key": "past_return",
+     "text": "+0.1% over the last 6 months, behind NIFTY 50's +7.2%."
+    },
+    {
+     "tone": "info",
+     "key": "past_fall",
+     "text": "Biggest fall in that time 15.3%, from ₹1,367.00 (25 May 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high."
+    },
+    {
+     "tone": "warn",
+     "key": "past_volatility",
+     "text": "Volatility 25% a year (NIFTY 50: 13%)."
+    },
+    {
+     "tone": "info",
+     "key": "long_term",
+     "text": "Long-term record: Mixed record: 1 of 6 measures favourable, 1 unfavourable."
+    },
+    {
+     "tone": "good",
+     "key": "fundamentals",
+     "text": "Fundamentals 68 of 100 (Fair): Revenue +28.6% on the same quarter a year earlier (Q2 FY27, consolidated)."
+    },
+    {
+     "tone": "info",
+     "key": "target",
+     "text": "The median target ₹1,540.00 (+14.0%): beyond the 3 months the odds cover; about 32% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 27%. Brokers usually set targets 12 months ahead."
+    },
+    {
+     "tone": "info",
+     "key": "levels",
+     "text": "The odds stop at 3 months: half of similar past cases touched +9.6% (₹1,480.70) within 3 months; one in five reached +18.9% (₹1,606.34); half dipped 6.2% (₹1,267.24) at some point."
+    }
+   ],
+   "text": "For 6 months: the chances on this page reach 3 months at most, so this time frame is read from the past and the filings. Over that length of time: +0.1% over the last 6 months, behind NIFTY 50's +7.2%. The verdict for 6 months is Bullish; it leans on the fundamentals (45%) and big money (25%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  },
+  "verdict": {
+   "label": "Bullish",
+   "lean": null,
+   "overall": 65.7,
+   "agreement": 30,
+   "agreement_label": "Low",
+   "horizon": "6m",
+   "pillars": {
+    "technical": {
+     "score": 75.0,
+     "weight": 0.2,
+     "weight_used": 0.2,
+     "label": "Bullish",
+     "used": true,
+     "why_not": null
+    },
+    "news": {
+     "score": 51.0,
+     "weight": 0.1,
+     "weight_used": 0.1,
+     "label": "Neutral",
+     "used": true,
+     "why_not": null
+    },
+    "big_money": {
+     "score": 60.0,
+     "weight": 0.25,
+     "weight_used": 0.25,
+     "label": "Supportive",
+     "used": true,
+     "why_not": null
+    },
+    "fundamentals": {
+     "score": 68.0,
+     "weight": 0.45,
+     "weight_used": 0.45,
+     "label": "Fair",
+     "used": true,
+     "why_not": null
+    }
+   },
+   "text": "Overall: Bullish · agreement Low (30/100). Weighted for 6 months: technical 20%, news 10%, big money 25%, fundamentals 45%.",
+   "conflict": null,
+   "missing": [],
+   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
+   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
+   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
+  },
+  "summary": {
+   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Time frame picked: 6 months (the page has no chance beyond 3 months). Over the same length of time in the past: +0.1% over the last 6 months, behind NIFTY 50's +7.2%. Biggest fall in that time 15.3%, from ₹1,367.00 (25 May 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high. Overall reading Bullish (agreement Low). Long-term record: Mixed record: 1 of 6 measures favourable, 1 unfavourable. Fundamentals Fair (68/100): Revenue +28.6% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 10 in favour, 0 neutral, 0 against. Median target ₹1,540.00 (+14.0%).",
+   "points": [
+    {
+     "tone": "negative",
+     "text": "Past 6 months: +0.1%, behind NIFTY 50"
+    },
+    {
+     "tone": "positive",
+     "text": "Results fair (68/100)"
+    },
+    {
+     "tone": "positive",
+     "text": "Analysts strongly in favour: 10 of 10 in favour"
+    }
+   ],
+   "about": {
+    "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms.",
+    "source": "Tickertape",
+    "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+    "sector": "Oil & Gas - Refining & Marketing"
+   },
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false,
+   "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+   "timeframe": {
+    "key": "6m",
+    "label": "6 months"
+   }
+  },
+  "odds": {
+   "available": true,
+   "method": "volatility-scaled pooled history (method V)",
+   "atr_pct": 2.2,
+   "close": 1351.0,
+   "as_of": "2026-11-23",
+   "horizons": [
+    {
+     "key": "1d",
+     "sessions": 1,
+     "label": "1 day",
+     "cases": 384000
+    },
+    {
+     "key": "1w",
+     "sessions": 5,
+     "label": "1 week",
+     "cases": 383000
+    },
+    {
+     "key": "2w",
+     "sessions": 10,
+     "label": "2 weeks",
+     "cases": 382000
+    },
+    {
+     "key": "1m",
+     "sessions": 21,
+     "label": "1 month",
+     "cases": 380000
+    },
+    {
+     "key": "3m",
+     "sessions": 63,
+     "label": "3 months",
+     "cases": 375000
+    }
+   ],
+   "touch_up": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.465,
+      "band": [
+       0.445,
+       0.485
+      ]
+     },
+     {
+      "pct": 2,
+      "p": 0.17,
+      "band": [
+       0.15,
+       0.19
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.073,
+      "band": [
+       0.053,
+       0.093
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.014,
+      "band": [
+       0.0,
+       0.034
+      ]
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.527,
+      "band": [
+       0.437,
+       0.497
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.361,
+      "band": [
+       0.341,
+       0.381
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.155,
+      "band": [
+       0.135,
+       0.175
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.049,
+      "band": [
+       0.029,
+       0.069
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.023,
+      "band": [
+       0.003,
+       0.043
+      ]
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.526,
+      "band": [
+       0.436,
+       0.496
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.306,
+      "band": [
+       0.286,
+       0.326
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.131,
+      "band": [
+       0.111,
+       0.151
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.074,
+      "band": [
+       0.054,
+       0.094
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.021,
+      "band": [
+       0.001,
+       0.041
+      ]
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.495,
+      "band": [
+       0.475,
+       0.515
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.289,
+      "band": [
+       0.269,
+       0.309
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.191,
+      "band": [
+       0.171,
+       0.211
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.077,
+      "band": [
+       0.057,
+       0.097
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.03,
+      "band": [
+       0.01,
+       0.05
+      ]
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.481,
+      "band": [
+       0.461,
+       0.501
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.302,
+      "band": [
+       0.282,
+       0.322
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.181,
+      "band": [
+       0.161,
+       0.201
+      ]
+     },
+     {
+      "pct": 30,
+      "p": 0.066,
+      "band": [
+       0.046,
+       0.086
+      ]
+     }
+    ]
+   },
+   "close_up": {
+    "1d": [
+     {
+      "pct": 0,
+      "p": 0.5
+     },
+     {
+      "pct": 1,
+      "p": 0.213
+     }
+    ],
+    "1w": [
+     {
+      "pct": 0,
+      "p": 0.517
+     },
+     {
+      "pct": 2,
+      "p": 0.264
+     },
+     {
+      "pct": 5,
+      "p": 0.075
+     }
+    ],
+    "2w": [
+     {
+      "pct": 0,
+      "p": 0.529
+     },
+     {
+      "pct": 3,
+      "p": 0.269
+     },
+     {
+      "pct": 5,
+      "p": 0.152
+     }
+    ],
+    "1m": [
+     {
+      "pct": 0,
+      "p": 0.548
+     },
+     {
+      "pct": 5,
+      "p": 0.26
+     },
+     {
+      "pct": 10,
+      "p": 0.098
+     }
+    ],
+    "3m": [
+     {
+      "pct": 0,
+      "p": 0.583
+     },
+     {
+      "pct": 10,
+      "p": 0.266
+     },
+     {
+      "pct": 20,
+      "p": 0.1
+     }
+    ]
+   },
+   "touch_down": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.41
+     },
+     {
+      "pct": 2,
+      "p": 0.141
+     },
+     {
+      "pct": 3,
+      "p": 0.053
+     },
+     {
+      "pct": 5,
+      "p": 0.009
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.469
+     },
+     {
+      "pct": 3,
+      "p": 0.304
+     },
+     {
+      "pct": 5,
+      "p": 0.116
+     },
+     {
+      "pct": 8,
+      "p": 0.029
+     },
+     {
+      "pct": 10,
+      "p": 0.012
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.452
+     },
+     {
+      "pct": 5,
+      "p": 0.236
+     },
+     {
+      "pct": 8,
+      "p": 0.084
+     },
+     {
+      "pct": 10,
+      "p": 0.041
+     },
+     {
+      "pct": 15,
+      "p": 0.009
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.39
+     },
+     {
+      "pct": 8,
+      "p": 0.186
+     },
+     {
+      "pct": 10,
+      "p": 0.114
+     },
+     {
+      "pct": 15,
+      "p": 0.035
+     },
+     {
+      "pct": 20,
+      "p": 0.012
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.296
+     },
+     {
+      "pct": 15,
+      "p": 0.144
+     },
+     {
+      "pct": 20,
+      "p": 0.068
+     },
+     {
+      "pct": 30,
+      "p": 0.015
+     }
+    ]
+   },
+   "confidence_upside": {
+    "1d": {
+     "80": 0.4,
+     "50": 0.9,
+     "20": 1.8,
+     "dip_50": 0.8
+    },
+    "1w": {
+     "80": 0.8,
+     "50": 2.1,
+     "20": 4.4,
+     "dip_50": 1.8
+    },
+    "2w": {
+     "80": 1.2,
+     "50": 3.2,
+     "20": 6.4,
+     "dip_50": 2.7
+    },
+    "1m": {
+     "80": 1.8,
+     "50": 4.9,
+     "20": 9.8,
+     "dip_50": 3.8
+    },
+    "3m": {
+     "80": 3.7,
+     "50": 9.6,
+     "20": 18.9,
+     "dip_50": 6.2
+    }
+   },
+   "direction": {
+    "1d": 0.5,
+    "1w": 0.517,
+    "2w": 0.529,
+    "1m": 0.548,
+    "3m": 0.583
+   },
+   "query": {
+    "pct": 5.0,
+    "horizon": "3m",
+    "p_touch": 0.732,
+    "p_close": 0.413,
+    "price": 1418.55,
+    "band": [
+     0.642,
+     0.702
+    ],
+    "cases": 375000,
+    "text": "About 73% chance of touching +5% (₹1,418.55) within 3 months; about 41% of closing the three months at or above it.",
+    "default": true,
+    "asked_horizon": "6m"
+   },
+   "base_rate": {
+    "label": "a typical NIFTY 50 stock",
+    "touch_5pct_1w": 0.162,
+    "upside_80_1w": 0.7,
+    "text": "A typical NIFTY 50 stock: about 16% for +5% within a week (2024-2026)."
+   },
+   "calibration": {
+    "brier_skill_pct": {
+     "touch_3pct_1w": 6.2,
+     "touch_5pct_1w": 7.9
+    },
+    "years": "2016-2026",
+    "stocks": 152,
+    "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."
+   },
+   "notes": [
+    "3-month numbers are probably optimistic: built from stocks that are still listed today.",
+    "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
+    "Same tables for every NSE stock, scaled by Reliance Industries's own volatility (ATR 2.2% a day)."
+   ],
+   "horizon_note": "You picked 6 months. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card reads the longer span from the past."
+  }
+ },
+ "1y": {
+  "timeframe": {
+   "available": true,
+   "key": "1y",
+   "label": "1 year",
+   "kind": "long",
+   "odds_horizon": "3m",
+   "odds_cover": false,
+   "weights": {
+    "technical": 0.15,
+    "news": 0.05,
+    "big_money": 0.25,
+    "fundamentals": 0.55
+   },
+   "leans_on": "the fundamentals (55%) and big money (25%)",
+   "order": [
+    "verdict",
+    "outlook",
+    "fundamentals",
+    "analysts",
+    "big_money",
+    "odds",
+    "chart",
+    "technical",
+    "news"
+   ],
+   "past": {
+    "available": true,
+    "label": "1 year",
+    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
+    "full_span": true,
+    "since": "2025-11-13",
+    "to": "2026-11-23",
+    "sessions": 252,
+    "span_years": 1.03,
+    "return_pct": -10.6,
+    "return_text": "-10.6%",
+    "yearly_pct": -10.3,
+    "index": "NIFTY 50",
+    "index_return_pct": -2.0,
+    "index_yearly_pct": -2.0,
+    "vs_index": "behind",
+    "tone": "warn",
+    "high": 1592.3,
+    "high_date": "2026-01-02",
+    "low": 1158.0,
+    "low_date": "2026-10-28",
+    "from_high_pct": -15.2,
+    "biggest_fall": {
+     "pct": -27.3,
+     "from_date": "2026-01-02",
+     "from_price": 1592.3,
+     "to_date": "2026-10-28",
+     "to_price": 1158.0,
+     "recovered": false
+    },
+    "volatility_pct": 23.9,
+    "index_volatility_pct": 14.4,
+    "years": [],
+    "reasons": [
+     {
+      "tone": "warn",
+      "key": "return",
+      "text": "-10.6% over the past year, behind NIFTY 50's -2.0%."
+     },
+     {
+      "tone": "info",
+      "key": "fall",
+      "text": "Biggest fall in that time 27.3%, from ₹1,592.30 (2 Jan 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high."
+     },
+     {
+      "tone": "info",
+      "key": "volatility",
+      "text": "Volatility 24% a year (NIFTY 50: 14%)."
+     }
+    ],
+    "text": "-10.6% over the past year, behind NIFTY 50's -2.0%. Biggest fall in that time 27.3%, from ₹1,592.30 (2 Jan 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high.",
+    "horizon": "1y"
+   },
+   "points": [
+    {
+     "tone": "warn",
+     "key": "past_return",
+     "text": "-10.6% over the past year, behind NIFTY 50's -2.0%."
+    },
+    {
+     "tone": "info",
+     "key": "past_fall",
+     "text": "Biggest fall in that time 27.3%, from ₹1,592.30 (2 Jan 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high."
+    },
+    {
+     "tone": "info",
+     "key": "past_volatility",
+     "text": "Volatility 24% a year (NIFTY 50: 14%)."
+    },
+    {
+     "tone": "info",
+     "key": "long_term",
+     "text": "Long-term record: Mixed record: 1 of 6 measures favourable, 1 unfavourable."
+    },
+    {
+     "tone": "good",
+     "key": "fundamentals",
+     "text": "Fundamentals 68 of 100 (Fair): Revenue +28.6% on the same quarter a year earlier (Q2 FY27, consolidated)."
+    },
+    {
+     "tone": "info",
+     "key": "target",
+     "text": "The median target ₹1,540.00 (+14.0%): beyond the 3 months the odds cover; about 32% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 27%. Brokers usually set targets 12 months ahead."
+    },
+    {
+     "tone": "info",
+     "key": "levels",
+     "text": "The odds stop at 3 months: half of similar past cases touched +9.6% (₹1,480.70) within 3 months; one in five reached +18.9% (₹1,606.34); half dipped 6.2% (₹1,267.24) at some point."
+    }
+   ],
+   "text": "For 1 year: the chances on this page reach 3 months at most, so this time frame is read from the past and the filings. Over that length of time: -10.6% over the past year, behind NIFTY 50's -2.0%. The verdict for 1 year is Bullish; it leans on the fundamentals (55%) and big money (25%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  },
+  "verdict": {
+   "label": "Bullish",
+   "lean": null,
+   "overall": 66.2,
+   "agreement": 32,
+   "agreement_label": "Low",
+   "horizon": "1y",
+   "pillars": {
+    "technical": {
+     "score": 75.0,
+     "weight": 0.15,
+     "weight_used": 0.15,
+     "label": "Bullish",
+     "used": true,
+     "why_not": null
+    },
+    "news": {
+     "score": 51.0,
+     "weight": 0.05,
+     "weight_used": 0.05,
+     "label": "Neutral",
+     "used": true,
+     "why_not": null
+    },
+    "big_money": {
+     "score": 60.0,
+     "weight": 0.25,
+     "weight_used": 0.25,
+     "label": "Supportive",
+     "used": true,
+     "why_not": null
+    },
+    "fundamentals": {
+     "score": 68.0,
+     "weight": 0.55,
+     "weight_used": 0.55,
+     "label": "Fair",
+     "used": true,
+     "why_not": null
+    }
+   },
+   "text": "Overall: Bullish · agreement Low (32/100). Weighted for 1 year: technical 15%, news 5%, big money 25%, fundamentals 55%.",
+   "conflict": null,
+   "missing": [],
+   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
+   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
+   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
+  },
+  "summary": {
+   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Time frame picked: 1 year (the page has no chance beyond 3 months). Over the same length of time in the past: -10.6% over the past year, behind NIFTY 50's -2.0%. Biggest fall in that time 27.3%, from ₹1,592.30 (2 Jan 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high. Overall reading Bullish (agreement Low). Long-term record: Mixed record: 1 of 6 measures favourable, 1 unfavourable. Fundamentals Fair (68/100): Revenue +28.6% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 10 in favour, 0 neutral, 0 against. Median target ₹1,540.00 (+14.0%).",
+   "points": [
+    {
+     "tone": "negative",
+     "text": "Past 1 year: -10.6%, behind NIFTY 50"
+    },
+    {
+     "tone": "positive",
+     "text": "Results fair (68/100)"
+    },
+    {
+     "tone": "positive",
+     "text": "Analysts strongly in favour: 10 of 10 in favour"
+    }
+   ],
+   "about": {
+    "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms.",
+    "source": "Tickertape",
+    "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+    "sector": "Oil & Gas - Refining & Marketing"
+   },
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false,
+   "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+   "timeframe": {
+    "key": "1y",
+    "label": "1 year"
+   }
+  },
+  "odds": {
+   "available": true,
+   "method": "volatility-scaled pooled history (method V)",
+   "atr_pct": 2.2,
+   "close": 1351.0,
+   "as_of": "2026-11-23",
+   "horizons": [
+    {
+     "key": "1d",
+     "sessions": 1,
+     "label": "1 day",
+     "cases": 384000
+    },
+    {
+     "key": "1w",
+     "sessions": 5,
+     "label": "1 week",
+     "cases": 383000
+    },
+    {
+     "key": "2w",
+     "sessions": 10,
+     "label": "2 weeks",
+     "cases": 382000
+    },
+    {
+     "key": "1m",
+     "sessions": 21,
+     "label": "1 month",
+     "cases": 380000
+    },
+    {
+     "key": "3m",
+     "sessions": 63,
+     "label": "3 months",
+     "cases": 375000
+    }
+   ],
+   "touch_up": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.465,
+      "band": [
+       0.445,
+       0.485
+      ]
+     },
+     {
+      "pct": 2,
+      "p": 0.17,
+      "band": [
+       0.15,
+       0.19
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.073,
+      "band": [
+       0.053,
+       0.093
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.014,
+      "band": [
+       0.0,
+       0.034
+      ]
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.527,
+      "band": [
+       0.437,
+       0.497
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.361,
+      "band": [
+       0.341,
+       0.381
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.155,
+      "band": [
+       0.135,
+       0.175
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.049,
+      "band": [
+       0.029,
+       0.069
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.023,
+      "band": [
+       0.003,
+       0.043
+      ]
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.526,
+      "band": [
+       0.436,
+       0.496
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.306,
+      "band": [
+       0.286,
+       0.326
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.131,
+      "band": [
+       0.111,
+       0.151
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.074,
+      "band": [
+       0.054,
+       0.094
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.021,
+      "band": [
+       0.001,
+       0.041
+      ]
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.495,
+      "band": [
+       0.475,
+       0.515
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.289,
+      "band": [
+       0.269,
+       0.309
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.191,
+      "band": [
+       0.171,
+       0.211
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.077,
+      "band": [
+       0.057,
+       0.097
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.03,
+      "band": [
+       0.01,
+       0.05
+      ]
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.481,
+      "band": [
+       0.461,
+       0.501
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.302,
+      "band": [
+       0.282,
+       0.322
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.181,
+      "band": [
+       0.161,
+       0.201
+      ]
+     },
+     {
+      "pct": 30,
+      "p": 0.066,
+      "band": [
+       0.046,
+       0.086
+      ]
+     }
+    ]
+   },
+   "close_up": {
+    "1d": [
+     {
+      "pct": 0,
+      "p": 0.5
+     },
+     {
+      "pct": 1,
+      "p": 0.213
+     }
+    ],
+    "1w": [
+     {
+      "pct": 0,
+      "p": 0.517
+     },
+     {
+      "pct": 2,
+      "p": 0.264
+     },
+     {
+      "pct": 5,
+      "p": 0.075
+     }
+    ],
+    "2w": [
+     {
+      "pct": 0,
+      "p": 0.529
+     },
+     {
+      "pct": 3,
+      "p": 0.269
+     },
+     {
+      "pct": 5,
+      "p": 0.152
+     }
+    ],
+    "1m": [
+     {
+      "pct": 0,
+      "p": 0.548
+     },
+     {
+      "pct": 5,
+      "p": 0.26
+     },
+     {
+      "pct": 10,
+      "p": 0.098
+     }
+    ],
+    "3m": [
+     {
+      "pct": 0,
+      "p": 0.583
+     },
+     {
+      "pct": 10,
+      "p": 0.266
+     },
+     {
+      "pct": 20,
+      "p": 0.1
+     }
+    ]
+   },
+   "touch_down": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.41
+     },
+     {
+      "pct": 2,
+      "p": 0.141
+     },
+     {
+      "pct": 3,
+      "p": 0.053
+     },
+     {
+      "pct": 5,
+      "p": 0.009
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.469
+     },
+     {
+      "pct": 3,
+      "p": 0.304
+     },
+     {
+      "pct": 5,
+      "p": 0.116
+     },
+     {
+      "pct": 8,
+      "p": 0.029
+     },
+     {
+      "pct": 10,
+      "p": 0.012
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.452
+     },
+     {
+      "pct": 5,
+      "p": 0.236
+     },
+     {
+      "pct": 8,
+      "p": 0.084
+     },
+     {
+      "pct": 10,
+      "p": 0.041
+     },
+     {
+      "pct": 15,
+      "p": 0.009
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.39
+     },
+     {
+      "pct": 8,
+      "p": 0.186
+     },
+     {
+      "pct": 10,
+      "p": 0.114
+     },
+     {
+      "pct": 15,
+      "p": 0.035
+     },
+     {
+      "pct": 20,
+      "p": 0.012
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.296
+     },
+     {
+      "pct": 15,
+      "p": 0.144
+     },
+     {
+      "pct": 20,
+      "p": 0.068
+     },
+     {
+      "pct": 30,
+      "p": 0.015
+     }
+    ]
+   },
+   "confidence_upside": {
+    "1d": {
+     "80": 0.4,
+     "50": 0.9,
+     "20": 1.8,
+     "dip_50": 0.8
+    },
+    "1w": {
+     "80": 0.8,
+     "50": 2.1,
+     "20": 4.4,
+     "dip_50": 1.8
+    },
+    "2w": {
+     "80": 1.2,
+     "50": 3.2,
+     "20": 6.4,
+     "dip_50": 2.7
+    },
+    "1m": {
+     "80": 1.8,
+     "50": 4.9,
+     "20": 9.8,
+     "dip_50": 3.8
+    },
+    "3m": {
+     "80": 3.7,
+     "50": 9.6,
+     "20": 18.9,
+     "dip_50": 6.2
+    }
+   },
+   "direction": {
+    "1d": 0.5,
+    "1w": 0.517,
+    "2w": 0.529,
+    "1m": 0.548,
+    "3m": 0.583
+   },
+   "query": {
+    "pct": 5.0,
+    "horizon": "3m",
+    "p_touch": 0.732,
+    "p_close": 0.413,
+    "price": 1418.55,
+    "band": [
+     0.642,
+     0.702
+    ],
+    "cases": 375000,
+    "text": "About 73% chance of touching +5% (₹1,418.55) within 3 months; about 41% of closing the three months at or above it.",
+    "default": true,
+    "asked_horizon": "1y"
+   },
+   "base_rate": {
+    "label": "a typical NIFTY 50 stock",
+    "touch_5pct_1w": 0.162,
+    "upside_80_1w": 0.7,
+    "text": "A typical NIFTY 50 stock: about 16% for +5% within a week (2024-2026)."
+   },
+   "calibration": {
+    "brier_skill_pct": {
+     "touch_3pct_1w": 6.2,
+     "touch_5pct_1w": 7.9
+    },
+    "years": "2016-2026",
+    "stocks": 152,
+    "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."
+   },
+   "notes": [
+    "3-month numbers are probably optimistic: built from stocks that are still listed today.",
+    "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
+    "Same tables for every NSE stock, scaled by Reliance Industries's own volatility (ATR 2.2% a day)."
+   ],
+   "horizon_note": "You picked 1 year. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card reads the longer span from the past."
+  }
+ },
+ "3y": {
+  "timeframe": {
+   "available": true,
+   "key": "3y",
+   "label": "3 years",
+   "kind": "long",
+   "odds_horizon": "3m",
+   "odds_cover": false,
+   "weights": {
+    "technical": 0.1,
+    "news": 0.05,
+    "big_money": 0.2,
+    "fundamentals": 0.65
+   },
+   "leans_on": "the fundamentals (65%) and big money (20%)",
+   "order": [
+    "verdict",
+    "outlook",
+    "fundamentals",
+    "analysts",
+    "big_money",
+    "odds",
+    "chart",
+    "technical",
+    "news"
+   ],
+   "past": {
+    "available": true,
+    "label": "3 years",
+    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
+    "full_span": false,
+    "since": "2024-11-21",
+    "to": "2026-11-23",
+    "sessions": 493,
+    "span_years": 2.0,
+    "return_pct": 10.5,
+    "return_text": "+10.5%",
+    "yearly_pct": 5.1,
+    "index": "NIFTY 50",
+    "index_return_pct": 8.6,
+    "index_yearly_pct": 4.2,
+    "vs_index": "close to",
+    "tone": "info",
+    "high": 1592.3,
+    "high_date": "2026-01-02",
+    "low": 1158.0,
+    "low_date": "2026-10-28",
+    "from_high_pct": -15.2,
+    "biggest_fall": {
+     "pct": -27.3,
+     "from_date": "2026-01-02",
+     "from_price": 1592.3,
+     "to_date": "2026-10-28",
+     "to_price": 1158.0,
+     "recovered": false
+    },
+    "volatility_pct": 22.3,
+    "index_volatility_pct": 13.5,
+    "years": [
+     {
+      "from": "2024-11-21",
+      "to": "2025-11-13",
+      "return_pct": 23.5,
+      "index_return_pct": 10.8
+     },
+     {
+      "from": "2025-11-13",
+      "to": "2026-11-23",
+      "return_pct": -10.6,
+      "index_return_pct": -2.0
+     }
+    ],
+    "reasons": [
+     {
+      "tone": "info",
+      "key": "return",
+      "text": "+10.5% since 21 Nov 2024 (+5.1% a year), close to NIFTY 50's +8.6% (+4.2% a year)."
+     },
+     {
+      "tone": "info",
+      "key": "short_history",
+      "text": "Only about 2 years of prices came back, not the full 3 years."
+     },
+     {
+      "tone": "info",
+      "key": "fall",
+      "text": "Biggest fall in that time 27.3%, from ₹1,592.30 (2 Jan 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high."
+     },
+     {
+      "tone": "info",
+      "key": "years",
+      "text": "Higher in 1 of 2 years; ahead of NIFTY 50 in 1 of 2 (each year counted back from 23 Nov 2026)."
+     },
+     {
+      "tone": "info",
+      "key": "volatility",
+      "text": "Volatility 22% a year (NIFTY 50: 14%)."
+     }
+    ],
+    "text": "+10.5% since 21 Nov 2024 (+5.1% a year), close to NIFTY 50's +8.6% (+4.2% a year). Only about 2 years of prices came back, not the full 3 years.",
+    "horizon": "3y"
+   },
+   "points": [
+    {
+     "tone": "info",
+     "key": "past_return",
+     "text": "+10.5% since 21 Nov 2024 (+5.1% a year), close to NIFTY 50's +8.6% (+4.2% a year)."
+    },
+    {
+     "tone": "info",
+     "key": "past_short_history",
+     "text": "Only about 2 years of prices came back, not the full 3 years."
+    },
+    {
+     "tone": "info",
+     "key": "past_fall",
+     "text": "Biggest fall in that time 27.3%, from ₹1,592.30 (2 Jan 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high."
+    },
+    {
+     "tone": "info",
+     "key": "past_years",
+     "text": "Higher in 1 of 2 years; ahead of NIFTY 50 in 1 of 2 (each year counted back from 23 Nov 2026)."
+    },
+    {
+     "tone": "info",
+     "key": "past_volatility",
+     "text": "Volatility 22% a year (NIFTY 50: 14%)."
+    },
+    {
+     "tone": "info",
+     "key": "long_term",
+     "text": "Long-term record: Mixed record: 1 of 6 measures favourable, 1 unfavourable."
+    },
+    {
+     "tone": "good",
+     "key": "fundamentals",
+     "text": "Fundamentals 68 of 100 (Fair): Revenue +28.6% on the same quarter a year earlier (Q2 FY27, consolidated)."
+    },
+    {
+     "tone": "info",
+     "key": "target",
+     "text": "The median target ₹1,540.00 (+14.0%): beyond the 3 months the odds cover; about 32% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 27%. Brokers usually set targets 12 months ahead."
+    },
+    {
+     "tone": "info",
+     "key": "levels",
+     "text": "The odds stop at 3 months: half of similar past cases touched +9.6% (₹1,480.70) within 3 months; one in five reached +18.9% (₹1,606.34); half dipped 6.2% (₹1,267.24) at some point."
+    }
+   ],
+   "text": "For 3 years: the chances on this page reach 3 months at most, so this time frame is read from the past and the filings. Over that length of time: +10.5% since 21 Nov 2024 (+5.1% a year), close to NIFTY 50's +8.6% (+4.2% a year). The verdict for 3 years is Bullish; it leans on the fundamentals (65%) and big money (20%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  },
+  "verdict": {
+   "label": "Bullish",
+   "lean": null,
+   "overall": 66.2,
+   "agreement": 32,
+   "agreement_label": "Low",
+   "horizon": "3y",
+   "pillars": {
+    "technical": {
+     "score": 75.0,
+     "weight": 0.1,
+     "weight_used": 0.1,
+     "label": "Bullish",
+     "used": true,
+     "why_not": null
+    },
+    "news": {
+     "score": 51.0,
+     "weight": 0.05,
+     "weight_used": 0.05,
+     "label": "Neutral",
+     "used": true,
+     "why_not": null
+    },
+    "big_money": {
+     "score": 60.0,
+     "weight": 0.2,
+     "weight_used": 0.2,
+     "label": "Supportive",
+     "used": true,
+     "why_not": null
+    },
+    "fundamentals": {
+     "score": 68.0,
+     "weight": 0.65,
+     "weight_used": 0.65,
+     "label": "Fair",
+     "used": true,
+     "why_not": null
+    }
+   },
+   "text": "Overall: Bullish · agreement Low (32/100). Weighted for 3 years: technical 10%, news 5%, big money 20%, fundamentals 65%.",
+   "conflict": null,
+   "missing": [],
+   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
+   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
+   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
+  },
+  "summary": {
+   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Time frame picked: 3 years (the page has no chance beyond 3 months). Over the same length of time in the past: +10.5% since 21 Nov 2024 (+5.1% a year), close to NIFTY 50's +8.6% (+4.2% a year). Only about 2 years of prices came back, not the full 3 years. Overall reading Bullish (agreement Low). Long-term record: Mixed record: 1 of 6 measures favourable, 1 unfavourable. Fundamentals Fair (68/100): Revenue +28.6% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 10 in favour, 0 neutral, 0 against. Median target ₹1,540.00 (+14.0%).",
+   "points": [
+    {
+     "tone": "neutral",
+     "text": "Past 3 years: +10.5%, close to NIFTY 50"
+    },
+    {
+     "tone": "positive",
+     "text": "Results fair (68/100)"
+    },
+    {
+     "tone": "positive",
+     "text": "Analysts strongly in favour: 10 of 10 in favour"
+    }
+   ],
+   "about": {
+    "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms.",
+    "source": "Tickertape",
+    "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+    "sector": "Oil & Gas - Refining & Marketing"
+   },
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false,
+   "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+   "timeframe": {
+    "key": "3y",
+    "label": "3 years"
+   }
+  },
+  "odds": {
+   "available": true,
+   "method": "volatility-scaled pooled history (method V)",
+   "atr_pct": 2.2,
+   "close": 1351.0,
+   "as_of": "2026-11-23",
+   "horizons": [
+    {
+     "key": "1d",
+     "sessions": 1,
+     "label": "1 day",
+     "cases": 384000
+    },
+    {
+     "key": "1w",
+     "sessions": 5,
+     "label": "1 week",
+     "cases": 383000
+    },
+    {
+     "key": "2w",
+     "sessions": 10,
+     "label": "2 weeks",
+     "cases": 382000
+    },
+    {
+     "key": "1m",
+     "sessions": 21,
+     "label": "1 month",
+     "cases": 380000
+    },
+    {
+     "key": "3m",
+     "sessions": 63,
+     "label": "3 months",
+     "cases": 375000
+    }
+   ],
+   "touch_up": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.465,
+      "band": [
+       0.445,
+       0.485
+      ]
+     },
+     {
+      "pct": 2,
+      "p": 0.17,
+      "band": [
+       0.15,
+       0.19
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.073,
+      "band": [
+       0.053,
+       0.093
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.014,
+      "band": [
+       0.0,
+       0.034
+      ]
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.527,
+      "band": [
+       0.437,
+       0.497
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.361,
+      "band": [
+       0.341,
+       0.381
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.155,
+      "band": [
+       0.135,
+       0.175
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.049,
+      "band": [
+       0.029,
+       0.069
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.023,
+      "band": [
+       0.003,
+       0.043
+      ]
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.526,
+      "band": [
+       0.436,
+       0.496
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.306,
+      "band": [
+       0.286,
+       0.326
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.131,
+      "band": [
+       0.111,
+       0.151
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.074,
+      "band": [
+       0.054,
+       0.094
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.021,
+      "band": [
+       0.001,
+       0.041
+      ]
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.495,
+      "band": [
+       0.475,
+       0.515
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.289,
+      "band": [
+       0.269,
+       0.309
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.191,
+      "band": [
+       0.171,
+       0.211
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.077,
+      "band": [
+       0.057,
+       0.097
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.03,
+      "band": [
+       0.01,
+       0.05
+      ]
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.481,
+      "band": [
+       0.461,
+       0.501
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.302,
+      "band": [
+       0.282,
+       0.322
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.181,
+      "band": [
+       0.161,
+       0.201
+      ]
+     },
+     {
+      "pct": 30,
+      "p": 0.066,
+      "band": [
+       0.046,
+       0.086
+      ]
+     }
+    ]
+   },
+   "close_up": {
+    "1d": [
+     {
+      "pct": 0,
+      "p": 0.5
+     },
+     {
+      "pct": 1,
+      "p": 0.213
+     }
+    ],
+    "1w": [
+     {
+      "pct": 0,
+      "p": 0.517
+     },
+     {
+      "pct": 2,
+      "p": 0.264
+     },
+     {
+      "pct": 5,
+      "p": 0.075
+     }
+    ],
+    "2w": [
+     {
+      "pct": 0,
+      "p": 0.529
+     },
+     {
+      "pct": 3,
+      "p": 0.269
+     },
+     {
+      "pct": 5,
+      "p": 0.152
+     }
+    ],
+    "1m": [
+     {
+      "pct": 0,
+      "p": 0.548
+     },
+     {
+      "pct": 5,
+      "p": 0.26
+     },
+     {
+      "pct": 10,
+      "p": 0.098
+     }
+    ],
+    "3m": [
+     {
+      "pct": 0,
+      "p": 0.583
+     },
+     {
+      "pct": 10,
+      "p": 0.266
+     },
+     {
+      "pct": 20,
+      "p": 0.1
+     }
+    ]
+   },
+   "touch_down": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.41
+     },
+     {
+      "pct": 2,
+      "p": 0.141
+     },
+     {
+      "pct": 3,
+      "p": 0.053
+     },
+     {
+      "pct": 5,
+      "p": 0.009
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.469
+     },
+     {
+      "pct": 3,
+      "p": 0.304
+     },
+     {
+      "pct": 5,
+      "p": 0.116
+     },
+     {
+      "pct": 8,
+      "p": 0.029
+     },
+     {
+      "pct": 10,
+      "p": 0.012
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.452
+     },
+     {
+      "pct": 5,
+      "p": 0.236
+     },
+     {
+      "pct": 8,
+      "p": 0.084
+     },
+     {
+      "pct": 10,
+      "p": 0.041
+     },
+     {
+      "pct": 15,
+      "p": 0.009
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.39
+     },
+     {
+      "pct": 8,
+      "p": 0.186
+     },
+     {
+      "pct": 10,
+      "p": 0.114
+     },
+     {
+      "pct": 15,
+      "p": 0.035
+     },
+     {
+      "pct": 20,
+      "p": 0.012
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.296
+     },
+     {
+      "pct": 15,
+      "p": 0.144
+     },
+     {
+      "pct": 20,
+      "p": 0.068
+     },
+     {
+      "pct": 30,
+      "p": 0.015
+     }
+    ]
+   },
+   "confidence_upside": {
+    "1d": {
+     "80": 0.4,
+     "50": 0.9,
+     "20": 1.8,
+     "dip_50": 0.8
+    },
+    "1w": {
+     "80": 0.8,
+     "50": 2.1,
+     "20": 4.4,
+     "dip_50": 1.8
+    },
+    "2w": {
+     "80": 1.2,
+     "50": 3.2,
+     "20": 6.4,
+     "dip_50": 2.7
+    },
+    "1m": {
+     "80": 1.8,
+     "50": 4.9,
+     "20": 9.8,
+     "dip_50": 3.8
+    },
+    "3m": {
+     "80": 3.7,
+     "50": 9.6,
+     "20": 18.9,
+     "dip_50": 6.2
+    }
+   },
+   "direction": {
+    "1d": 0.5,
+    "1w": 0.517,
+    "2w": 0.529,
+    "1m": 0.548,
+    "3m": 0.583
+   },
+   "query": {
+    "pct": 5.0,
+    "horizon": "3m",
+    "p_touch": 0.732,
+    "p_close": 0.413,
+    "price": 1418.55,
+    "band": [
+     0.642,
+     0.702
+    ],
+    "cases": 375000,
+    "text": "About 73% chance of touching +5% (₹1,418.55) within 3 months; about 41% of closing the three months at or above it.",
+    "default": true,
+    "asked_horizon": "3y"
+   },
+   "base_rate": {
+    "label": "a typical NIFTY 50 stock",
+    "touch_5pct_1w": 0.162,
+    "upside_80_1w": 0.7,
+    "text": "A typical NIFTY 50 stock: about 16% for +5% within a week (2024-2026)."
+   },
+   "calibration": {
+    "brier_skill_pct": {
+     "touch_3pct_1w": 6.2,
+     "touch_5pct_1w": 7.9
+    },
+    "years": "2016-2026",
+    "stocks": 152,
+    "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."
+   },
+   "notes": [
+    "3-month numbers are probably optimistic: built from stocks that are still listed today.",
+    "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
+    "Same tables for every NSE stock, scaled by Reliance Industries's own volatility (ATR 2.2% a day)."
+   ],
+   "horizon_note": "You picked 3 years. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card reads the longer span from the past."
+  }
+ },
+ "5y": {
+  "timeframe": {
+   "available": true,
+   "key": "5y",
+   "label": "5 years",
+   "kind": "long",
+   "odds_horizon": "3m",
+   "odds_cover": false,
+   "weights": {
+    "technical": 0.1,
+    "news": 0.05,
+    "big_money": 0.2,
+    "fundamentals": 0.65
+   },
+   "leans_on": "the fundamentals (65%) and big money (20%)",
+   "order": [
+    "verdict",
+    "outlook",
+    "fundamentals",
+    "analysts",
+    "big_money",
+    "odds",
+    "chart",
+    "technical",
+    "news"
+   ],
+   "past": {
+    "available": true,
+    "label": "5 years",
+    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
+    "full_span": false,
+    "since": "2024-11-21",
+    "to": "2026-11-23",
+    "sessions": 493,
+    "span_years": 2.0,
+    "return_pct": 10.5,
+    "return_text": "+10.5%",
+    "yearly_pct": 5.1,
+    "index": "NIFTY 50",
+    "index_return_pct": 8.6,
+    "index_yearly_pct": 4.2,
+    "vs_index": "close to",
+    "tone": "info",
+    "high": 1592.3,
+    "high_date": "2026-01-02",
+    "low": 1158.0,
+    "low_date": "2026-10-28",
+    "from_high_pct": -15.2,
+    "biggest_fall": {
+     "pct": -27.3,
+     "from_date": "2026-01-02",
+     "from_price": 1592.3,
+     "to_date": "2026-10-28",
+     "to_price": 1158.0,
+     "recovered": false
+    },
+    "volatility_pct": 22.3,
+    "index_volatility_pct": 13.5,
+    "years": [
+     {
+      "from": "2024-11-21",
+      "to": "2025-11-13",
+      "return_pct": 23.5,
+      "index_return_pct": 10.8
+     },
+     {
+      "from": "2025-11-13",
+      "to": "2026-11-23",
+      "return_pct": -10.6,
+      "index_return_pct": -2.0
+     }
+    ],
+    "reasons": [
+     {
+      "tone": "info",
+      "key": "return",
+      "text": "+10.5% since 21 Nov 2024 (+5.1% a year), close to NIFTY 50's +8.6% (+4.2% a year)."
+     },
+     {
+      "tone": "info",
+      "key": "short_history",
+      "text": "Only about 2 years of prices came back, not the full 5 years."
+     },
+     {
+      "tone": "info",
+      "key": "fall",
+      "text": "Biggest fall in that time 27.3%, from ₹1,592.30 (2 Jan 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high."
+     },
+     {
+      "tone": "info",
+      "key": "years",
+      "text": "Higher in 1 of 2 years; ahead of NIFTY 50 in 1 of 2 (each year counted back from 23 Nov 2026)."
+     },
+     {
+      "tone": "info",
+      "key": "volatility",
+      "text": "Volatility 22% a year (NIFTY 50: 14%)."
+     }
+    ],
+    "text": "+10.5% since 21 Nov 2024 (+5.1% a year), close to NIFTY 50's +8.6% (+4.2% a year). Only about 2 years of prices came back, not the full 5 years.",
+    "horizon": "5y"
+   },
+   "points": [
+    {
+     "tone": "info",
+     "key": "past_return",
+     "text": "+10.5% since 21 Nov 2024 (+5.1% a year), close to NIFTY 50's +8.6% (+4.2% a year)."
+    },
+    {
+     "tone": "info",
+     "key": "past_short_history",
+     "text": "Only about 2 years of prices came back, not the full 5 years."
+    },
+    {
+     "tone": "info",
+     "key": "past_fall",
+     "text": "Biggest fall in that time 27.3%, from ₹1,592.30 (2 Jan 2026) to ₹1,158.00 (28 Oct 2026); the price is still below that high."
+    },
+    {
+     "tone": "info",
+     "key": "past_years",
+     "text": "Higher in 1 of 2 years; ahead of NIFTY 50 in 1 of 2 (each year counted back from 23 Nov 2026)."
+    },
+    {
+     "tone": "info",
+     "key": "past_volatility",
+     "text": "Volatility 22% a year (NIFTY 50: 14%)."
+    },
+    {
+     "tone": "info",
+     "key": "long_term",
+     "text": "Long-term record: Mixed record: 1 of 6 measures favourable, 1 unfavourable."
+    },
+    {
+     "tone": "good",
+     "key": "fundamentals",
+     "text": "Fundamentals 68 of 100 (Fair): Revenue +28.6% on the same quarter a year earlier (Q2 FY27, consolidated)."
+    },
+    {
+     "tone": "info",
+     "key": "target",
+     "text": "The median target ₹1,540.00 (+14.0%): beyond the 3 months the odds cover; about 32% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 27%. Brokers usually set targets 12 months ahead."
+    },
+    {
+     "tone": "info",
+     "key": "levels",
+     "text": "The odds stop at 3 months: half of similar past cases touched +9.6% (₹1,480.70) within 3 months; one in five reached +18.9% (₹1,606.34); half dipped 6.2% (₹1,267.24) at some point."
+    }
+   ],
+   "text": "For 5 years: the chances on this page reach 3 months at most, so this time frame is read from the past and the filings. Over that length of time: +10.5% since 21 Nov 2024 (+5.1% a year), close to NIFTY 50's +8.6% (+4.2% a year). The verdict for 5 years is Bullish; it leans on the fundamentals (65%) and big money (20%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  },
+  "verdict": {
+   "label": "Bullish",
+   "lean": null,
+   "overall": 66.2,
+   "agreement": 32,
+   "agreement_label": "Low",
+   "horizon": "5y",
+   "pillars": {
+    "technical": {
+     "score": 75.0,
+     "weight": 0.1,
+     "weight_used": 0.1,
+     "label": "Bullish",
+     "used": true,
+     "why_not": null
+    },
+    "news": {
+     "score": 51.0,
+     "weight": 0.05,
+     "weight_used": 0.05,
+     "label": "Neutral",
+     "used": true,
+     "why_not": null
+    },
+    "big_money": {
+     "score": 60.0,
+     "weight": 0.2,
+     "weight_used": 0.2,
+     "label": "Supportive",
+     "used": true,
+     "why_not": null
+    },
+    "fundamentals": {
+     "score": 68.0,
+     "weight": 0.65,
+     "weight_used": 0.65,
+     "label": "Fair",
+     "used": true,
+     "why_not": null
+    }
+   },
+   "text": "Overall: Bullish · agreement Low (32/100). Weighted for 5 years: technical 10%, news 5%, big money 20%, fundamentals 65%.",
+   "conflict": null,
+   "missing": [],
+   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
+   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
+   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
+  },
+  "summary": {
+   "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Time frame picked: 5 years (the page has no chance beyond 3 months). Over the same length of time in the past: +10.5% since 21 Nov 2024 (+5.1% a year), close to NIFTY 50's +8.6% (+4.2% a year). Only about 2 years of prices came back, not the full 5 years. Overall reading Bullish (agreement Low). Long-term record: Mixed record: 1 of 6 measures favourable, 1 unfavourable. Fundamentals Fair (68/100): Revenue +28.6% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 10 in favour, 0 neutral, 0 against. Median target ₹1,540.00 (+14.0%).",
+   "points": [
+    {
+     "tone": "neutral",
+     "text": "Past 5 years: +10.5%, close to NIFTY 50"
+    },
+    {
+     "tone": "positive",
+     "text": "Results fair (68/100)"
+    },
+    {
+     "tone": "positive",
+     "text": "Analysts strongly in favour: 10 of 10 in favour"
+    }
+   ],
+   "about": {
+    "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms.",
+    "source": "Tickertape",
+    "url": "https://www.tickertape.in/stocks/reliance-industries-RELI",
+    "sector": "Oil & Gas - Refining & Marketing"
+   },
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false,
+   "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+   "timeframe": {
+    "key": "5y",
+    "label": "5 years"
+   }
+  },
+  "odds": {
+   "available": true,
+   "method": "volatility-scaled pooled history (method V)",
+   "atr_pct": 2.2,
+   "close": 1351.0,
+   "as_of": "2026-11-23",
+   "horizons": [
+    {
+     "key": "1d",
+     "sessions": 1,
+     "label": "1 day",
+     "cases": 384000
+    },
+    {
+     "key": "1w",
+     "sessions": 5,
+     "label": "1 week",
+     "cases": 383000
+    },
+    {
+     "key": "2w",
+     "sessions": 10,
+     "label": "2 weeks",
+     "cases": 382000
+    },
+    {
+     "key": "1m",
+     "sessions": 21,
+     "label": "1 month",
+     "cases": 380000
+    },
+    {
+     "key": "3m",
+     "sessions": 63,
+     "label": "3 months",
+     "cases": 375000
+    }
+   ],
+   "touch_up": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.465,
+      "band": [
+       0.445,
+       0.485
+      ]
+     },
+     {
+      "pct": 2,
+      "p": 0.17,
+      "band": [
+       0.15,
+       0.19
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.073,
+      "band": [
+       0.053,
+       0.093
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.014,
+      "band": [
+       0.0,
+       0.034
+      ]
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.527,
+      "band": [
+       0.437,
+       0.497
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.361,
+      "band": [
+       0.341,
+       0.381
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.155,
+      "band": [
+       0.135,
+       0.175
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.049,
+      "band": [
+       0.029,
+       0.069
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.023,
+      "band": [
+       0.003,
+       0.043
+      ]
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.526,
+      "band": [
+       0.436,
+       0.496
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.306,
+      "band": [
+       0.286,
+       0.326
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.131,
+      "band": [
+       0.111,
+       0.151
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.074,
+      "band": [
+       0.054,
+       0.094
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.021,
+      "band": [
+       0.001,
+       0.041
+      ]
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.495,
+      "band": [
+       0.475,
+       0.515
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.289,
+      "band": [
+       0.269,
+       0.309
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.191,
+      "band": [
+       0.171,
+       0.211
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.077,
+      "band": [
+       0.057,
+       0.097
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.03,
+      "band": [
+       0.01,
+       0.05
+      ]
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.481,
+      "band": [
+       0.461,
+       0.501
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.302,
+      "band": [
+       0.282,
+       0.322
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.181,
+      "band": [
+       0.161,
+       0.201
+      ]
+     },
+     {
+      "pct": 30,
+      "p": 0.066,
+      "band": [
+       0.046,
+       0.086
+      ]
+     }
+    ]
+   },
+   "close_up": {
+    "1d": [
+     {
+      "pct": 0,
+      "p": 0.5
+     },
+     {
+      "pct": 1,
+      "p": 0.213
+     }
+    ],
+    "1w": [
+     {
+      "pct": 0,
+      "p": 0.517
+     },
+     {
+      "pct": 2,
+      "p": 0.264
+     },
+     {
+      "pct": 5,
+      "p": 0.075
+     }
+    ],
+    "2w": [
+     {
+      "pct": 0,
+      "p": 0.529
+     },
+     {
+      "pct": 3,
+      "p": 0.269
+     },
+     {
+      "pct": 5,
+      "p": 0.152
+     }
+    ],
+    "1m": [
+     {
+      "pct": 0,
+      "p": 0.548
+     },
+     {
+      "pct": 5,
+      "p": 0.26
+     },
+     {
+      "pct": 10,
+      "p": 0.098
+     }
+    ],
+    "3m": [
+     {
+      "pct": 0,
+      "p": 0.583
+     },
+     {
+      "pct": 10,
+      "p": 0.266
+     },
+     {
+      "pct": 20,
+      "p": 0.1
+     }
+    ]
+   },
+   "touch_down": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.41
+     },
+     {
+      "pct": 2,
+      "p": 0.141
+     },
+     {
+      "pct": 3,
+      "p": 0.053
+     },
+     {
+      "pct": 5,
+      "p": 0.009
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.469
+     },
+     {
+      "pct": 3,
+      "p": 0.304
+     },
+     {
+      "pct": 5,
+      "p": 0.116
+     },
+     {
+      "pct": 8,
+      "p": 0.029
+     },
+     {
+      "pct": 10,
+      "p": 0.012
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.452
+     },
+     {
+      "pct": 5,
+      "p": 0.236
+     },
+     {
+      "pct": 8,
+      "p": 0.084
+     },
+     {
+      "pct": 10,
+      "p": 0.041
+     },
+     {
+      "pct": 15,
+      "p": 0.009
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.39
+     },
+     {
+      "pct": 8,
+      "p": 0.186
+     },
+     {
+      "pct": 10,
+      "p": 0.114
+     },
+     {
+      "pct": 15,
+      "p": 0.035
+     },
+     {
+      "pct": 20,
+      "p": 0.012
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.296
+     },
+     {
+      "pct": 15,
+      "p": 0.144
+     },
+     {
+      "pct": 20,
+      "p": 0.068
+     },
+     {
+      "pct": 30,
+      "p": 0.015
+     }
+    ]
+   },
+   "confidence_upside": {
+    "1d": {
+     "80": 0.4,
+     "50": 0.9,
+     "20": 1.8,
+     "dip_50": 0.8
+    },
+    "1w": {
+     "80": 0.8,
+     "50": 2.1,
+     "20": 4.4,
+     "dip_50": 1.8
+    },
+    "2w": {
+     "80": 1.2,
+     "50": 3.2,
+     "20": 6.4,
+     "dip_50": 2.7
+    },
+    "1m": {
+     "80": 1.8,
+     "50": 4.9,
+     "20": 9.8,
+     "dip_50": 3.8
+    },
+    "3m": {
+     "80": 3.7,
+     "50": 9.6,
+     "20": 18.9,
+     "dip_50": 6.2
+    }
+   },
+   "direction": {
+    "1d": 0.5,
+    "1w": 0.517,
+    "2w": 0.529,
+    "1m": 0.548,
+    "3m": 0.583
+   },
+   "query": {
+    "pct": 5.0,
+    "horizon": "3m",
+    "p_touch": 0.732,
+    "p_close": 0.413,
+    "price": 1418.55,
+    "band": [
+     0.642,
+     0.702
+    ],
+    "cases": 375000,
+    "text": "About 73% chance of touching +5% (₹1,418.55) within 3 months; about 41% of closing the three months at or above it.",
+    "default": true,
+    "asked_horizon": "5y"
+   },
+   "base_rate": {
+    "label": "a typical NIFTY 50 stock",
+    "touch_5pct_1w": 0.162,
+    "upside_80_1w": 0.7,
+    "text": "A typical NIFTY 50 stock: about 16% for +5% within a week (2024-2026)."
+   },
+   "calibration": {
+    "brier_skill_pct": {
+     "touch_3pct_1w": 6.2,
+     "touch_5pct_1w": 7.9
+    },
+    "years": "2016-2026",
+    "stocks": 152,
+    "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."
+   },
+   "notes": [
+    "3-month numbers are probably optimistic: built from stocks that are still listed today.",
+    "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
+    "Same tables for every NSE stock, scaled by Reliance Industries's own volatility (ATR 2.2% a day)."
+   ],
+   "horizon_note": "You picked 5 years. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card reads the longer span from the past."
+  }
+ }
+}
