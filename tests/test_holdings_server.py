@@ -192,6 +192,8 @@ class Mock(_Server, unittest.TestCase):
         st, doc = self.call("GET", "/api/holdings/demo2k7fqx/targets")
         self.assertEqual(st, 200)
         self.assertEqual(doc["targets"], {})                     # mock mode never reads the analyst sites
+        self.assertTrue(doc["long_term"])                        # ... but gives the price-only long-term record
+        self.assertIn("not a recommendation", doc["long_note"])
         self.assertIn("not a forecast", doc["note"])
         self.assertEqual(self.call("POST", "/api/holdings/demo2k7fqx/targets")[0], 405)
         self.assertEqual(self.call("GET", "/api/holdings/abcdefghij/targets")[0], 404)
