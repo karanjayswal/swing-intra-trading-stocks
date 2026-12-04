@@ -377,6 +377,14 @@ rate is needed. The NSE data model, `holdingsstore.clean` and `holdingsimport` a
   `#holdings/us/<id>/edit/<key>`; the list shows both kinds, tagged "India · ₹" or "US · $"; a US page shows dollars,
   NYSE's state, the ticker typeahead (`/api/us-search`) and a note instead of the file upload; a holding opens
   `#analyze/us/<TICKER>`. Edit keys sit in the same localStorage map, US ids prefixed `us:`.
+- **Fractional shares and ETFs (2026-12-04, owner's choice):** a US portfolio's quantity may be fractional, more than 0
+  and at most 10,000,000, rounded to 8 decimals (0.14701415 VOO), as US platforms report it; values and P&L use it
+  exactly, the page shows up to 8 decimals, and merged lots are rounded again to 8. Indian portfolios and every order
+  stay whole shares. ETFs (VOO, QQQ) come from Nasdaq's ETF screener in US search (`etf: true`, sector "ETF"); their
+  prices load as ETFs (Nasdaq's `assetclass=etf`, then CNBC), and their long-term record says "No fundamental score
+  (an ETF: a fund files no company results to score)". Mock mode reads `app/mock/nasdaq/etf-screener.json`.
+- **The median target's price** in the reach sentence is the median itself (it was rebuilt from the rounded percent:
+  $99.97 for a $100.00 median), on NSE and US portfolios.
 - **Not built yet:** uploading a US broker's file (the importer resolves NSE symbols; a US resolver is the next
   step), and the "Your holding" strip on the US analysis page.
 - **Tests:** `tests/test_us_holdings.py` (validation, separate stores and keys, the view and levels on
