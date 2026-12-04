@@ -104,6 +104,7 @@ What the page does with a result (DESIGN.md section 7):
 | `static/index.html`, `styles.css`, `app.js`, `theme.js` | the UI (plain ES2020, no build). Dark and light themes; the OS preference is the default |
 | `static/money.js` | rupee text for the Capital and Max loss fields, plus `usd()` / `parseUsd()` for the US tab (no DOM; the tests run it under JavaScriptCore) |
 | `static/analysts.js`, `static/us-analyze.js` | the "what analysts say" and summary cards (both markets, `window.NSEAnalysts`) and the US analysis page (`window.NSEUSAnalyze`, route `#analyze/us/<TICKER>`, `GET /api/us-search`, `POST /api/us-analyze`) |
+| `static/outlook.js` | "Levels and long term" (`window.NSEOutlook`): the levels table by time frame, the long-term record and its reasons, drawn the same way on the Analyze card and in each holding |
 | `static/news.js`, `static/us.js` | the News and US stocks tabs (hash routes `#news`, `#us`; they reuse app.js's helpers and pick card through `window.NSEApp`) |
 | `static/vendor/lightweight-charts.standalone.production.js` | TradingView Lightweight Charts v4.2.3 (Apache-2.0); attribution logo kept on every chart |
 | `mock/*.json` | `/api/status`, `/api/job` results and `/api/chart` answers for `--mock` and the tests |
