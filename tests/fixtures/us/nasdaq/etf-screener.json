@@ -1,0 +1,71 @@
+{
+ "data": {
+  "dataAsOf": "12/3/2026 7:59:00 PM",
+  "data": {
+   "asOf": null,
+   "headers": {
+    "symbol": "SYMBOL",
+    "companyName": "NAME",
+    "lastSalePrice": "LAST PRICE",
+    "netChange": "NET CHANGE",
+    "percentageChange": "% CHANGE",
+    "deltaIndicator": "DELTA",
+    "oneYearPercentage": "1 yr % CHANGE"
+   },
+   "rows": [
+    {
+     "oneYearPercentage": "29.93%",
+     "symbol": "SCHD",
+     "companyName": "Schwab US Dividend Equity ETF",
+     "lastSalePrice": "$35.5800",
+     "netChange": "0.2750",
+     "percentageChange": "0.772363432102233%",
+     "deltaIndicator": "up"
+    },
+    {
+     "oneYearPercentage": "7.12%",
+     "symbol": "QQQ",
+     "companyName": "Invesco QQQ Trust Series 1",
+     "lastSalePrice": "$672.1100",
+     "netChange": "-3.7500",
+     "percentageChange": "-0.5628433344340048%",
+     "deltaIndicator": "down"
+    },
+    {
+     "oneYearPercentage": "8.39%",
+     "symbol": "VOO",
+     "companyName": "Vanguard S&P 500 ETF",
+     "lastSalePrice": "$679.4050",
+     "netChange": "-0.1700",
+     "percentageChange": "-0.025030920548913364%",
+     "deltaIndicator": "down"
+    },
+    {
+     "oneYearPercentage": "8.79%",
+     "symbol": "VTI",
+     "companyName": "Vanguard Morningstar Total Stock Market ETF",
+     "lastSalePrice": "$364.9000",
+     "netChange": "0.1150",
+     "percentageChange": "0.031547039378934806%",
+     "deltaIndicator": "up"
+    },
+    {
+     "oneYearPercentage": "8.41%",
+     "symbol": "SPY",
+     "companyName": "State Street SPDR S&P 500 ETF Trust Unit",
+     "lastSalePrice": "$739.0800",
+     "netChange": "-0.2300",
+     "percentageChange": "-0.031130721962047588%",
+     "deltaIndicator": "down"
+    }
+   ]
+  }
+ },
+ "message": null,
+ "status": {
+  "rCode": 200,
+  "bCodeMessage": null,
+  "developerMessage": null
+ },
+ "_note": "Trimmed capture of api.nasdaq.com/api/screener/etf (2026-12-04): 5 of 5518 rows, for tests/test_us_holdings.py."
+}
