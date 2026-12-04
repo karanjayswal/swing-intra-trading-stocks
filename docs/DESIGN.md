@@ -369,7 +369,15 @@ Data-layer rules (pinned after verification on 2026-11-24; full notes in `nsetra
 - **Interior gaps.** Sessions missing inside the last 30 days (up to 5) are filled from the bhavcopy /
   `ind_close_all` when the previous close matches, and noted.
 - **Freshness.** A daily series whose last bar is forming or missing is refreshed every 5 minutes in market
-  hours; an incomplete bar stays incomplete in the cache.
+  hours; an incomplete bar stays incomplete in the cache. An intraday copy stored after the close whose latest
+  session stopped early or is missing is re-checked every 30 minutes (`GAP_RECHECK_S`), not kept to the next open.
+- **Provider gaps** (2026-12-04: Moneycontrol's bars for 20 of the NIFTY 50, GAIL among them, stopped at 13:05,
+  13:45 or 14:30 while NSE's daily file shows a full session). `session_gaps(series, now, since=, limit=3)` lists,
+  in plain words, a closed session whose last bar ENDS 30 minutes or more before the close (so a 60-minute 14:15
+  bar, a closing-auction session's last, is not one) and, during the session, a feed 20 minutes or more behind
+  (or no bars today 20 minutes after the open). Nothing is filled in: no free source has intraday bars (NSE's
+  API is blocked, its archives are daily). `/api/chart` returns them as `gaps`, the charts show them above the
+  candles, and the analysis adds a warning for the latest session; the price and the odds use the daily bar.
 - **No broker token, no key.** Every source is free and keyless (Moneycontrol, NSE archives); an INDstocks
   integration was tried and removed on 2026-12-01. `provider_health()` keeps the `yahoo` key (it reads
   `unknown` unless Yahoo is named); `/api/status` and `providers --check` say "not used by default".
@@ -925,6 +933,9 @@ is `market.flat_by(session date)`, i.e. `"15:05"` for sessions 2026-08-03 to 202
 | GET / PUT / DELETE | `/api/holdings/<id>` | PUT: `X-Edit-Key` + `{holdings, version}`; DELETE: `X-Edit-Key`; GET `view=0` skips prices | `{portfolio, view, cached}` / `{portfolio, merged}` / `{deleted}`; 403 wrong key, 404, 409 version changed |
 | POST | `/api/holdings/<id>/verify` | `X-Edit-Key` | `{ok}` |
 | POST | `/api/holdings/import` | JSON `{filename, content_b64}` or `{text}`, optional `mapping` (body up to 3 MB on this path only) | the import preview (holdings.md §4); nothing is stored |
+
+`/api/chart` (real mode, 2026-12-04) also returns `"gaps": [{"date","state": "closed"|"behind","last_bar": "HH:MM"|null,"text"}]`
+(`data.session_gaps` over the chart's window; `[]` for daily charts); the mock samples leave it out.
 
 Chart times: daily bars use `"YYYY-MM-DD"` strings; intraday bars use epoch seconds **shifted by
 +19800** so Lightweight Charts (which renders UTC) shows IST on the axis.
