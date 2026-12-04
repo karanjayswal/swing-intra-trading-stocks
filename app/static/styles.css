@@ -2511,15 +2511,28 @@ td.ho-tbl__err svg { display: inline-block; vertical-align: -3px; margin-right: 
 .ho-out__sum:hover .ho-out__line { color: var(--ink); }
 .ho-out__part { margin-top: 8px; }
 .ho-out__k { display: block; font-size: 11px; font-weight: 700; color: var(--ink-3); margin-bottom: 4px; }
-.ho-lv { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
-.ho-lv th, .ho-lv td { padding: 3px 4px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; }
-.ho-lv thead th { font-size: 10.5px; font-weight: 700; color: var(--ink-3); }
-.ho-lv .num { text-align: right; }
-.ho-lv tbody th { font-weight: 600; color: var(--ink-2); white-space: nowrap; }
-.ho-lv .ho-strong { font-size: 12px; }
-.ho-lv .ho-small { font-size: 11px; }
-.ho-reasons { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
-.ho-reason { display: flex; gap: 6px; font-size: 12px; line-height: 1.45; color: var(--ink-2); }
-.ho-reason__mark { flex: none; width: 10px; font-weight: 800; text-align: center; color: var(--ink-3); }
-.ho-reason--good .ho-reason__mark { color: var(--accent-text); }
-.ho-reason--warn .ho-reason__mark { color: var(--warning-text); }
+
+/* Levels and long term (app/static/outlook.js), shared by the Holdings and Analyze tabs */
+.ol-lv { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.ol-lv th, .ol-lv td { padding: 3px 4px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; }
+.ol-lv thead th { font-size: 10.5px; font-weight: 700; color: var(--ink-3); }
+.ol-lv .num { text-align: right; }
+.ol-lv tbody th { font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.ol-lv__v { display: block; font-weight: 700; color: var(--ink); }
+.ol-lv__p { display: block; font-size: 11px; font-weight: 600; color: var(--ink-3); }
+.ol-text { font-size: 11.5px; color: var(--ink-3); line-height: 1.45; margin-top: 6px; }
+.ol-summary { font-size: 12.5px; color: var(--ink-2); line-height: 1.45; margin-top: 6px; }
+.ol-reasons { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.ol-reason { display: flex; gap: 6px; font-size: 12px; line-height: 1.45; color: var(--ink-2); }
+.ol-reason__mark { flex: none; width: 10px; font-weight: 800; text-align: center; color: var(--ink-3); }
+.ol-reason--good .ol-reason__mark { color: var(--accent-text); }
+.ol-reason--warn .ol-reason__mark { color: var(--warning-text); }
+.ol-chip {
+  display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  color: var(--ink); background: var(--raised); border: 1px solid var(--hairline-strong); white-space: nowrap;
+}
+.ol-chip svg { width: 11px; height: 11px; color: var(--ink-2); }
+.ol-chip--flat svg { width: 13px; height: 13px; }
+.ol-chip.is-na { color: var(--ink-3); font-weight: 600; }
+.az-outlook .ol-lv { font-size: 13px; }
+.az-outlook .ol-text, .az-outlook .ol-reason { font-size: 13px; }
