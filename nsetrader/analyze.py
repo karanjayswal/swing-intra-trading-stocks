@@ -28,6 +28,10 @@ Pipeline (each block fails soft: {"available": false, "reason"}, and the rest st
   Analysts      analysts.analysts(sym, last_price=, broker_calls=<the big-money ET calls>): what analysts say, from
                 Trendlyne, StockAnalysis (S&P Global), Tickertape and Google News headlines (docs/design/analysts.md);
                 shown beside the verdict, it does not vote and never changes a probability
+  Outlook       outlook.levels / target_reach / long_term (DESIGN §10.11; no network: the bars and blocks above):
+                the levels half of similar past cases touched within 1 week, 1 month and 3 months (method V), how
+                soon they touched the brokers' median target, and the long-term record (Strong / Mixed / Weak) with
+                its reasons; it does not vote and never changes a probability
   Verdict       weights by horizon (method doc §5.1, DESIGN §10.3): 1d/1w technical .55 news .20 big money .15
                 fundamentals .10; 2w .50/.20/.15/.15; 1m .40/.15/.20/.25; 3m .25/.10/.25/.40. A pillar counts only
                 with coverage (fundamentals: a score, i.e. >= 50 points of coverage; news: >= 2 scored stories; big
@@ -60,7 +64,7 @@ import time
 from nsetrader import data, market, search, symbols
 from nsetrader import indicators as ind
 
-__all__ = ["analyze", "format_text", "verdict", "technical", "price_block", "AnalyzeError", "STAGES", "HORIZONS",
+__all__ = ["analyze", "format_text", "verdict", "technical", "price_block", "outlook_block", "AnalyzeError", "STAGES", "HORIZONS",
            "WEIGHTS", "KEYS", "DISCLAIMER", "HONESTY", "TIMEOUTS"]
 
 STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Analysts", "Verdict",
@@ -78,8 +82,8 @@ WEIGHTS = {
 }
 # the DESIGN §10.3 top-level keys, in order
 KEYS = ("ok", "kind", "generated_at", "query", "symbol", "name", "industry", "isin", "alternatives", "price",
-        "market", "summary", "odds", "technical", "smc", "fundamentals", "news", "big_money", "analysts", "verdict",
-        "warnings", "data", "disclaimer")
+        "market", "summary", "odds", "technical", "smc", "fundamentals", "news", "big_money", "analysts", "outlook",
+        "verdict", "warnings", "data", "disclaimer")
 DISCLAIMER = ("Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and "
               "unofficial. Probabilities are measured from past prices, not promises.")
 HONESTY = ("The probabilities come from price history only; the verdict adds the other pillars but never changes "
@@ -917,6 +921,12 @@ def _analyze(q, pct, hz, progress, timeouts):
     timings["analysts"] = (an_t.elapsed if an_t is not None and an_t.elapsed is not None else
                            (time.time() - an_t.t0 if an_t else 0.0))
 
+    # ---- Levels and long term (beside the verdict: it does not vote)
+    try:
+        outlook_b = outlook_block(daily, index, price, tech, fund, an)
+    except Exception as exc:  # noqa: BLE001 - the rest of the page still stands
+        outlook_b = _unavailable("the levels and long-term record failed (%s)" % _plain(exc))
+
     # ---- Verdict
     prog("Verdict", 0, 1, "Weighing the four readings")
     t0 = time.time()
@@ -985,10 +995,36 @@ def _analyze(q, pct, hz, progress, timeouts):
         "ok": True, "kind": "analysis", "generated_at": gen, "query": q, "symbol": sym, "name": name,
         "industry": industry, "isin": isin, "alternatives": res.get("alternatives") or [],
         "price": price, "market": st, "summary": summ, "odds": odds_block, "technical": tech, "smc": smc_out,
-        "fundamentals": fund, "news": news, "big_money": big, "analysts": an, "verdict": v,
+        "fundamentals": fund, "news": news, "big_money": big, "analysts": an, "outlook": outlook_b, "verdict": v,
         "warnings": _dedupe(warnings), "data": dblock, "disclaimer": DISCLAIMER,
     }
     return {k: result[k] for k in KEYS}
+
+
+OUTLOOK_NOTE = ("Levels and long term describe the past: the levels come from the same price history as the odds, the "
+                "long-term record from the filings and the last one to two years of prices. They do not vote in the "
+                "verdict and do not change a probability.")
+
+
+def outlook_block(daily, index, price, tech, fund, an):
+    """The §10.11 "outlook" block from what the page already has (no network): outlook.levels on the daily bars
+    (with the nearest resistance above the price), outlook.target_reach of the analysts' median target, and
+    outlook.long_term from the bars, NIFTY 50, the fundamentals block and the analysts' count (shown, not counted)."""
+    from nsetrader import outlook
+    if daily is None or not len(daily):
+        return _unavailable("no daily prices", note=OUTLOOK_NOTE)
+    last = (price or {}).get("last") or daily.c[-1]
+    lv = (tech or {}).get("levels") or {}
+    res = next((x.get("price") for x in lv.get("resistance") or [] if x.get("price") and x["price"] > last), None)
+    levels = outlook.levels(daily, resistance=res)
+    an = an if isinstance(an, dict) else {}
+    tg = an.get("targets") or {} if an.get("available") else {}
+    reach = outlook.target_reach(levels.get("atr_pct"), last, tg.get("median"), tg.get("upside_pct")) \
+        if levels.get("available") else None
+    counted = (an.get("indicator") or {}).get("text") if an.get("available") else None
+    lt = outlook.long_term(daily, index, fund=fund if isinstance(fund, dict) else None, analysts_text=counted)
+    return {"available": bool(levels.get("available") or lt.get("available")), "levels": levels,
+            "target_reach": reach, "long_term": lt, "note": OUTLOOK_NOTE}
 
 
 def _facts(price, v, an, odds_block, tech, fund, news, big):
@@ -1302,6 +1338,30 @@ def format_text(res):
         L.append(_wrap(an.get("note") or ""))
     else:
         L.append("  Not available: %s" % an.get("reason", "no data"))
+    L.append("")
+
+    ol = res.get("outlook") or {}
+    L.append("LEVELS AND LONG TERM (from the past, not a forecast)")
+    lev = ol.get("levels") or {}
+    if lev.get("available"):
+        L.append("  %-10s %16s %16s %16s" % ("Within", "Half touched", "1 in 5 reached", "Half dipped"))
+        for x in lev.get("levels") or []:
+            L.append("  %-10s %16s %16s %16s" % (
+                x["label"], "%+.1f%% %s" % (x["up_50_pct"], _inr(x["up_50_price"], 0)),
+                "%+.1f%% %s" % (x["up_20_pct"], _inr(x["up_20_price"], 0)),
+                "%+.1f%% %s" % (-x["down_50_pct"], _inr(x["down_50_price"], 0))))
+        for r in lev.get("reasons") or []:
+            L.append(_wrap("· " + r["text"]))
+    else:
+        L.append("  Levels not available: %s" % (lev.get("reason") or ol.get("reason") or "no data"))
+    if (ol.get("target_reach") or {}).get("text"):
+        L.append(_wrap(ol["target_reach"]["text"]))
+    lt = ol.get("long_term") or {}
+    if lt:
+        L.append("  Long term (years): %s" % (lt.get("summary") or lt.get("label")))
+        for r in lt.get("reasons") or []:
+            L.append(_wrap({"good": "+ ", "warn": "! "}.get(r.get("tone"), "· ") + r["text"]))
+    L.append(_wrap(ol.get("note") or OUTLOOK_NOTE))
     L.append("")
 
     if res.get("warnings"):
