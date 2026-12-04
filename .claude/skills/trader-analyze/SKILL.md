@@ -23,7 +23,7 @@ description: >-
   up 5% this week", "will sula go up", "kya RELIANCE upar jayega", "SMC
   view on infosys", "fundamentals of dixon", "what are brokers saying about
   M&M", "stock analysis", or "deep dive on a stock".
-argument-hint: "<company name or SYMBOL.NS> [--pct 5] [--horizon 1d|1w|2w|1m|3m|6m|1y|3y|5y]"
+argument-hint: "<company name or SYMBOL.NS> [--pct 5] [--horizon general|1d|1w|2w|1m|3m|6m|1y|3y|5y]"
 ---
 
 # trader-analyze
@@ -74,14 +74,15 @@ the question is +5% within the horizon (`odds.query.default` is true).
 `--pct` must be more than 0 and at most 50.
 
 If the user names a longer time frame ("for 6 months", "is it a 1-year
-hold", "good for 5 years?"), pass `--horizon 6m`, `1y`, `3y` or `5y`
-(DESIGN.md §10.12). The odds stop at 3 months: the question is then answered
-for 3 months (`odds.query.asked_horizon` names the time frame asked,
-`odds.horizon_note` says so), and the `timeframe` block reads the longer
-span from the past (the return against NIFTY 50 over the same length of
-time, its yearly rate, the biggest fall, year by year), the long-term
-record, the fundamentals and the analysts' median target. **Never give a
-chance for 6 months or longer**, and never turn the past return into one.
+hold", "next 3 years", "good for 5 years?"), pass `--horizon 6m`, `1y`, `3y`
+or `5y`; for an overall look with no time frame ("tell me everything",
+"short and long term"), `--horizon general` (DESIGN.md §10.12). The odds stop
+at 3 months: the question is then answered for 3 months (1 month for
+general; `odds.query.asked_horizon` and `odds.horizon_note` say so). The
+look ahead is `timeframe.scenarios`: bear / base / bull prices from the
+company's profit growth and P/E, **stated assumptions, never a chance**.
+Quote them with their assumptions (`scenarios.growth.basis`, the P/E) and
+`scenarios.note`; never turn a scenario into a probability or a target.
 
 ## Step 2: run it and handle the three answers
 
@@ -107,12 +108,15 @@ Run `python3 -m nsetrader analyze <name> [--pct X --horizon H] --json` from
    empty, mention the other matches in one line. Then the **summary**:
    `summary.about.text` (what the company does, with its source) and
    `summary.text`; say "summed up by Gemini" or "by rules" from
-   `summary.engine`. Then **your time frame** (`timeframe.label`):
+   `summary.engine`. Open the whole answer with the **final analysis**:
+   `summary.conclusion` (by Gemini or the rules, `summary.conclusion_engine`)
+   and `summary.conclusion_note`. Then **your time frame** (`timeframe.label`):
    `timeframe.text`, then its `points` in order ("+" good, "−" warn).
    Beyond 3 months (`timeframe.odds_cover` false) say that the page has no
-   chance for that time frame and that the past figures describe what
-   happened, not what comes next; quote `timeframe.past.note`. When
-   `timeframe.past.full_span` is false, say how much history there was.
+   chance for that time frame and give the scenario table
+   (`timeframe.scenarios.cases`: growth, P/E, price, change) with its
+   drivers and `scenarios.note`. For general, the near term and the long
+   term in turn (`points[].group`).
 2. **Verdict**: `verdict.label` (with `verdict.lean` when set), "agreement
    `agreement_label` (`agreement`/100)", and the four pillar scores with their
    weights from `verdict.pillars`. Say which pillars had no data
