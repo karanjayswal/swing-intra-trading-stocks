@@ -151,7 +151,7 @@ class RealLocal(_Env, unittest.TestCase):
 
     def test_analyze_validation(self):
         for body, field in (({"query": "x"}, "query"), ({"query": "tcs", "target_pct": 80}, "target_pct"),
-                            ({"query": "tcs", "horizon": "5y"}, "horizon"), ({"symbol": "TCS.BO"}, "symbol")):
+                            ({"query": "tcs", "horizon": "10y"}, "horizon"), ({"symbol": "TCS.BO"}, "symbol")):
             status, doc = self.call("POST", "/api/analyze", body)
             self.assertEqual((status, doc.get("field")), (400, field), body)
 
