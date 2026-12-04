@@ -101,16 +101,111 @@
   "next_session_date": "2026-11-25",
   "flat_by": "15:05"
  },
- "summary": {
-  "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Overall reading Bullish (agreement Low). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 10 in favour, 0 neutral, 0 against. Median target ₹1,540.00 (+14.0%). About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it. Chart Bullish (75/100), trend up.",
+ "timeframe": {
+  "available": true,
+  "key": "1w",
+  "label": "1 week",
+  "kind": "near",
+  "odds_horizon": "1w",
+  "odds_cover": true,
+  "weights": {
+   "technical": 0.55,
+   "news": 0.2,
+   "big_money": 0.15,
+   "fundamentals": 0.1
+  },
+  "leans_on": "the chart (55%) and the news (20%)",
+  "order": [
+   "verdict",
+   "odds",
+   "chart",
+   "technical",
+   "news",
+   "analysts",
+   "outlook",
+   "big_money",
+   "fundamentals"
+  ],
+  "past": {
+   "available": true,
+   "label": "1 week",
+   "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
+   "full_span": true,
+   "since": "2026-11-16",
+   "to": "2026-11-23",
+   "sessions": 5,
+   "span_years": 0.02,
+   "return_pct": 0.5,
+   "return_text": "+0.5%",
+   "yearly_pct": null,
+   "index": "NIFTY 50",
+   "index_return_pct": 0.2,
+   "index_yearly_pct": null,
+   "vs_index": "close to",
+   "tone": "info",
+   "high": 1377.5,
+   "high_date": "2026-11-20",
+   "low": 1344.8,
+   "low_date": "2026-11-16",
+   "from_high_pct": -1.9,
+   "biggest_fall": null,
+   "volatility_pct": null,
+   "index_volatility_pct": null,
+   "years": [],
+   "reasons": [
+    {
+     "tone": "info",
+     "key": "return",
+     "text": "+0.5% over the last 1 week, close to NIFTY 50's +0.2%."
+    }
+   ],
+   "text": "+0.5% over the last 1 week, close to NIFTY 50's +0.2%.",
+   "horizon": "1w"
+  },
   "points": [
    {
-    "tone": "positive",
-    "text": "Analysts strongly in favour: 10 of 10 in favour"
+    "tone": "info",
+    "key": "odds",
+    "text": "About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it."
+   },
+   {
+    "tone": "info",
+    "key": "levels",
+    "text": "Half of similar past cases touched +2.1% (₹1,379.37) within 1 week; one in five reached +4.4% (₹1,410.44); half dipped 1.8% (₹1,326.68) at some point."
+   },
+   {
+    "tone": "good",
+    "key": "technical",
+    "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+   },
+   {
+    "tone": "info",
+    "key": "news",
+    "text": "News Neutral (51/100) over the recent stories."
+   },
+   {
+    "tone": "info",
+    "key": "past",
+    "text": "+0.5% over the last 1 week, close to NIFTY 50's +0.2%."
+   }
+  ],
+  "text": "For 1 week: About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it. The verdict for 1 week is Bullish; it leans on the chart (55%) and the news (20%).",
+  "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+ },
+ "summary": {
+  "text": "Reliance Industries Limited is engaged in refining, manufacturing of refined petroleum products, petrochemicals, including manufacturing of basic chemicals, fertilizers and nitrogen compounds, plastic and synthetic rubber in primary forms. Last ₹1,351.00 (-1.92%), -16.2% from the 52-week high of ₹1,611.80. Time frame picked: 1 week. +0.5% over the last 1 week, close to NIFTY 50's +0.2%. Overall reading Bullish (agreement Low). About 16% chance of touching +5% (₹1,418.55) within 1 week; about 8% of closing the week at or above it. Chart Bullish (75/100), trend up. News Neutral (51/100): 6 stories in the last 12 days (18 Economic Times headlines and 5 NSE filings in 30 days; 5 procedural filings listed, not scored): neutral (51/100). Biggest driver: \"Reliance, Indian Oil, other Indian refiners race to secure oil tankers as freight costs rise\" (+0.5). Headlines are leads, not facts: open the story or the NSE filing before acting.",
+  "points": [
+   {
+    "tone": "neutral",
+    "text": "Past 1 week: +0.5%, close to NIFTY 50"
    },
    {
     "tone": "positive",
     "text": "Chart bullish, trend up"
+   },
+   {
+    "tone": "positive",
+    "text": "Analysts strongly in favour: 10 of 10 in favour"
    },
    {
     "tone": "positive",
@@ -127,7 +222,11 @@
   "model": null,
   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
   "cached": false,
-  "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability."
+  "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+  "timeframe": {
+   "key": "1w",
+   "label": "1 week"
+  }
  },
  "odds": {
   "available": true,
@@ -4086,7 +4185,7 @@
   },
   "target_reach": {
    "pct": 14.0,
-   "price": 1540.14,
+   "price": 1540.0,
    "p": {
     "1w": 0.007,
     "2w": 0.0262,
@@ -4101,7 +4200,7 @@
    },
    "within": null,
    "within_key": null,
-   "text": "The median target ₹1,540.14 (+14.0%): beyond the 3 months the odds cover; about 32% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 27%. Brokers usually set targets 12 months ahead."
+   "text": "The median target ₹1,540.00 (+14.0%): beyond the 3 months the odds cover; about 32% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 27%. Brokers usually set targets 12 months ahead."
   },
   "long_term": {
    "available": true,
