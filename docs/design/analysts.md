@@ -118,7 +118,9 @@ or 13F). `about` is the company description (NSE: Tickertape; US: Nasdaq company
 `summary` (3-5 sentences: what the company does, then what the price, chart, results and analysts say, and the main
 caution) and up to 4 `points` with a tone. Rules: the first sentence of the description plus the facts in order,
 and the tone points. Shape: `{"text", "points": [{"tone", "text"}], "about", "engine", "model", "reason", "cached",
-"note"}`. Market-neutral (imports only gemini); same key, 24-h cache, hourly cap and breaker as the news.
+"note"}`. Since DESIGN §10.12 the same call also returns `conclusion`, the final analysis shown first on the page
+(what favours, what argues against, which way and how strongly, the one thing to watch; never advice, checked by
+`ADVICE`), with `conclusion_engine` and `conclusion_note`, and takes an optional `timeframe` (NSE only). Market-neutral (imports only gemini); same key, 24-h cache, hourly cap and breaker as the news.
 
 NSE analysis (§10.3): new keys `summary` (after `market`) and `analysts` (after `big_money`); stages
 `... "Big money", "Analysts", "Verdict", "Summary"`; timeouts `analysts` 35 s, `summary` 25 s; `data.timings_s`
