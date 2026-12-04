@@ -1,6 +1,6 @@
 """US name / ticker search for the analysis page (docs/design/analysts.md §5). US ONLY.
 
-    search(query, limit=8, source=None) -> [{"ticker", "name", "sector", "cik", "match", "score", "in_universe"}]
+    search(query, limit=8, source=None) -> [{"ticker", "name", "sector", "cik", "match", "score", "in_universe", "etf"}]
     resolve(query, source=None) -> {"status": "ok" | "ambiguous" | "not_found", "ticker", "row", "alternatives",
                                     "message"}
 
@@ -9,6 +9,11 @@ company_tickers.json (every SEC-registered ticker with its CIK and title; cached
 us/sec/company_tickers.json, the same file the picker reads for tickers outside the universe). A ticker typed
 exactly wins ("aapl", "brk-b", "BRK/B"); otherwise names match on whole words, then prefixes, with a few common
 names (google -> GOOGL, facebook -> META, berkshire -> BRK.B).
+
+ETFs (added 2026-12-04, for US portfolios that hold VOO or QQQ): SEC's list names companies, not fund series, so
+Nasdaq's ETF screener (api.nasdaq.com/api/screener/etf, about 5,500 rows: symbol and fund name; cached 7 days under
+us/nasdaq/etf-screener.json) adds them, marked "etf": True with the sector "ETF" (a ticker SEC already lists, such
+as SPY, is marked too). Offline: DIR/nasdaq/etf-screener.json when present.
 """
 
 import json
@@ -17,7 +22,7 @@ import time
 
 from nsetrader import net
 from nsetrader.us import pick as _pick
-from nsetrader.us.prices import normalize_ticker
+from nsetrader.us.prices import NASDAQ_HEADERS, normalize_ticker
 from nsetrader.us.sources import Source, sec_headers
 
 __all__ = ["search", "resolve", "rows", "ALIASES"]
@@ -36,6 +41,9 @@ _STOP = re.compile(r"\b(inc|incorporated|corp|corporation|co|company|ltd|plc|hol
                    r"common stock|ordinary shares|n\.?v\.?|s\.?a\.?|ag)\b\.?", re.I)
 _CACHE = {}                 # offline folder ("" = live) -> (loaded at, rows, complete)
 RETRY_S = 600               # without SEC's list (network down) the S&P 100 rows are used and SEC is retried later
+ETF_URL = "https://api.nasdaq.com/api/screener/etf?tableonly=true&limit=10000&download=true"
+ETF_HEADERS = dict(NASDAQ_HEADERS, **{"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                                                    "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"})
 
 
 def _norm(s):
@@ -83,8 +91,54 @@ def rows(source=None):
         complete = True
     except (net.NetError, ValueError, AttributeError):
         complete = bool(source.offline)        # offline without the SEC file: the S&P 100 is all there is
-    _CACHE[key] = (time.time(), out, complete)
+    etf_ok = _add_etfs(out, seen, source)
+    _CACHE[key] = (time.time(), out, complete and etf_ok)
     return out
+
+
+def parse_etfs(raw):
+    """[(ticker, fund name)] from Nasdaq's ETF screener answer."""
+    doc = json.loads(raw.decode("utf-8") if isinstance(raw, (bytes, bytearray)) else raw)
+    data = (doc.get("data") or {}).get("data") or {}
+    out = []
+    for r in data.get("rows") or []:
+        t = normalize_ticker(str(r.get("symbol") or ""))
+        name = " ".join(str(r.get("companyName") or "").split())
+        if t and name and _TICKER.match(t.replace(".", "")):
+            out.append((t, name))
+    return out
+
+
+def _add_etfs(out, seen, source):
+    """Add Nasdaq's ETFs to the rows (and mark the ones SEC already listed); False when the list could not be read."""
+    holder = {}
+
+    def produce():
+        b = source.get(ETF_URL, headers=ETF_HEADERS, name="nasdaq/etf-screener.json", timeout=30)
+        parse_etfs(b)                          # a broken answer is not cached
+        holder["b"] = b
+        return b
+
+    try:
+        if source.offline:
+            raw = produce()
+        else:
+            try:
+                raw = net.cached("us/nasdaq/etf-screener.json", 7 * 86400, produce, stale_on_error=True)
+            except OSError:
+                raw = holder.get("b") or produce()
+        etfs = parse_etfs(raw)
+    except Exception:  # noqa: BLE001 - offline without the file, or Nasdaq down: the stocks still search
+        return bool(source.offline)
+    by_t = {r["ticker"]: r for r in out}
+    for t, name in etfs:
+        if t in seen:
+            by_t[t]["etf"] = True
+            by_t[t]["sector"] = by_t[t].get("sector") or "ETF"
+            continue
+        seen.add(t)
+        out.append({"ticker": t, "name": name, "sector": "ETF", "cik": None, "in_universe": False, "etf": True})
+    return True
 
 
 def search(query, limit=8, source=None):
