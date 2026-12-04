@@ -12,7 +12,7 @@
   const root = document.getElementById("az-tab");
   if (!A || !root) return;
   const { h, icon, inr, nf, pctTxt, trimNum, ok, dayLabel, timeLabel, tok, getJSON, apiUrl, announce, withTip,
-    providerName, baseSym, plural } = A;
+    providerName, baseSym, plural, chartGaps } = A;
   const SMC = window.NSESmc;
   const LWC = window.LightweightCharts;
   const $ = (s, r) => (r || document).querySelector(s);
@@ -1088,6 +1088,7 @@
         toggle),
       h("div", { class: "chart-readout", id: "az-readout", "aria-hidden": "true" }),
       h("ul", { class: "chart-legend", id: "az-legend", "aria-label": "Chart legend and overlay toggles" }),
+      h("p", { class: "risk-warn chart-gap", id: "az-chart-gap", role: "note", hidden: true }),
       h("div", { class: "chart-box", id: "az-chart-box", role: "img", "aria-label": "Price chart of " + r.symbol + " with SMC zones, structure and liquidity" }, h("div", { class: "chart-box__msg", text: "Loading chart…" })),
       h("div", { class: "smc-key", id: "az-smc-key", "aria-hidden": "true" }),
       h("p", { class: "smc-note", id: "az-smc-note" }),
@@ -1115,10 +1116,12 @@
       if (!data.bars || !data.bars.length) throw new Error("no bars");
       Z.chartData = data;
       drawChart(data);
+      chartGaps($("#az-chart-gap"), data.gaps);
     } catch (err) {
       if (req !== Z.chartReq) return;
       box.style.opacity = "";
       Z.chartData = null;
+      chartGaps($("#az-chart-gap"), null);
       destroyChart();
       const other = iv === "1d" ? "60m" : "1d";
       box.replaceChildren(h("div", { class: "chart-box__msg" }, h("p", { text: "No " + IV_WORD[iv].toLowerCase() + " chart for " + r.symbol + " right now: the data providers did not return those bars." }),
