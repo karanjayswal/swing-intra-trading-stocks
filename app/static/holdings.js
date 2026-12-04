@@ -499,29 +499,6 @@
     if (!T || T.loading || T.error) return null;
     return (T[key] || {})[sym] || null;
   }
-  function longChip(lt) {
-    const label = (lt && lt.label) || "Not enough data";
-    const dir = /strong/i.test(label) ? "up" : /weak/i.test(label) ? "down" : "flat";
-    return h("span", { class: "ho-view ho-view--" + dir + (label === "Not enough data" ? " is-na" : ""),
-      title: "The stock's record over years (fundamentals, long-term trend, returns against NIFTY 50), not a forecast and not a recommendation" },
-    icon(dir === "up" ? "up" : dir === "down" ? "down" : "minus"), h("span", { text: label }));
-  }
-  function reasonList(items) {
-    if (!items || !items.length) return null;
-    return h("ul", { class: "ho-reasons" }, items.map((x) => h("li", { class: "ho-reason ho-reason--" + (x.tone === "warn" ? "warn" : x.tone === "good" ? "good" : "info") },
-      h("span", { class: "ho-reason__mark", "aria-hidden": "true", text: x.tone === "warn" ? "−" : x.tone === "good" ? "+" : "·" }),
-      h("span", { class: "sr-only", text: x.tone === "warn" ? "Unfavourable: " : x.tone === "good" ? "Favourable: " : "" }),
-      h("span", { text: x.text }))));
-  }
-  function levelsTable(o) {
-    const cell = (pct, price, sign) => h("td", { class: "num" }, h("span", { class: "ho-strong", text: (sign < 0 ? "−" : "+") + nf(1).format(Math.abs(pct)) + "%" }), h("span", { class: "ho-small", text: inr(price, 0) }));
-    return h("table", { class: "ho-lv" },
-      h("caption", { class: "sr-only", text: "Price levels similar past cases touched, by time frame" }),
-      h("thead", null, h("tr", null, h("th", { scope: "col", text: "Within" }), h("th", { scope: "col", class: "num", text: "Half touched" }),
-        h("th", { scope: "col", class: "num", text: "1 in 5 reached" }), h("th", { scope: "col", class: "num", text: "Half dipped" }))),
-      h("tbody", null, (o.levels || []).map((x) => h("tr", null, h("th", { scope: "row", text: x.label }),
-        cell(x.up_50_pct, x.up_50_price, 1), cell(x.up_20_pct, x.up_20_price, 1), cell(x.down_50_pct, x.down_50_price, -1)))));
-  }
   function outlookBlock(r) {
     const o = r.outlook || {};
     const lt = sitesPart("long_term", r.symbol);
@@ -531,12 +508,11 @@
     const line = [];
     if (q) line.push("3 months: half touched +" + nf(1).format(q.up_50_pct) + "% (" + inr(q.up_50_price, 0) + ")");
     line.push("Long term: " + (lt ? lt.label : loading ? "loading…" : "—"));
-    const near = o.available
-      ? [levelsTable(o), o.back_to_cost ? h("p", { class: "ho-odds", text: o.back_to_cost.text }) : null,
-        tg && tg.reach && tg.reach.text ? h("p", { class: "ho-odds", text: tg.reach.text }) : null, reasonList(o.reasons)]
-      : [h("p", { class: "ho-brief muted", text: "Levels: " + (o.reason || "not available") })];
+    const O = window.NSEOutlook;
+    if (!O) return null;
+    const near = O.nearPart(o, [o.back_to_cost && o.back_to_cost.text, tg && tg.reach && tg.reach.text]);
     const far = lt
-      ? [longChip(lt), h("p", { class: "ho-brief", text: lt.summary || "" }), reasonList(lt.reasons)]
+      ? O.longPart(lt)
       : [h("p", { class: "ho-odds muted", text: loading ? "Fundamentals and the long-term record: loading…" : (S.targets && S.targets.error) ? "The long-term record could not be loaded." : "No long-term record." })];
     const d = h("details", { class: "ho-hz ho-out", ontoggle: () => { if (d.open) S.openOut.add(r.symbol); else S.openOut.delete(r.symbol); } },
       h("summary", { class: "ho-out__sum", "data-focus": "out-" + r.symbol },
