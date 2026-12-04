@@ -1401,6 +1401,20 @@ def chart_from_series(series, symbol, interval, bars):
             "bars": out_bars, "overlays": ov}
 
 
+def chart_gaps(data, series, bars):
+    """Where the provider's intraday bars stop short inside the chart's window (data.session_gaps: a closed
+    session that ends early, or a feed 20 minutes or more behind during the session), so the page can say
+    so instead of looking like the day ended there. [] for daily charts or when the check is unavailable."""
+    fn = getattr(data, "session_gaps", None)
+    if fn is None or not len(series) or series.interval == "1d":
+        return []
+    try:
+        return clean_json(fn(series, since=series.t[max(0, len(series) - bars)]))
+    except Exception:  # noqa: BLE001 - a note, never a reason to fail the chart
+        traceback.print_exc()
+        return []
+
+
 def slice_chart(doc, bars):
     out = dict(doc)
     out["bars"] = doc["bars"][-bars:]
@@ -2477,6 +2491,7 @@ class Handler(BaseHTTPRequestHandler):
             what = {"1d": "daily", "5m": "5-minute", "15m": "15-minute", "60m": "60-minute"}[interval]
             raise ApiError(502, "No %s chart data for %s from the data providers: %s" % (what, symbol, exc), symbol=symbol)
         doc = chart_from_series(series, symbol, interval, bars)
+        doc["gaps"] = chart_gaps(data, series, bars)
         if want_smc:
             doc["smc"] = real_chart_smc(series, interval, doc["bars"][0]["time"] if doc["bars"] else None)
         return self.send_json(200, doc)
