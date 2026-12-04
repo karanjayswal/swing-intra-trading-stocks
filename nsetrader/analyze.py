@@ -65,19 +65,24 @@ from nsetrader import data, market, search, symbols
 from nsetrader import indicators as ind
 
 __all__ = ["analyze", "format_text", "verdict", "technical", "price_block", "outlook_block", "timeframe_block",
-           "AnalyzeError", "STAGES", "HORIZONS", "ODDS_HORIZONS", "LONG_HORIZONS", "CARD_ORDER", "WEIGHTS", "KEYS",
+           "AnalyzeError", "STAGES", "HORIZONS", "ODDS_HORIZONS", "LONG_HORIZONS", "GENERAL", "CARD_ORDER", "WEIGHTS",
+           "KEYS",
            "DISCLAIMER", "HONESTY", "TIMEOUTS"]
 
 STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Analysts", "Verdict",
           "Summary")
 # the time frames the reader picks (DESIGN §10.12). The odds (method V) cover 1 day to 3 months; from 6 months on
-# the page reads the past over the same length of time, the filings and the analysts, and the odds card answers for
-# 3 months, the longest it measures
+# the page looks ahead with scenarios from the company's own numbers (nsetrader.scenarios: never a chance), and the
+# odds card answers for 3 months, the longest it measures. "general" is no single time frame: the near term (the
+# chances for 1 month) and the long term (the 3-year scenarios) together, the verdict weighing all four evenly
+GENERAL = "general"
 ODDS_HORIZONS = ("1d", "1w", "2w", "1m", "3m")
 LONG_HORIZONS = ("6m", "1y", "3y", "5y")
-HORIZONS = ODDS_HORIZONS + LONG_HORIZONS
-HORIZON_LABEL = {"1d": "1 day", "1w": "1 week", "2w": "2 weeks", "1m": "1 month", "3m": "3 months",
-                 "6m": "6 months", "1y": "1 year", "3y": "3 years", "5y": "5 years"}
+HORIZONS = (GENERAL,) + ODDS_HORIZONS + LONG_HORIZONS
+HORIZON_LABEL = {GENERAL: "General", "1d": "1 day", "1w": "1 week", "2w": "2 weeks", "1m": "1 month",
+                 "3m": "3 months", "6m": "6 months", "1y": "1 year", "3y": "3 years", "5y": "5 years"}
+SCENARIO_YEARS = {"6m": 0.5, "1y": 1, "3y": 3, "5y": 5, GENERAL: 3}
+GENERAL_ODDS = "1m"                 # the general view's question: +5% within 1 month
 PILLARS = ("technical", "news", "big_money", "fundamentals")
 PILLAR_NAME = {"technical": "Technical", "news": "News", "big_money": "Big money", "fundamentals": "Fundamentals"}
 WEIGHTS = {
@@ -92,20 +97,20 @@ WEIGHTS = {
     "1y": {"technical": 0.15, "news": 0.05, "big_money": 0.25, "fundamentals": 0.55},
     "3y": {"technical": 0.10, "news": 0.05, "big_money": 0.20, "fundamentals": 0.65},
     "5y": {"technical": 0.10, "news": 0.05, "big_money": 0.20, "fundamentals": 0.65},
+    GENERAL: {"technical": 0.25, "news": 0.25, "big_money": 0.25, "fundamentals": 0.25},
 }
 # the cards in the order each time frame reads them (after the header, the summary and the time-frame card; the
 # warnings and the footer stay last): a few days lead with the odds, the chart and the news, a month or a quarter
-# with the odds and the analysts, a half-year and longer with the long-term record and the filings
+# with the odds and the analysts, a half-year and longer with the filings and the analysts, the general view with
+# the odds, then the levels and the filings
 CARD_ORDER = {
     "near": ("verdict", "odds", "chart", "technical", "news", "analysts", "outlook", "big_money", "fundamentals"),
     "mid": ("verdict", "odds", "analysts", "outlook", "chart", "technical", "fundamentals", "news", "big_money"),
-    "long": ("verdict", "outlook", "fundamentals", "analysts", "big_money", "odds", "chart", "technical", "news"),
+    "long": ("verdict", "fundamentals", "analysts", "big_money", "outlook", "odds", "chart", "technical", "news"),
+    "general": ("verdict", "odds", "outlook", "fundamentals", "analysts", "chart", "technical", "news", "big_money"),
 }
-HORIZON_KIND = {"1d": "near", "1w": "near", "2w": "near", "1m": "mid", "3m": "mid",
+HORIZON_KIND = {GENERAL: "general", "1d": "near", "1w": "near", "2w": "near", "1m": "mid", "3m": "mid",
                 "6m": "long", "1y": "long", "3y": "long", "5y": "long"}
-# calendar days of daily bars for the time-frame view of 3 and 5 years (the odds, the technical reading and the
-# chart keep DAILY_LOOKBACK_DAYS, so their EMAs stay the chart's); 1 year and less read the two-year bars
-SPAN_LOOKBACK_DAYS = {"3y": 1190, "5y": 1920}
 # the DESIGN §10.3 top-level keys, in order
 KEYS = ("ok", "kind", "generated_at", "query", "symbol", "name", "industry", "isin", "alternatives", "price",
         "market", "timeframe", "summary", "odds", "technical", "smc", "fundamentals", "news", "big_money", "analysts", "outlook",
@@ -125,7 +130,7 @@ DAILY_LOOKBACK_DAYS = 730           # = picker.DAILY_LOOKBACK_DAYS (the chart's 
 INTRADAY_LOOKBACK_DAYS = 120        # = smc.MTF_LOOKBACK["15m"]: 60m is built from these 15m bars
 INDEX = "NIFTY 50"
 DEFAULT_PCT = 5.0                   # the question the page asks when the user gave no target
-TIMEOUTS = {"prices": 45.0, "index": 20.0, "intraday": 30.0, "span": 20.0, "events": 12.0, "fundamentals": 50.0,
+TIMEOUTS = {"prices": 45.0, "index": 20.0, "intraday": 30.0, "events": 12.0, "fundamentals": 50.0,
             "news": 30.0, "big_money": 30.0, "final": 15.0, "analysts": 35.0, "summary": 25.0}
 UNLISTED_PRICES_WAIT = 15.0        # seconds to wait for the prices of a .NS symbol missing from NSE's list
 NEWS_MIN_STORIES = 2                # method doc §5.2: news needs >= 2 clusters
@@ -573,7 +578,7 @@ def verdict(blocks, horizon="1w"):
                       "weight_used": _r(w[k] / used_w, 3) if k in scores and used_w else 0.0,
                       "label": blk.get("label") if k in scores else None,
                       "used": k in scores, "why_not": why_not.get(k)}
-    hz_label = HORIZON_LABEL.get(horizon, horizon)
+    hz_label = "the general view" if horizon == GENERAL else HORIZON_LABEL.get(horizon, horizon)
     weights_txt = "technical %d%%, news %d%%, big money %d%%, fundamentals %d%%" % tuple(
         round(w[k] * 100) for k in PILLARS)
     if not scores:
@@ -740,7 +745,7 @@ def _analyze(q, pct, hz, progress, timeouts):
     from nsetrader import odds as odds_mod
     T = dict(TIMEOUTS)
     T.update(timeouts or {})
-    odds_hz = hz if hz in ODDS_HORIZONS else ODDS_HORIZONS[-1]     # the odds and the news stop at 3 months
+    odds_hz = _odds_horizon(hz)                     # the odds and the news stop at 3 months
     prog = _Progress(progress)
     t_start = time.time()
     timings = {}
@@ -787,11 +792,6 @@ def _analyze(q, pct, hz, progress, timeouts):
     daily_t = _Task("daily", data.get_series, sym, "1d", DAILY_LOOKBACK_DAYS)
     index_t = _Task("index", data.index_series, INDEX, "1d", DAILY_LOOKBACK_DAYS)
     intra_t = _Task("intraday", data.get_series, sym, "15m", INTRADAY_LOOKBACK_DAYS)
-    # 3 and 5 years: longer daily bars for the time-frame view only (the same provider and endpoint, a longer range)
-    span_t = span_index_t = None
-    if hz in SPAN_LOOKBACK_DAYS:
-        span_t = _Task("span", data.get_series, sym, "1d", SPAN_LOOKBACK_DAYS[hz])
-        span_index_t = _Task("span-index", data.index_series, INDEX, "1d", SPAN_LOOKBACK_DAYS[hz])
     # a typed .NS symbol that is not in NSE's list is most likely a typo: do not hold the page for the slow
     # bhavcopy fallback (Moneycontrol answers "wrong symbol" within seconds; a fresh listing still loads)
     prices_wait = T["prices"] if res.get("listed", True) else min(T["prices"], UNLISTED_PRICES_WAIT)
@@ -898,7 +898,7 @@ def _analyze(q, pct, hz, progress, timeouts):
             odds_block["query"]["default"] = pct is None
             if odds_hz != hz:
                 odds_block["query"]["asked_horizon"] = hz
-                odds_block["horizon_note"] = ODDS_STOP_NOTE % HORIZON_LABEL[hz]
+                odds_block["horizon_note"] = horizon_note(hz)
     else:
         odds_block = _unavailable("no daily prices for %s" % sym, method=odds_mod.METHOD)
     timings["odds"] = time.time() - t0
@@ -969,24 +969,10 @@ def _analyze(q, pct, hz, progress, timeouts):
     timings["verdict"] = time.time() - t0
     prog("Verdict", 1, 1, v.get("text", "")[:120])
 
-    # ---- the time frame the reader picked (no network beyond the longer bars started with the prices)
-    span_daily, span_index = daily, index
-    if span_t is not None:
-        span_t.wait(max(0.0, T["span"] - (time.time() - span_t.t0)))
-        if span_t.ok and span_t.result is not None and len(span_t.result):
-            # fewer years than asked is said by the view itself ("only about 2 years of prices came back")
-            if len(span_t.result) > (len(daily) if daily is not None else 0):
-                span_daily = span_t.result
-        elif daily is not None:
-            notes.append("The longer daily bars for %s did not come back (%s): that view covers the two years the "
-                         "page has." % (HORIZON_LABEL[hz], _plain(span_t.error) if span_t.error else
-                                        "no answer within %d s" % T["span"]))
-        span_index_t.wait(max(0.0, T["span"] - (time.time() - span_index_t.t0)))
-        if span_index_t.ok and span_index_t.result is not None:
-            span_index = span_index_t.result
+    # ---- the time frame the reader picked (no network: the blocks above)
     try:
-        tf = timeframe_block(hz, daily=span_daily, index=span_index, odds_block=odds_block, tech=tech, smc_b=smc_out,
-                             news=news, fund=fund, outlook_b=outlook_b, an=an, v=v)
+        tf = timeframe_block(hz, daily=daily, index=index, odds_block=odds_block, tech=tech, smc_b=smc_out,
+                             news=news, fund=fund, outlook_b=outlook_b, an=an, v=v, last=last)
     except Exception as exc:  # noqa: BLE001 - the rest of the page still stands
         tf = _unavailable("the time-frame reading failed (%s)" % _plain(exc), key=hz, label=HORIZON_LABEL[hz],
                           kind=HORIZON_KIND[hz], order=list(CARD_ORDER[HORIZON_KIND[hz]]))
@@ -1085,17 +1071,31 @@ def outlook_block(daily, index, price, tech, fund, an):
 
 
 ODDS_STOP_NOTE = ("You picked %s. The odds reach 3 months at most (the history tables go no further), so this question "
-                  "is answered for 3 months; the time-frame card reads the longer span from the past.")
-TIMEFRAME_NOTE = ("Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); "
-                  "beyond 3 months there is no chance on this page: the stock's past over the same length of time, its "
-                  "filings and the analysts are described instead. Nothing here is a forecast or advice, and the time "
-                  "frame never changes a probability.")
+                  "is answered for 3 months; the time-frame card looks further ahead with scenarios, not chances.")
+GENERAL_ODDS_NOTE = ("General view: the question is asked for 1 month; pick another period in the list. The long term "
+                     "is in the time-frame card, as scenarios, not chances.")
+TIMEFRAME_NOTE = ("Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). "
+                  "Beyond 3 months there is no chance on this page: the scenarios work the company's own profit "
+                  "growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, "
+                  "and the time frame never changes a probability.")
 PILLAR_WORD = {"technical": "the chart", "news": "the news", "big_money": "big money",
                "fundamentals": "the fundamentals"}
 
 
+def _odds_horizon(hz):
+    """The odds' horizon for a time frame: itself up to 3 months, 3 months beyond, 1 month for the general view."""
+    return hz if hz in ODDS_HORIZONS else GENERAL_ODDS if hz == GENERAL else ODDS_HORIZONS[-1]
+
+
+def horizon_note(hz):
+    """The odds card's line when the question's horizon is not the time frame picked."""
+    return GENERAL_ODDS_NOTE if hz == GENERAL else ODDS_STOP_NOTE % HORIZON_LABEL[hz]
+
+
 def _leans_on(hz):
     w = WEIGHTS[hz]
+    if len(set(w.values())) == 1:
+        return "all four readings evenly (%d%% each)" % round(100.0 / len(w))
     top = sorted(PILLARS, key=lambda k: -w[k])[:2]
     return "%s (%d%%) and %s (%d%%)" % (PILLAR_WORD[top[0]], round(w[top[0]] * 100), PILLAR_WORD[top[1]],
                                          round(w[top[1]] * 100))
@@ -1114,119 +1114,144 @@ def _level_point(conf, close, label):
     return t + "."
 
 
+def _near_points(hz, label, q, conf, close, tech, smc_b, news, span, group=None):
+    """The near-term points (1 day to 3 months, and the general view's near term): the chance asked, the levels,
+    the chart, the news, events due inside the period, the last span of the same length."""
+    from nsetrader import outlook
+    pts = []
+
+    def add(tone, key, text):
+        if text:
+            pts.append({"tone": tone, "key": key, "text": text, "group": group})
+
+    if q.get("text"):
+        br = (q.get("base_rate") or {}).get("text")
+        add("info", "odds", q["text"] + (" " + br if br else ""))
+    add("info", "levels", _level_point(conf, close, label))
+    if isinstance(tech, dict) and tech.get("available"):
+        lab = tech.get("label")
+        t = "Chart %s (%s/100), trend %s" % (lab, tech.get("score"), tech.get("trend"))
+        bias = (smc_b or {}).get("bias") or {} if isinstance(smc_b, dict) and smc_b.get("available") else {}
+        tf_bias = bias.get("15m") if hz == "1d" else bias.get("1d")
+        if tf_bias:
+            t += "; SMC structure %s on the %s chart (descriptive)" % (tf_bias, "15-minute" if hz == "1d" else "daily")
+        add("good" if lab == "Bullish" else "warn" if lab == "Bearish" else "info", "technical", t + ".")
+    if isinstance(news, dict) and news.get("available") and HORIZON_KIND.get(hz) in ("near", "general"):
+        sc = news.get("score")
+        add("good" if (sc or 50) >= 60 else "warn" if (sc or 50) <= 40 else "info", "news",
+            "News %s (%s/100) over the recent stories." % (news.get("label"), sc))
+    key = hz if hz in ODDS_HORIZONS else GENERAL_ODDS
+    days = int(math.ceil(outlook.SPANS[key][1] * 7 / 5.0)) + 1
+    due = [e for e in ((news or {}).get("upcoming") or []) if isinstance(e, dict)
+           and e.get("days_away") is not None and 0 <= e["days_away"] <= days]
+    if due:
+        add("warn", "events", "Inside %s: %s. Prices can jump on such days." % (
+            "your time frame" if hz in ODDS_HORIZONS else "the next month", "; ".join(
+                "%s on %s" % (e.get("event"), _day(e.get("date"))) for e in due[:3])))
+    if span and span.get("available"):
+        add(span.get("tone") or "info", "past", span["reasons"][0]["text"])
+    return pts
+
+
+def _long_points(sc, fund, an, group=None):
+    """The look-ahead points (6 months to 5 years, and the general view's long term): the scenarios and what moves
+    them, the fundamental score. Never a chance."""
+    pts = []
+    if sc.get("available"):
+        for d in sc.get("drivers") or []:
+            pts.append(dict(d, group=group))
+    else:
+        pts.append({"tone": "info", "key": "scenarios", "group": group,
+                    "text": "No scenarios for %s: %s." % (sc.get("label"), sc.get("reason") or "not available")})
+    if isinstance(fund, dict) and fund.get("available") and fund.get("score") is not None:
+        s = fund["score"]
+        pts.append({"tone": "good" if s >= 60 else "warn" if s < 45 else "info", "key": "fundamentals",
+                    "group": group, "text": "Fundamentals %d of 100 (%s)%s" % (
+                        s, fund.get("label"), ": " + fund["reasons"][0] if fund.get("reasons") else ".")})
+    return pts
+
+
 def timeframe_block(hz, *, daily, index, odds_block=None, tech=None, smc_b=None, news=None, fund=None,
-                    outlook_b=None, an=None, v=None):
+                    outlook_b=None, an=None, v=None, last=None):
     """The §10.12 "timeframe" block: what the page says for the time frame the reader picked, from the blocks it
-    already has (no network). `daily` / `index` are the bars for the past-span view (longer ones for 3 and 5 years).
+    already has (no network).
 
     1 day to 3 months: the chance of the question asked and the levels half / one in five of similar past cases
     touched within that time (method V, from the odds block), the chart, the news and events due inside the time
-    frame, and what the stock did over the last span of the same length. 6 months to 5 years: no probability (the
-    odds stop at 3 months); what the stock did over the same length of time in the past (outlook.span_view), the
-    long-term record, the fundamentals, the analysts' median target, and the 3-month levels as the furthest the odds
-    reach. Every point is descriptive; none changes a probability, a score or the verdict."""
-    from nsetrader import outlook
+    frame, and the last span of the same length. 6 months to 5 years: the look ahead, as bear / base / bull
+    scenarios from the company's own profit growth and P/E (nsetrader.scenarios) and what moves them; no
+    probability (the odds stop at 3 months). General: the near term (1 month) and the 3-year scenarios together.
+    Every point is descriptive or a stated assumption; none changes a probability, a score or the verdict."""
+    from nsetrader import outlook, scenarios as scen
     label, kind = HORIZON_LABEL[hz], HORIZON_KIND[hz]
-    long_ = hz in LONG_HORIZONS
-    odds_hz = hz if not long_ else ODDS_HORIZONS[-1]
+    odds_hz = _odds_horizon(hz)
     ob = odds_block if isinstance(odds_block, dict) and odds_block.get("available") else {}
     q = ob.get("query") or {}
     close = ob.get("close")
     conf = (ob.get("confidence_upside") or {}).get(odds_hz)
-    span = outlook.span_view(daily, index, hz) if daily is not None and len(daily) else \
-        {"available": False, "reason": "no daily prices", "label": label}
-    points = []
-
-    def add(tone, key, text):
-        if text:
-            points.append({"tone": tone, "key": key, "text": text})
-
-    if not long_:
-        if q.get("text"):
-            br = (q.get("base_rate") or {}).get("text")
-            add("info", "odds", q["text"] + (" " + br if br else ""))
-        add("info", "levels", _level_point(conf, close, label))
-        if isinstance(tech, dict) and tech.get("available"):
-            lab = tech.get("label")
-            t = "Chart %s (%s/100), trend %s" % (lab, tech.get("score"), tech.get("trend"))
-            bias = (smc_b or {}).get("bias") or {} if isinstance(smc_b, dict) and smc_b.get("available") else {}
-            tf_bias = bias.get("15m") if hz == "1d" else bias.get("1d")
-            if tf_bias:
-                t += "; SMC structure %s on the %s chart (descriptive)" % (tf_bias, "15-minute" if hz == "1d" else "daily")
-            add("good" if lab == "Bullish" else "warn" if lab == "Bearish" else "info", "technical", t + ".")
-        if isinstance(news, dict) and news.get("available") and kind == "near":
-            sc = news.get("score")
-            add("good" if (sc or 50) >= 60 else "warn" if (sc or 50) <= 40 else "info", "news",
-                "News %s (%s/100) over the recent stories." % (news.get("label"), sc))
-        sessions = outlook.SPANS[hz][1]
-        days = int(math.ceil(sessions * 7 / 5.0)) + 1
-        due = [e for e in ((news or {}).get("upcoming") or []) if isinstance(e, dict)
-               and e.get("days_away") is not None and 0 <= e["days_away"] <= days]
-        if due:
-            add("warn", "events", "Inside your time frame: %s. Prices can jump on such days." % "; ".join(
-                "%s on %s" % (e.get("event"), _day(e.get("date"))) for e in due[:3]))
-        if span.get("available"):
-            add(span.get("tone") or "info", "past", span["reasons"][0]["text"])
+    price = last or close
+    an = an if isinstance(an, dict) else {}
+    targets = an.get("targets") if an.get("available") else None
+    sc, span, points = None, None, []
+    if kind in ("near", "mid"):
+        span = outlook.span_view(daily, index, hz) if daily is not None and len(daily) else \
+            {"available": False, "reason": "no daily prices", "label": label}
+        points = _near_points(hz, label, q, conf, close, tech, smc_b, news, span)
+    elif kind == "long":
+        sc = scen.scenarios(fund, price, SCENARIO_YEARS[hz], targets=targets)
+        points = _long_points(sc, fund, an)
     else:
-        if span.get("available"):
-            for r in span.get("reasons") or []:
-                add(r.get("tone") or "info", "past_" + str(r.get("key")), r["text"])
-        else:
-            add("info", "past", "No past reading for %s (%s)." % (label, span.get("reason") or "no prices"))
-        lt = (outlook_b or {}).get("long_term") if isinstance(outlook_b, dict) else None
-        if isinstance(lt, dict) and lt.get("summary"):
-            add("good" if lt.get("label") == "Strong record" else "warn" if lt.get("label") == "Weak record" else "info",
-                "long_term", "Long-term record: " + lt["summary"])
-        if isinstance(fund, dict) and fund.get("available") and fund.get("score") is not None:
-            sc = fund["score"]
-            add("good" if sc >= 60 else "warn" if sc < 45 else "info", "fundamentals",
-                "Fundamentals %d of 100 (%s)%s" % (sc, fund.get("label"), ": " + fund["reasons"][0]
-                                                   if fund.get("reasons") else "."))
-        elif isinstance(fund, dict):
-            add("info", "fundamentals", "No fundamental score (%s)." % str(fund.get("reason") or fund.get("label")
-                                                                          or "not available").rstrip("."))
-        tr = (outlook_b or {}).get("target_reach") if isinstance(outlook_b, dict) else None
-        if isinstance(tr, dict) and tr.get("text"):
-            add("info", "target", tr["text"])
-        lv = _level_point(conf, close, "3 months")
-        if lv:
-            add("info", "levels", "The odds stop at 3 months: " + lv[0].lower() + lv[1:])
-    if long_:
-        head = ("For %s: the chances on this page reach 3 months at most, so this time frame is read from the past and "
-                "the filings." % label)
-        lead = span["reasons"][0]["text"] if span.get("available") else None
-        text = head + (" Over that length of time: " + lead if lead else "")
+        sc = scen.scenarios(fund, price, SCENARIO_YEARS[hz], targets=targets)
+        points = (_near_points(hz, HORIZON_LABEL[GENERAL_ODDS], q, conf, close, tech, smc_b, news, None, "near") +
+                  _long_points(sc, fund, an, "long"))
+    if kind == "long":
+        text = ("For %s: the chances on this page reach 3 months at most, so this time frame looks ahead with "
+                "scenarios from the company's own numbers. " % label) + (
+            sc["text"] if sc.get("available") else "No scenarios: %s." % sc.get("reason"))
+    elif kind == "general":
+        near = q.get("text") or "no chance could be measured for 1 month."
+        far = sc["text"] if sc.get("available") else "no 3-year scenarios (%s)." % sc.get("reason")
+        text = "General view. Near term: %s Long term: %s" % (near, far[0].lower() + far[1:] if
+                                                               far.startswith("In ") else far)
     else:
         text = "For %s: %s" % (label, q["text"]) if q.get("text") else "For %s: no chance could be measured." % label
-    vt = ""
+    vfor = "the general view" if kind == "general" else label
     if isinstance(v, dict) and v.get("label") and v.get("overall") is not None:
-        vt = " The verdict for %s is %s%s; it leans on %s." % (label, v["label"], " (%s)" % v["lean"] if v.get("lean")
-                                                                 else "", _leans_on(hz))
+        text += " The verdict for %s is %s%s; it leans on %s." % (vfor, v["label"], " (%s)" % v["lean"] if v.get("lean")
+                                                                  else "", _leans_on(hz))
     else:
-        vt = " The verdict for %s leans on %s." % (label, _leans_on(hz))
+        text += " The verdict for %s leans on %s." % (vfor, _leans_on(hz))
     return {"available": True, "key": hz, "label": label, "kind": kind, "odds_horizon": odds_hz,
-            "odds_cover": not long_, "weights": dict(WEIGHTS[hz]), "leans_on": _leans_on(hz),
-            "order": list(CARD_ORDER[kind]), "past": span, "points": points, "text": text + vt,
+            "odds_cover": kind in ("near", "mid"), "weights": dict(WEIGHTS[hz]), "leans_on": _leans_on(hz),
+            "order": list(CARD_ORDER[kind]), "past": span, "scenarios": sc, "points": points, "text": text,
             "note": TIMEFRAME_NOTE}
 
 
 def _summary_timeframe(tf):
     """What stocksummary.summarize needs to know about the time frame (the label, whether the odds cover it, the
-    order the facts are read in)."""
+    order the facts are read in, what to lead with)."""
     if not isinstance(tf, dict) or not tf.get("key"):
         return None
-    long_ = tf.get("kind") == "long"
-    order = (("price", "timeframe", "verdict", "long_term", "fundamentals", "analysts", "big_money", "odds",
-              "technical", "news") if long_ else
-             ("price", "timeframe", "verdict", "odds", "technical", "news", "analysts", "fundamentals", "big_money")
-             if tf.get("kind") == "near" else
-             ("price", "timeframe", "verdict", "odds", "analysts", "technical", "fundamentals", "news", "big_money"))
-    focus = ("the past over the same length of time, the long-term record, the results and the analysts; the chances on "
-             "the page stop at 3 months, so say there is no chance for this time frame" if long_ else
-             "the chance for that time frame, the chart and the news" if tf.get("kind") == "near" else
-             "the chance for that time frame, the analysts and the chart")
-    tones = (("timeframe_tone", "fundamentals_tone", "analysts_tone") if long_ else
-             ("timeframe_tone", "technical_tone", "analysts_tone", "fundamentals_tone"))
+    kind = tf.get("kind")
+    order = {
+        "long": ("price", "timeframe", "scenarios", "verdict", "fundamentals", "analysts", "big_money", "long_term",
+                 "odds", "technical", "news"),
+        "general": ("price", "timeframe", "verdict", "odds", "technical", "scenarios", "fundamentals", "analysts",
+                    "news", "big_money"),
+        "near": ("price", "timeframe", "verdict", "odds", "technical", "news", "analysts", "fundamentals", "big_money"),
+    }.get(kind, ("price", "timeframe", "verdict", "odds", "analysts", "technical", "fundamentals", "news",
+                 "big_money"))
+    focus = {
+        "long": ("the look ahead: the base, bear and bull scenarios as given (stated assumptions about profit growth "
+                 "and the P/E, not forecasts), what moves them, the results and the analysts; the chances on the page "
+                 "stop at 3 months, so say there is no chance for this time frame"),
+        "general": ("both the near term (the chance for 1 month and the chart) and the long term (the 3-year "
+                    "scenarios as given, stated assumptions, not forecasts, and the results)"),
+        "near": "the chance for that time frame, the chart and the news",
+    }.get(kind, "the chance for that time frame, the analysts and the chart")
+    tones = {"long": ("timeframe_tone", "fundamentals_tone", "analysts_tone"),
+             "general": ("technical_tone", "timeframe_tone", "fundamentals_tone", "analysts_tone")}.get(
+        kind, ("timeframe_tone", "technical_tone", "analysts_tone", "fundamentals_tone"))
     return {"key": tf["key"], "label": tf.get("label"), "odds_cover": bool(tf.get("odds_cover")), "order": order,
             "focus": focus, "tones": tones}
 
@@ -1241,21 +1266,35 @@ def _facts(price, v, an, odds_block, tech, fund, news, big, tf=None, outlook_b=N
         f["price"] = s
     if isinstance(tf, dict) and tf.get("available") and tf.get("label"):
         past = tf.get("past") or {}
-        if tf.get("kind") == "long":
-            s = "Time frame picked: %s (the page has no chance beyond 3 months)" % tf["label"]
-            if past.get("available"):
-                s += ". Over the same length of time in the past: " + " ".join(
-                    r["text"] for r in (past.get("reasons") or [])[:2])
+        sc = tf.get("scenarios") or {}
+        kind = tf.get("kind")
+        if kind == "long":
+            f["timeframe"] = ("Time frame picked: %s. The page has no chance beyond 3 months; it looks ahead with "
+                              "scenarios instead" % tf["label"])
+        elif kind == "general":
+            f["timeframe"] = ("General view: the near term (the chance for 1 month) and the long term (3-year "
+                              "scenarios, not chances)")
         else:
-            s = "Time frame picked: %s" % tf["label"]
-            if past.get("available"):
-                s += ". " + past["reasons"][0]["text"]
-        f["timeframe"] = s
-        tone = {"good": "positive", "warn": "negative"}.get(past.get("tone"), "neutral")
-        if past.get("available"):
-            f["timeframe_tone"] = (tone, "Past %s: %s, %s %s" % (
-                tf["label"], past.get("return_text"), past.get("vs_index") or "no comparison with",
-                past.get("index") or "the index"))
+            f["timeframe"] = "Time frame picked: %s" % tf["label"] + (
+                ". " + past["reasons"][0]["text"] if past.get("available") else "")
+        if sc.get("available"):
+            f["scenarios"] = "Scenarios (assumptions, not forecasts): " + sc["text"]
+            b = next(c for c in sc["cases"] if c["key"] == "base")
+            f["timeframe_tone"] = ("positive" if b["return_pct"] > 0 else "negative",
+                                   "Base scenario %s: %s (%+.1f%%), an assumption" % (
+                                       sc["label"], _inr(b["price"]), b["return_pct"]))
+        elif past.get("available"):
+            f["timeframe_tone"] = ({"good": "positive", "warn": "negative"}.get(past.get("tone"), "neutral"),
+                                   "Past %s: %s, %s %s" % (tf["label"], past.get("return_text"),
+                                                           past.get("vs_index") or "no comparison with",
+                                                           past.get("index") or "the index"))
+        # the one thing to watch, for the final analysis: the time frame's first caution, else the verdict's conflict
+        warn = next((p["text"] for p in tf.get("points") or [] if p.get("tone") == "warn"
+                     and p.get("key") != "growth"), None)
+        if warn:
+            f["caution"] = warn
+    if not f.get("caution") and isinstance(v, dict) and v.get("conflict"):
+        f["caution"] = v["conflict"]
     lt = (outlook_b or {}).get("long_term") if isinstance(outlook_b, dict) else None
     if isinstance(lt, dict) and lt.get("available") and lt.get("summary"):
         f["long_term"] = "Long-term record: " + lt["summary"]
@@ -1389,6 +1428,11 @@ def format_text(res):
     L.append("")
 
     sm = res.get("summary") or {}
+    if sm.get("conclusion"):
+        L.append("FINAL ANALYSIS (%s)" % ("Gemini" if sm.get("conclusion_engine") == "gemini" else "rules"))
+        L.append(_wrap(sm["conclusion"]))
+        L.append(_wrap(sm.get("conclusion_note") or ""))
+        L.append("")
     if sm.get("text"):
         L.append("SUMMARY (%s)" % ("Gemini" if sm.get("engine") == "gemini" else "rules"))
         L.append(_wrap(sm["text"]))
