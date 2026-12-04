@@ -559,7 +559,7 @@
     const anOpts = { money: (x, d) => inr(x, d), idPrefix: "az", market: "NSE" };
     setView(h("div", { class: "az-grid" },
       headerCard(r), AN && r.summary ? AN.summaryCard(r.summary, anOpts) : null, verdictCard(r), oddsCard(r),
-      AN && r.analysts ? AN.analystsCard(r.analysts, anOpts) : null,
+      AN && r.analysts ? AN.analystsCard(r.analysts, anOpts) : null, outlookCard(r),
       chartCard(r), techCard(r), fundCard(r), newsCard(r), moneyCard(r),
       warningsCard(r), footCard(r)));
     syncHolding();
@@ -706,6 +706,24 @@
     const close = ok(odds.close) ? odds.close : (Z.result && Z.result.price && Z.result.price.last);
     const hzInfo = (odds.horizons || []).find((x) => x.key === hz) || {};
     return { pct, horizon: hz, p_touch: t.p, p_close: c ? c.p : null, band: t.band || null, price: ok(close) ? Math.round(close * (1 + pct / 100) * 100) / 100 : null, cases: hzInfo.cases || null };
+  }
+  // levels by time frame (method V) and the long-term record (DESIGN §10.11): beside the verdict, never a vote
+  function outlookCard(r) {
+    const o = r.outlook, O = window.NSEOutlook;
+    if (!o || !O) return null;
+    const title = "Levels and long term (from the past, not a forecast)";
+    if (o.available === false && !o.long_term) return card("az-outlook", "az-outlook-title", [cardHead("az-outlook-title", title), unavailable(o, "Levels and the long-term record are")]);
+    const lev = o.levels || {};
+    const left = h("div", null,
+      h("div", { class: "az-sub__head" }, h("h3", { class: "az-h3", text: "Price levels by time frame" })),
+      O.nearPart(lev, [lev.text, o.target_reach && o.target_reach.text]));
+    const right = h("div", null,
+      h("div", { class: "az-sub__head" }, h("h3", { class: "az-h3", text: "Long term (years)" })),
+      O.longPart(o.long_term), (o.long_term && o.long_term.note) ? h("p", { class: "az-small", text: o.long_term.note }) : null);
+    return card("az-outlook", "az-outlook-title", [
+      cardHead("az-outlook-title", title, null, "What level half (and one in five) of similar past cases touched within 1 week, 1 month and 3 months, and the stock's record over years with its reasons."),
+      h("div", { class: "az-two" }, left, right),
+      h("p", { class: "az-small", text: [lev.note, o.note].filter(Boolean).join(" ") })]);
   }
   function oddsCard(r) {
     const o = r.odds || {};
