@@ -68,8 +68,11 @@
     const id = (o.idPrefix || "az") + "-summary-title";
     const b = s || {};
     const about = b.about || null;
-    const kids = [headOf(id, "Summary", b.text ? engineChip(b.engine, b.reason, b.model) : null,
-      o.market === "US" ? "What the company does and what this page says about it, in a few lines" : "What the company does and what this page says about it, in a few lines")];
+    // the NSE page passes the time frame picked (DESIGN 10.12): the summary leads with what matters over it
+    const tfBadge = o.timeframe ? h("span", { class: "badge badge--accent", text: "For " + o.timeframe }) : null;
+    const chip = b.text ? engineChip(b.engine, b.reason, b.model) : null;
+    const kids = [headOf(id, "Summary", tfBadge || chip ? h("span", { class: "an-summary__tags" }, tfBadge, chip) : null,
+      o.timeframe ? "What the company does and what this page says about it for " + o.timeframe + ", in a few lines" : "What the company does and what this page says about it, in a few lines")];
     if (!b.text && b.available === false) {
       kids.push(unavailable(b.reason, "The summary is"));
     } else {
