@@ -42,7 +42,8 @@ adapted to the Indian market. The full contract every module follows is in
   archive files still work. Never try to get round the bot protection. Quarterly results fall back to StockAnalysis
   (`saresults`, owner's choice, switchable with `NSETRADER_RESULTS_FALLBACK`); shareholding and NSE filings say unavailable.
 - **Analysis tab (DESIGN §10):** `search`, `analyze` (orchestrator), `odds` (method V), `smc`, `fundamentals`
-  + `xbrl`, `newsscore`, `bigmoney`. Probabilities come from `odds` (method V) only, as "about N%" with the
+  + `xbrl`, `newsscore`, `bigmoney`, `outlook` (levels by time frame and the long-term record, shared with
+  Holdings, §10.11). Probabilities come from `odds` (method V) only, as "about N%" with the
   horizon and the base rate, never "will"; SMC, news, fundamentals, broker calls and the verdict never change
   a probability, and every SMC text carries `smc.EVIDENCE_NOTE`. No new Moneycontrol endpoints for this tab.
 - **Analysts and summary (docs/design/analysts.md), NSE and US:** `analysts` / `us/analysts` (Trendlyne,
