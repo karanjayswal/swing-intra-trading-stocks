@@ -8,6 +8,7 @@
     target_reach(atr_pct, last, median, upside_pct) -> reach() of the brokers' median target with its sentence
     long_term(daily, index, *, fund=None, analysts_text=None) -> {"label": "Strong record" | ..., "reasons", ...}
     year_view(daily, index, price) -> the descriptive 1-year block (200-day trend, return against NIFTY 50, falls)
+    span_view(daily, index, key) -> what the stock did over the last 1 day ... 5 years (outlookcore.span_view)
 
 Answers "what level, in how long, or is it a stock for years" without advice: every probability is method V's
 (odds), shown as "about N%" with a typical NIFTY 50 stock's share; the long-term label counts six measures fixed in
@@ -22,12 +23,18 @@ block read into the core's form.
 
 from nsetrader import market
 from nsetrader import outlookcore as core
-from nsetrader.outlookcore import LONG_LABELS, LONG_NOTE, YEAR_NOTE  # noqa: F401 - part of this module's API
+from nsetrader.outlookcore import LONG_LABELS, LONG_NOTE, SPAN_NOTE, YEAR_NOTE  # noqa: F401 - part of this module's API
 
-__all__ = ["levels", "reach", "reach_text", "target_reach", "long_term", "year_view", "OUTLOOK_NOTE", "LONG_NOTE",
-           "LONG_LABELS", "YEAR_NOTE", "OUTLOOK_HORIZONS", "REACH_HORIZONS"]
+__all__ = ["levels", "reach", "reach_text", "target_reach", "long_term", "year_view", "span_view", "OUTLOOK_NOTE",
+           "LONG_NOTE", "LONG_LABELS", "YEAR_NOTE", "SPAN_NOTE", "OUTLOOK_HORIZONS", "REACH_HORIZONS", "SPANS"]
 
 OUTLOOK_HORIZONS = ("1w", "1m", "3m")
+# the time frames of the Analyze tab (DESIGN §10.12): (label, sessions, calendar years). Up to 3 months they are the
+# odds' horizons, counted in sessions; from 6 months on there is no probability, and a year or more counts calendar
+# years back from the last bar
+SPANS = {"1d": ("1 day", 1, None), "1w": ("1 week", 5, None), "2w": ("2 weeks", 10, None),
+         "1m": ("1 month", 21, None), "3m": ("3 months", 63, None), "6m": ("6 months", 126, None),
+         "1y": ("1 year", None, 1), "3y": ("3 years", None, 3), "5y": ("5 years", None, 5)}
 REACH_HORIZONS = ("1w", "2w", "1m", "3m")
 OUTLOOK_NOTE = ("Levels measured from past prices (method V: the stock's daily range read against the pooled history "
                 "of about 475 NSE stocks). \"Half of similar cases\" is a frequency from the past, not a target the "
@@ -64,6 +71,17 @@ def year_view(daily, index, price):
     closes, dates, _ = _cols(daily)
     return core.year_view(closes, dates, _cols(index)[2], index=core.NIFTY,
                           from_high_pct=(price or {}).get("from_52w_high_pct"))
+
+
+def span_view(daily, index, key):
+    """What the stock did over the last 1 day ... 5 years against NIFTY 50 (outlookcore.span_view), in rupees.
+    Descriptive only: the same length of time in the past, no probability."""
+    label, sessions, years = SPANS[key]
+    closes, dates, _ = _cols(daily)
+    v = core.span_view(closes, dates, _cols(index)[2], label=label, sessions=sessions, years=years, index=core.NIFTY,
+                       money=_inr)
+    v["horizon"] = key
+    return v
 
 
 # ------------------------------------------------------------------ the outlook: price levels by horizon (method V)
