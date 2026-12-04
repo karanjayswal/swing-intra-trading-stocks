@@ -92,6 +92,7 @@ def target_reach(atr_pct, last, median, upside_pct):
         return None
     if upside_pct > 0.1:
         r = reach(atr_pct, upside_pct, last)
+        r["price"] = _r(median)                  # the median itself, not rebuilt from a rounded percent
         r["text"] = reach_text("The median target", r) + " Brokers usually set targets 12 months ahead."
         return r
     return {"pct": _r(upside_pct), "price": _r(median), "p": {}, "base": {}, "within": None, "within_key": None,
