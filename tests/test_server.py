@@ -1516,7 +1516,7 @@ class AnalyzeMockServerCase(unittest.TestCase):
                  ({"query": 5}, "query"), ({"symbol": "RELIANCE.BO"}, "symbol"), ({"symbol": ["TCS"]}, "symbol"),
                  ({"symbol": "BAD SYM!"}, "symbol"), ({"query": "tcs", "target_pct": 0}, "target_pct"),
                  ({"query": "tcs", "target_pct": 51}, "target_pct"), ({"query": "tcs", "target_pct": "x"}, "target_pct"),
-                 ({"query": "tcs", "horizon": "5y"}, "horizon"), ({"query": "tcs", "horizon": "intraday"}, "horizon")]
+                 ({"query": "tcs", "horizon": "10y"}, "horizon"), ({"query": "tcs", "horizon": "intraday"}, "horizon")]
         for body, field in cases:
             res, doc = self.c.json("POST", "/api/analyze", body)
             self.assertEqual(res.status, 400, (body, doc))
@@ -1745,7 +1745,8 @@ class AnalyzeFrontEndCase(unittest.TestCase):
             self.assertIn(needle, self.az)
         # recent searches live in localStorage, always inside try / catch
         self.assertEqual(self.az.count("window.localStorage."), self.az.count("try { window.localStorage.") +
-                         self.az.count("JSON.parse(window.localStorage."))
+                         self.az.count("JSON.parse(window.localStorage.") +
+                         self.az.count("try { const v = window.localStorage."))
         self.assertIn("try {\n      const v = JSON.parse(window.localStorage.", self.az)
         for text in ("about 20-40 s", "Which \u201c", "No NSE stock matches", "The analysis failed", "More than one match"):
             self.assertIn(text, self.az)
