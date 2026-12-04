@@ -6,7 +6,8 @@ added to an NSE portfolio's rupees. Storage reuses the market-neutral parts of n
 backends, ids, aliases, the SHA-256 edit key, the caps) under their own keys (Upstash "nsh:us:", files in
 trader/holdings-us/); validation is this module's own (tickers, dollars, New York dates), never the NSE clean().
 
-    clean(holdings) -> (holdings, merged)          raises HoldingsError(field, message)
+    clean(holdings) -> (holdings, merged)          raises HoldingsError(field, message); fractional quantities (to 8
+                                                   decimals, the owner's choice 2026-12-04: US platforms sell fractions)
     get_store() / set_store(store) / reset_store()  Upstash (env) > files (local) > none (hosted, not set up)
     view(portfolio, *, now=None, source=None, budget_s=90) -> the holdings view (same shape as nsetrader.holdings)
     targets(portfolio, *, now=None, source=None, budget_s=90, read_sites=True) -> brokers' targets + long term
@@ -64,6 +65,8 @@ DRAWDOWN_PCT = -20.0
 NEAR_52W_PCT = 3.0
 LONG_TERM_DAYS = 730                        # foreign shares: long-term for Indian capital gains after 24 months
 FUND_MIN_COVERAGE = 0.5
+QTY_DECIMALS = 8                            # US platforms report fractional shares to 8 decimals (0.14701415 VOO)
+ETF_NO_FUNDAMENTALS = "an ETF: a fund files no company results to score"
 
 
 def _r(x, dp=2):
@@ -92,6 +95,25 @@ def _ticker(raw, field):
     return t
 
 
+def _qty(raw, field):
+    """A quantity of shares, fractional allowed (more than 0, at most 10,000,000, rounded to 8 decimals). Indian
+    portfolios and every order stay whole shares; only a US portfolio records fractions as the platform does."""
+    msg = "The quantity must be a number of shares, such as 10 or 0.14701415."
+    if isinstance(raw, bool):
+        raise HoldingsError(field, msg)
+    if isinstance(raw, str):
+        try:
+            raw = float(raw.replace(",", "").strip())
+        except ValueError:
+            raise HoldingsError(field, msg)
+    if not isinstance(raw, (int, float)) or raw != raw:
+        raise HoldingsError(field, msg)
+    q = round(float(raw), QTY_DECIMALS)
+    if not 0 < q <= hs.MAX_QTY:
+        raise HoldingsError(field, "The quantity must be more than 0 and at most %s shares." % format(hs.MAX_QTY, ","))
+    return int(q) if q == int(q) else q
+
+
 def _price(raw, field):
     msg = "The average price must be a number of dollars."
     if isinstance(raw, bool):
@@ -110,8 +132,8 @@ def _price(raw, field):
 
 
 def clean(holdings, today=None):
-    """Validated, merged US holdings: ticker, whole-share quantity, average price in dollars, optional buying date
-    (New York calendar). Anything else a client sends is dropped. Same limits as an NSE portfolio."""
+    """Validated, merged US holdings: ticker, quantity (fractional to 8 decimals), average price in dollars, optional
+    buying date (New York calendar). Anything else a client sends is dropped. Same limits as an NSE portfolio."""
     today = today or market.now_et().date()
     if not isinstance(holdings, list):
         raise HoldingsError("holdings", "holdings must be a list of {symbol, qty, avg_price, buy_date?}.")
@@ -125,11 +147,13 @@ def clean(holdings, today=None):
         if not isinstance(h, dict):
             raise HoldingsError(f, "Each holding must be an object {symbol, qty, avg_price, buy_date?}.")
         rows.append({"symbol": _ticker(h.get("symbol"), f + ".symbol"),
-                     "qty": hs._qty(h.get("qty"), f + ".qty"),
+                     "qty": _qty(h.get("qty"), f + ".qty"),
                      "avg_price": _price(h.get("avg_price"), f + ".avg_price"),
                      "buy_date": hs._buy_date(h.get("buy_date"), f + ".buy_date", today)})
     out, merged = hs.merge(rows)
     for h in out:
+        q = round(h["qty"], QTY_DECIMALS)                   # lots of fractions add up with float noise
+        h["qty"] = int(q) if q == int(q) else q
         if h["qty"] > hs.MAX_QTY:
             raise HoldingsError("holdings", "%s adds up to %s shares across its rows; the most is %s."
                                 % (h["symbol"], format(h["qty"], ","), format(hs.MAX_QTY, ",")))
@@ -314,7 +338,8 @@ def _flags(row, price, tech):
 
 
 def _base_row(h, info):
-    return {"symbol": h["symbol"], "name": info.get("name"), "sector": info.get("sector") or "Other", "qty": h["qty"],
+    return {"symbol": h["symbol"], "name": info.get("name"), "sector": info.get("sector") or "Other",
+            "etf": bool(info.get("etf")), "qty": h["qty"],
             "avg_price": h["avg_price"], "buy_date": h.get("buy_date"), "held_days": None, "price": None,
             "invested": _r(h["qty"] * h["avg_price"]), "value": None, "pnl": None, "pnl_pct": None,
             "day_change_pct": None, "day_pnl": None, "weight_pct": None, "view": None, "year": None,
@@ -377,11 +402,12 @@ def _safe_one(h, bars, spy, spy_tab, info, today):
         return row
 
 
-def _fetch(tickers, now, source, budget_s):
+def _fetch(tickers, now, source, budget_s, etfs=()):
     out = {}
     pool = cf.ThreadPoolExecutor(max_workers=min(6, max(1, len(tickers))), thread_name_prefix="us-holdings")
     try:
-        futs = {pool.submit(prices.load, t, now=now, source=source): t for t in tickers}
+        futs = {pool.submit(prices.load, t, now=now, source=source,
+                            assetclass="etf" if t in etfs else "stocks"): t for t in tickers}
         futs[pool.submit(prices.load, "SPY", now=now, source=source, assetclass="etf")] = "SPY"
         done, pending = cf.wait(futs, timeout=budget_s)
         for f in done:
@@ -412,7 +438,9 @@ def view(portfolio, *, now=None, source=None, budget_s=90):
     st = market.market_status(n)
     notes, warnings = [], []
     tickers = [h["symbol"] for h in holdings]
-    bars = _fetch(tickers, now, source, budget_s) if tickers else {}
+    rows_by = _rows_by(source) if tickers else {}
+    etfs = {t for t in tickers if (rows_by.get(t) or {}).get("etf")}
+    bars = _fetch(tickers, now, source, budget_s, etfs) if tickers else {}
     spy = bars.get("SPY")
     if isinstance(spy, Exception) or spy is None:
         if tickers:
@@ -424,7 +452,7 @@ def view(portfolio, *, now=None, source=None, budget_s=90):
             spy_tab = _table(spy)
         except Exception:  # noqa: BLE001
             spy_tab = None
-    info = _info(_rows_by(source))
+    info = _info(rows_by)
     rows = [_safe_one(h, bars.get(h["symbol"]), spy, spy_tab, info(h["symbol"]), today) for h in holdings]
     priced = [r for r in rows if r["value"] is not None]
     value = sum(r["value"] for r in priced)
@@ -526,6 +554,7 @@ def _one_target(t, name, last, tab, spy_tab, source):
         if tab and last and up is not None:
             if up > 0.1:
                 r = reach(tab, spy_tab, up, last)
+                r["price"] = _r(out["median"])
                 r["text"] = _reach_text("The median target", r) + " Brokers usually set targets 12 months ahead."
             else:
                 r = {"pct": _r(up), "price": out["median"], "p": {}, "base": {}, "within": None, "within_key": None,
@@ -545,14 +574,16 @@ def targets(portfolio, *, now=None, source=None, budget_s=90, read_sites=True):
     from nsetrader.us import fundamentals as us_fund
     t0 = time.time()
     tickers = [h["symbol"] for h in portfolio.get("holdings") or []]
-    bars = _fetch(tickers, now, source, min(45, budget_s)) if tickers else {}
+    rows_by = _rows_by(source) if tickers else {}
+    bars = _fetch(tickers, now, source, min(45, budget_s),
+                  {t for t in tickers if (rows_by.get(t) or {}).get("etf")}) if tickers else {}
     spy = bars.get("SPY")
     spy = None if isinstance(spy, Exception) else spy
     try:
         spy_tab = _table(spy) if spy is not None else None
     except Exception:  # noqa: BLE001
         spy_tab = None
-    info = _info(_rows_by(source))
+    info = _info(rows_by)
     out, funds, missing = {}, {}, []
     tabs = {}
     for t in tickers:
@@ -572,6 +603,8 @@ def targets(portfolio, *, now=None, source=None, budget_s=90, read_sites=True):
 
     def job_f(t):
         row = info(t)
+        if row.get("etf"):
+            return {"error": ETF_NO_FUNDAMENTALS}
         if not row.get("cik"):
             return {"error": "no SEC company id (CIK) for %s" % t}
         try:
