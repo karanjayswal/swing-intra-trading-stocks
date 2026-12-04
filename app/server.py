@@ -84,7 +84,9 @@ STAGES = ("Universe", "Prices", "Setups", "Simulation", "Ranking")
 # the "Analyze a stock" tab (DESIGN 10)
 ANALYZE_STAGES = ("Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Analysts",
                   "Verdict", "Summary")
-ANALYZE_HORIZONS = ("1d", "1w", "2w", "1m", "3m")
+ANALYZE_HORIZONS = ("1d", "1w", "2w", "1m", "3m", "6m", "1y", "3y", "5y")    # NSE: the time frames (DESIGN 10.12)
+ANALYZE_ODDS_HORIZONS = ("1d", "1w", "2w", "1m", "3m")                        # the odds stop at 3 months
+US_ANALYZE_HORIZONS = ANALYZE_ODDS_HORIZONS                                   # US: its odds' horizons only
 MAX_QUERY_LEN = 60
 SEARCH_LIMIT_MAX = 20
 # news, news-picks, live check, US (phase 2: docs/design/news.md, livecheck.md, us.md)
@@ -441,8 +443,8 @@ def parse_us_analyze_request(body):
         if not 0 < target_pct <= 50:
             raise InputError("target_pct", "Target % must be more than 0 and at most 50.")
     horizon = str(body.get("horizon") or "1w").strip().lower()
-    if horizon not in ANALYZE_HORIZONS:
-        raise InputError("horizon", "horizon must be one of: %s." % ", ".join(ANALYZE_HORIZONS))
+    if horizon not in US_ANALYZE_HORIZONS:
+        raise InputError("horizon", "horizon must be one of: %s." % ", ".join(US_ANALYZE_HORIZONS))
     return {"query": ticker or query, "ticker": ticker, "target_pct": target_pct, "horizon": horizon}
 
 
@@ -1296,11 +1298,21 @@ def run_mock_analysis(job, params, delay):
         return
     result = read_json_file(path)
     result["query"] = params["query"]
-    if params["target_pct"] is not None or params["horizon"] != "1w":
+    hz = params["horizon"]
+    # the time frame (DESIGN 10.12): build_outlook.py wrote what the page changes for each one beside the sample
+    side = path[:-5] + "_timeframes.json"
+    if hz != "1w" and os.path.isfile(side):
+        tf = (read_json_file(side) or {}).get(hz) or {}
+        for key in ("timeframe", "verdict", "summary", "odds"):
+            if tf.get(key) is not None:
+                result[key] = tf[key]
+    if params["target_pct"] is not None:
         odds = result.get("odds") or {}
         if odds.get("available"):
-            odds["query"] = mock_odds_query(odds, params["target_pct"] or odds.get("query", {}).get("pct", 5.0),
-                                            params["horizon"])
+            odds_hz = hz if hz in ANALYZE_ODDS_HORIZONS else "3m"
+            odds["query"] = mock_odds_query(odds, params["target_pct"], odds_hz)
+            if odds_hz != hz:
+                odds["query"]["asked_horizon"] = hz
     plan = [("Prices", 3, 0.08, "Daily, 60-minute and 15-minute bars"),
             ("Technical", 1, 0.04, "Trend, momentum, relative strength, volume"),
             ("SMC", 3, 0.08, "Structure, order blocks, gaps and liquidity on 1D, 60m and 15m"),
