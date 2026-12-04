@@ -158,7 +158,8 @@ class EndToEnd(Offline):
         r = self.res
         self.assertEqual(tuple(r.keys()), A.KEYS)
         self.assertEqual(set(A.KEYS), {"ok", "kind", "generated_at", "query", "symbol", "name", "industry", "isin",
-                                       "alternatives", "price", "market", "summary", "odds", "technical", "smc",
+                                       "alternatives", "price", "market", "timeframe", "summary", "odds",
+                                       "technical", "smc",
                                        "fundamentals", "news", "big_money", "analysts", "outlook", "verdict", "warnings",
                                        "data", "disclaimer"})
         self.assertTrue(r["ok"])
@@ -417,7 +418,8 @@ class Paths(Offline):
         self.assertEqual(os.environ["NSETRADER_NOW"], NOW)
 
     def test_bad_input(self):
-        for kw in ({"target_pct": 0}, {"target_pct": 60}, {"target_pct": "abc"}, {"horizon": "5y"}):
+        for kw in ({"target_pct": 0}, {"target_pct": 60}, {"target_pct": "abc"}, {"horizon": "10y"},
+                   {"horizon": "4m"}):
             with self.assertRaises(A.AnalyzeError):
                 A.analyze("reliance", **kw)
         for q in ("", "   ", None, "x" * 61):
@@ -562,7 +564,8 @@ class Cli(Offline):
     def test_text_in_design_order(self):
         code, out, _err = self.run_cli("analyze", "m&m", "--quiet")
         self.assertEqual(code, 0)
-        order = ["Mahindra & Mahindra Ltd. (M&M.NS)", "SUMMARY (rules)", "VERDICT (1 week)", "HOW FAR COULD IT GO?",
+        order = ["Mahindra & Mahindra Ltd. (M&M.NS)", "SUMMARY (rules)", "TIME FRAME (1 week)", "VERDICT (1 week)",
+                 "HOW FAR COULD IT GO?",
                  "TECHNICAL + SMC", "FUNDAMENTALS", "NEWS", "BIG MONEY", "WHAT ANALYSTS SAY", "WARNINGS",
                  "Educational tool"]
         pos = [out.index(x) for x in order]
