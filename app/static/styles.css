@@ -2501,3 +2501,25 @@ td.ho-tbl__err svg { display: inline-block; vertical-align: -3px; margin-right: 
 .ho-hz + .ho-hz { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--hairline); }
 .ho-hz__k { display: block; font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: var(--ink-3); margin-bottom: 4px; }
+
+/* Holdings: "Levels and long term", folded (levels by time frame, the long-term record and their reasons) */
+.ho-out__sum { cursor: pointer; list-style: none; border-radius: 4px; }
+.ho-out__sum::-webkit-details-marker { display: none; }
+.ho-out__sum .ho-hz__k::after { content: " ▸"; }
+.ho-out[open] > .ho-out__sum .ho-hz__k::after { content: " ▾"; }
+.ho-out__line { display: block; font-size: 12px; font-weight: 600; color: var(--ink-2); line-height: 1.45; }
+.ho-out__sum:hover .ho-out__line { color: var(--ink); }
+.ho-out__part { margin-top: 8px; }
+.ho-out__k { display: block; font-size: 11px; font-weight: 700; color: var(--ink-3); margin-bottom: 4px; }
+.ho-lv { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.ho-lv th, .ho-lv td { padding: 3px 4px; border-bottom: 1px solid var(--hairline); text-align: left; vertical-align: top; }
+.ho-lv thead th { font-size: 10.5px; font-weight: 700; color: var(--ink-3); }
+.ho-lv .num { text-align: right; }
+.ho-lv tbody th { font-weight: 600; color: var(--ink-2); white-space: nowrap; }
+.ho-lv .ho-strong { font-size: 12px; }
+.ho-lv .ho-small { font-size: 11px; }
+.ho-reasons { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.ho-reason { display: flex; gap: 6px; font-size: 12px; line-height: 1.45; color: var(--ink-2); }
+.ho-reason__mark { flex: none; width: 10px; font-weight: 800; text-align: center; color: var(--ink-3); }
+.ho-reason--good .ho-reason__mark { color: var(--accent-text); }
+.ho-reason--warn .ho-reason__mark { color: var(--warning-text); }
