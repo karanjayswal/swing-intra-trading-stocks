@@ -485,6 +485,31 @@ def _blk(score, **cov):
     return {"available": True, "score": score, "label": A._label(score), "coverage": dict(cov)}
 
 
+class IntradayGap(unittest.TestCase):
+    """Added 2026-12-04: Moneycontrol's 15-minute bars for GAIL stopped at 12:45 on 4-Dec (20 NIFTY 50 stocks
+    stopped early that day); the analysis warns about the latest session only, and never for an older one."""
+
+    def test_warns_about_the_latest_session_only(self):
+        from tests.test_data import make_intraday
+        now = "2026-12-04 20:00"
+        with mock.patch.dict(os.environ, {"NSETRADER_NOW": now}):
+            gail = make_intraday("2026-12-04", until="12:45", interval="15m", symbol="GAIL.NS")
+            w = A._intraday_gap_warnings(gail)
+            self.assertEqual(len(w), 1)
+            self.assertTrue(w[0].startswith("Moneycontrol's last 15-minute bar for Fri 4 Dec starts at 12:45 IST"))
+            self.assertIn("the price and the odds use the daily bar", w[0])
+            old = make_intraday("2026-12-03", until="12:45", interval="15m", symbol="GAIL.NS")
+            full = make_intraday("2026-12-04", until="15:00", interval="15m", symbol="GAIL.NS")
+            old.t += full.t
+            old.o += full.o
+            old.h += full.h
+            old.l += full.l
+            old.c += full.c
+            old.v += full.v
+            self.assertEqual(A._intraday_gap_warnings(old), [])           # 3-Dec stopped early, 4-Dec is whole
+            self.assertEqual(A._intraday_gap_warnings(None), [])
+
+
 class Verdict(unittest.TestCase):
     def test_weights_match_the_design(self):
         self.assertEqual(A.WEIGHTS["1w"], {"technical": 0.55, "news": 0.20, "big_money": 0.15, "fundamentals": 0.10})
