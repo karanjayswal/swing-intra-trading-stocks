@@ -661,6 +661,20 @@ def _data_block(series_list, timings, sources):
             "timings_s": {k: _r(v, 2) for k, v in timings.items()}}
 
 
+def _intraday_gap_warnings(m15):
+    """The 15-minute bars' latest session stopped early or the feed is behind (data.session_gaps; GAIL on
+    4-Dec-2026 stopped at 12:45): say so, with what it touches. The price and the odds use the daily bar."""
+    if m15 is None or not len(m15):
+        return []
+    try:
+        gaps = data.session_gaps(m15)
+    except Exception:  # noqa: BLE001 - a warning, never a reason to fail the analysis
+        return []
+    latest = m15.date(len(m15) - 1).isoformat()
+    return ["%s The 15-minute and 60-minute charts and their SMC readings stop there too; the price and the odds "
+            "use the daily bar." % g["text"] for g in gaps if g["state"] == "behind" or g["date"] == latest]
+
+
 def _market_warning(st, daily):
     state = st.get("state")
     last = None
@@ -1009,6 +1023,7 @@ def _analyze(q, pct, hz, progress, timeouts):
                 warnings.append("The latest daily bar is from %s: the prices may be stale." % _day(daily.date(i)))
         except Exception:  # noqa: BLE001 - calendar outside the known years
             pass
+    warnings.extend(_intraday_gap_warnings(intra_t.result if intra_t.ok else None))
     warnings.extend(st.get("warnings") or [])
     if isinstance(odds_block, dict):
         warnings.extend(odds_block.get("warnings") or [])
