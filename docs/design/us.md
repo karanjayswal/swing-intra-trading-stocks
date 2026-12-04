@@ -13,7 +13,10 @@ the text to add there.
   `nsetrader.indicators` (pure maths) and `nsetrader.DISCLAIMER`; since 2026-12-02 also the market-neutral
   `nsetrader.analystcore` and `nsetrader.stocksummary` (they import only `net`, `env` and `gemini`; tested in
   tests/test_analysts.py) for the US analysis page (docs/design/analysts.md), the market-neutral
-  `nsetrader.mapcore` (imports nothing from nsetrader) for the US heat map (docs/design/heatmap.md), and `nsetrader/us/smc.py` runs the
+  `nsetrader.mapcore` (imports nothing from nsetrader) for the US heat map (docs/design/heatmap.md); since 2026-12-04 the
+  market-neutral `nsetrader.outlookcore` (imports only `indicators`) and the storage backends of `nsetrader.holdingsstore`
+  (Store, ids, aliases, edit-key hashing; never its NSE `clean`) for US portfolios (`us/holdings`, docs/design/holdings.md
+  §11); and `nsetrader/us/smc.py` runs the
   price-structure engine `nsetrader.smc` on daily bars, worded in dollars (`smc.money_format`).
 - `nsetrader.simulate` and `nsetrader.odds` are NOT reused: `simulate.first_passage` dates its horizon
   with the NSE calendar (`market.add_trading_days`, IST seeds) and `odds` (method V) is built from
