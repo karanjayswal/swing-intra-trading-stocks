@@ -168,12 +168,22 @@ class YearAndTargets(unittest.TestCase):
                                   "label": "Mostly in favour"},
                     "sources": [{"name": "StockAnalysis (S&P Global)", "ok": True}, {"name": "Trendlyne", "ok": False}]}
 
-        real = analysts.analysts
-        analysts.analysts = fake
+        from nsetrader import fundamentals
+        fund_seen = []
+
+        def fake_fund(sym, **kw):
+            fund_seen.append((sym, kw))
+            return {"available": True, "score": 72, "label": "Good", "coverage": {"points": 80, "of": 100},
+                    "pillars": {"growth": {"label": "Growth", "max": 30, "available": 30, "points": 24},
+                                "valuation": {"label": "Valuation", "max": 10, "available": 10, "points": 2}},
+                    "results_source": "stockanalysis"}
+
+        real, real_f = analysts.analysts, fundamentals.fundamentals
+        analysts.analysts, fundamentals.fundamentals = fake, fake_fund
         try:
             doc = H.targets({"holdings": PF["holdings"][:1]}, providers=["fixture"])
         finally:
-            analysts.analysts = real
+            analysts.analysts, fundamentals.fundamentals = real, real_f
         self.assertEqual(seen[0][0], "RELIANCE.NS")
         self.assertIs(seen[0][1]["headlines"], False)
         self.assertIs(seen[0][1]["use_gemini"], False)
@@ -181,6 +191,42 @@ class YearAndTargets(unittest.TestCase):
         self.assertIn("median ₹1,500.00", t["text"])
         self.assertEqual(t["sources"], ["StockAnalysis (S&P Global)"])
         self.assertIn("not a forecast", doc["note"])
+        # how soon similar past cases touched the median target (method V), with the base rate
+        rc = t["reach"]
+        self.assertAlmostEqual(rc["pct"], 11.0)
+        self.assertEqual(set(rc["p"]), {"1w", "2w", "1m", "3m"})
+        self.assertIn("a typical NIFTY 50 stock", rc["text"])
+        self.assertIn("12 months", rc["text"])
+        # the long-term profile reads the fundamentals (price given, no second quote) and lists them as reasons
+        self.assertEqual(fund_seen[0][0], "RELIANCE.NS")
+        self.assertIsNotNone(fund_seen[0][1]["price"])
+        lt = doc["long_term"]["RELIANCE.NS"]
+        texts = [r["text"] for r in lt["reasons"]]
+        self.assertTrue(any(x.startswith("Fundamentals 72 of 100 (Good)") for x in texts), texts)
+        self.assertTrue(any("Strongest part: growth" in x for x in texts), texts)
+        self.assertTrue(any("Weakest part: valuation" in x for x in texts), texts)
+        self.assertTrue(any(x.startswith("Analysts (not counted)") for x in texts), texts)
+        self.assertIn("not a recommendation", doc["long_note"])
+
+    def test_targets_without_the_sites(self):
+        """read_sites=False (mock mode) reads no analyst site and no filing; the profile uses the prices alone."""
+        from nsetrader import analysts, fundamentals
+
+        def boom(*a, **k):
+            raise AssertionError("a site was read")
+
+        real, real_f = analysts.analysts, fundamentals.fundamentals
+        analysts.analysts = fundamentals.fundamentals = boom
+        try:
+            doc = H.targets({"holdings": PF["holdings"][:2]}, providers=["fixture"], read_sites=False)
+        finally:
+            analysts.analysts, fundamentals.fundamentals = real, real_f
+        self.assertEqual(doc["targets"], {})
+        self.assertEqual(set(doc["long_term"]), {"RELIANCE.NS", "M&M.NS"})
+        self.assertEqual(doc["notes"], [])
+        for lt in doc["long_term"].values():
+            self.assertIn(lt["label"], H.LONG_LABELS)
+            self.assertTrue(any("NIFTY 50" in r["text"] for r in lt["reasons"]))
 
     def test_structured_read_never_calls_gemini(self):
         from nsetrader import analystcore, gemini
@@ -196,6 +242,102 @@ class YearAndTargets(unittest.TestCase):
         finally:
             gemini.generate_json_meta = real
         self.assertEqual(rd["engine"], "rules")
+
+
+class Outlook(unittest.TestCase):
+    """Levels by time frame (method V) and the long-term record: descriptive, "about N%" with the base rate, no "will",
+    no buy / sell / hold."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.saved = os.environ.get("NSETRADER_FIXTURES")
+        os.environ["NSETRADER_FIXTURES"] = MARKET
+        from nsetrader import data
+        cls.daily = data.get_series("RELIANCE.NS", "1d", 730, providers=["fixture"])
+        cls.index = data.index_series("NIFTY 50", "1d", 730, providers=["fixture"])
+        cls.v = H.view({"holdings": [{"symbol": "RELIANCE.NS", "qty": 40, "avg_price": 1287.5, "buy_date": None},
+                                     {"symbol": "M&M.NS", "qty": 5, "avg_price": 9000.0, "buy_date": None}]},
+                       providers=["fixture"], now="2026-11-23 11:00")
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls.saved is None:
+            os.environ.pop("NSETRADER_FIXTURES", None)
+        else:
+            os.environ["NSETRADER_FIXTURES"] = cls.saved
+
+    def test_levels_by_time_frame(self):
+        o = self.v["rows"][0]["outlook"]
+        self.assertTrue(o["available"])
+        self.assertEqual([x["horizon"] for x in o["levels"]], ["1w", "1m", "3m"])
+        ups = [x["up_50_pct"] for x in o["levels"]]
+        self.assertEqual(ups, sorted(ups))                                   # a longer time frame, a farther level
+        for x in o["levels"]:
+            self.assertGreater(x["up_20_pct"], x["up_50_pct"])               # one in five reached farther than half
+            self.assertAlmostEqual(x["up_50_price"], o["close"] * (1 + x["up_50_pct"] / 100), delta=0.05)
+            self.assertLess(x["down_50_price"], o["close"])
+        self.assertIn("Half of similar past cases touched", o["text"])
+        self.assertIn("ATR 14", o["reasons"][0]["text"])
+        self.assertIn("optimistic", o["note"])                               # the 3-month survivorship note
+        self.assertIsNone(o["back_to_cost"])                                 # above the buying price: nothing to recover
+
+    def test_back_to_the_buying_price(self):
+        b = self.v["rows"][1]["outlook"]["back_to_cost"]
+        self.assertIsNotNone(b)
+        self.assertEqual(b["price"], 9000.0)
+        ps = [b["p"][k] for k in ("1w", "2w", "1m", "3m")]
+        self.assertEqual(ps, sorted(ps))
+        self.assertIn("Back to your buying price ₹9,000.00", b["text"])
+        self.assertIn("a typical NIFTY 50 stock", b["text"])
+
+    def test_reach_finds_the_first_time_frame(self):
+        r = H.reach(2.0, 2.0, 100.0)                                         # one daily range: within a week or two
+        self.assertIn(r["within_key"], ("1w", "2w"))
+        far = H.reach(2.0, 60.0, 100.0)
+        self.assertIsNone(far["within"])
+        self.assertIn("beyond the 3 months the odds cover", H._reach_text("The level", far))
+
+    def test_long_term_labels(self):
+        good = {"available": True, "score": 78, "label": "Strong", "coverage": {"points": 90}, "pillars": {}}
+        bad = {"available": True, "score": 30, "label": "Weak", "coverage": {"points": 90}, "pillars": {}}
+        lt = H.long_term(self.daily, self.index, fund=good)
+        self.assertIn(lt["label"], H.LONG_LABELS)
+        self.assertEqual(lt["horizon"], "years")
+        self.assertEqual(lt["measures"], sum(1 for r in lt["reasons"] if r["counted"]))
+        self.assertGreaterEqual(lt["measures"], 5)
+        weak = H.long_term(self.daily, self.index, fund=bad)
+        self.assertNotEqual(weak["label"], "Strong record")                  # weak fundamentals never read "Strong"
+        self.assertLessEqual(weak["favourable"] - weak["unfavourable"], lt["favourable"] - lt["unfavourable"])
+        # analysts are shown, never counted
+        with_a = H.long_term(self.daily, self.index, fund=good, analysts_text="18 in favour, 0 against.")
+        self.assertEqual((with_a["label"], with_a["measures"]), (lt["label"], lt["measures"]))
+        self.assertFalse(with_a["reasons"][-1]["counted"])
+        self.assertEqual(H.long_term(self.daily.tail(40), None, fund=None)["label"], "Not enough data")
+
+    def test_long_term_strong_and_weak(self):
+        from nsetrader import data
+        n = 520
+        def series(step):
+            closes = [100.0 * (1 + step) ** i for i in range(n)]
+            return data.Series(symbol="X.NS", interval="1d", provider="test",
+                               t=[1_600_000_000 + 86400 * i for i in range(n)], o=closes,
+                               h=[c * 1.01 for c in closes], l=[c * 0.99 for c in closes], c=closes, v=[1000] * n)
+        flat = series(0.0)
+        fund = {"available": True, "score": 75, "label": "Strong", "coverage": {"points": 90}, "pillars": {}}
+        up = H.long_term(series(0.002), flat, fund=fund)
+        self.assertEqual(up["label"], "Strong record", up["reasons"])
+        down = H.long_term(series(-0.002), flat, fund=dict(fund, score=35, label="Weak"))
+        self.assertEqual(down["label"], "Weak record", down["reasons"])
+
+    def test_never_a_forecast_or_advice(self):
+        lt = H.long_term(self.daily, self.index, fund=None, analysts_text=None)
+        blob = json.dumps([self.v["rows"][0]["outlook"], self.v["rows"][1]["outlook"], lt], ensure_ascii=False)
+        self.assertIsNone(re.search(r"\bwill\b", blob, re.I))
+        texts = [lt["label"], lt["summary"]] + [r["text"] for r in lt["reasons"]]
+        for o in (self.v["rows"][0]["outlook"], self.v["rows"][1]["outlook"]):
+            texts += [o["text"]] + [r["text"] for r in o["reasons"]] + ([o["back_to_cost"]["text"]] if o["back_to_cost"] else [])
+        for t in texts:
+            self.assertIsNone(re.search(r"\b(buy|sell|hold)\b", t, re.I), t)
 
 
 class Hardening(unittest.TestCase):
