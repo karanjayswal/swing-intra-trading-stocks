@@ -4027,6 +4027,137 @@
   "as_of": "2026-11-24",
   "symbol": "RELIANCE.NS"
  },
+ "outlook": {
+  "available": true,
+  "levels": {
+   "available": true,
+   "method": "volatility-scaled pooled history (method V)",
+   "as_of": "2026-11-23",
+   "close": 1351.0,
+   "atr_pct": 2.2,
+   "levels": [
+    {
+     "horizon": "1w",
+     "label": "1 week",
+     "sessions": 5,
+     "up_50_pct": 2.11,
+     "up_50_price": 1379.54,
+     "up_20_pct": 4.38,
+     "up_20_price": 1410.12,
+     "down_50_pct": 1.82,
+     "down_50_price": 1326.38
+    },
+    {
+     "horizon": "1m",
+     "label": "1 month",
+     "sessions": 21,
+     "up_50_pct": 4.85,
+     "up_50_price": 1416.56,
+     "up_20_pct": 9.81,
+     "up_20_price": 1483.51,
+     "down_50_pct": 3.82,
+     "down_50_price": 1299.34
+    },
+    {
+     "horizon": "3m",
+     "label": "3 months",
+     "sessions": 63,
+     "up_50_pct": 9.31,
+     "up_50_price": 1476.81,
+     "up_20_pct": 18.86,
+     "up_20_price": 1605.8,
+     "down_50_pct": 6.23,
+     "down_50_price": 1266.88
+    }
+   ],
+   "text": "Half of similar past cases touched +2.1% (₹1,379.54) within 1 week, +4.8% (₹1,416.56) within 1 month and +9.3% (₹1,476.81) within 3 months; one in five reached +18.9% (₹1,605.80) within 3 months, and half dipped -6.2% (₹1,266.88) at some point in those 3 months.",
+   "reasons": [
+    {
+     "tone": "info",
+     "text": "Its daily range (ATR 14) is about 2.2% of the price; the levels scale with it (a calmer stock gets nearer levels)."
+    },
+    {
+     "tone": "info",
+     "text": "Nearest resistance ₹1,371.10 (+1.5%), below the 1-month level."
+    }
+   ],
+   "back_to_cost": null,
+   "note": "Levels measured from past prices (method V: the stock's daily range read against the pooled history of about 475 NSE stocks). \"Half of similar cases\" is a frequency from the past, not a target the stock is expected to reach and not a recommendation. 3-month numbers are probably optimistic: built from stocks that are still listed today."
+  },
+  "target_reach": {
+   "pct": 14.0,
+   "price": 1540.14,
+   "p": {
+    "1w": 0.007,
+    "2w": 0.0262,
+    "1m": 0.0899,
+    "3m": 0.3219
+   },
+   "base": {
+    "1w": 0.005,
+    "2w": 0.0241,
+    "1m": 0.0779,
+    "3m": 0.2679
+   },
+   "within": null,
+   "within_key": null,
+   "text": "The median target ₹1,540.14 (+14.0%): beyond the 3 months the odds cover; about 32% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 27%. Brokers usually set targets 12 months ahead."
+  },
+  "long_term": {
+   "available": true,
+   "label": "Mixed record",
+   "horizon": "years",
+   "summary": "Mixed record: 1 of 6 measures favourable, 1 unfavourable.",
+   "favourable": 1,
+   "unfavourable": 1,
+   "measures": 6,
+   "fundamentals": {
+    "score": 68,
+    "label": "Fair",
+    "source": null
+   },
+   "reasons": [
+    {
+     "tone": "good",
+     "counted": true,
+     "key": "fundamentals",
+     "text": "Fundamentals 68 of 100 (Fair), 65 of 100 points measured."
+    },
+    {
+     "tone": "info",
+     "counted": true,
+     "text": "No clear long-term trend: the price and the 200-day average's slope disagree."
+    },
+    {
+     "tone": "warn",
+     "counted": true,
+     "text": "-10.6% over 1 year, behind NIFTY 50's -2.0%."
+    },
+    {
+     "tone": "info",
+     "counted": true,
+     "text": "+5.1% over 2 years, close to NIFTY 50's +3.0%."
+    },
+    {
+     "tone": "info",
+     "counted": true,
+     "text": "Biggest fall from a high within the past year: 27.3%."
+    },
+    {
+     "tone": "info",
+     "counted": true,
+     "text": "Swings about 1.7 times as much as NIFTY 50 (24% a year against 14%)."
+    },
+    {
+     "tone": "info",
+     "counted": false,
+     "text": "Analysts (not counted): 10 analysts and brokerages we found by name: 10 in favour, 0 neutral, 0 against."
+    }
+   ],
+   "note": "Describes what the company filed and how the stock behaved over the past one to two years. It is not a forecast and not a recommendation to keep or to sell: a strong record says nothing certain about the years ahead. Analysts' counts are shown beside it and are not counted."
+  },
+  "note": "Levels and long term describe the past: the levels come from the same price history as the odds, the long-term record from the filings and the last one to two years of prices. They do not vote in the verdict and do not change a probability."
+ },
  "verdict": {
   "label": "Bullish",
   "lean": null,
