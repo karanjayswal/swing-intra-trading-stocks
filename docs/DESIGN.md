@@ -1333,7 +1333,7 @@ def levels(daily, *, avg_price=None, resistance=None) -> dict
 def long_term(daily, index, *, fund=None, analysts_text=None) -> dict
 
 nsetrader/analyze.py      # orchestrator
-def analyze(query, *, target_pct=None, horizon="1w", now=None, progress=None) -> dict   # §10.3
+def analyze(query, *, target_pct=None, horizon="1w", now=None, progress=None) -> dict   # §10.3; horizon 1d-5y (§10.12)
 ```
 
 Each pillar module fails soft: on a data error it returns its block with `"available": false` and a
@@ -1447,7 +1447,8 @@ card (score + coverage, quarterly table, valuation tiles with sector P/E, shareh
 arrows, pledge); **news** card (sentiment-tagged stories, upcoming events); **big money** card (broker
 calls table with targets/upside/links and the "headlines, not a full consensus" note, holdings change,
 deals, insider/SAST); warnings; disclaimer. As built, the order is: header, summary, verdict, odds, what analysts
-say, **levels and long term** (§10.11), chart, technical + SMC, fundamentals, news, big money, warnings, footer. Same design system, both themes, phone layout, empty /
+say, **levels and long term** (§10.11), chart, technical + SMC, fundamentals, news, big money, warnings, footer. Since
+§10.12 a "Your time frame" card follows the summary and the cards after it follow the time frame picked. Same design system, both themes, phone layout, empty /
 loading (staged, ~20-40 s cold because of NSE XBRL) / error / ambiguous-name states.
 
 ### 10.6 Skill
@@ -1559,6 +1560,57 @@ price, so `back_to_cost` is null here. The card ("Levels and long term", `app/st
 as the Holdings fold) sits after "What analysts say". It does not vote in the verdict, changes no probability, and
 never says buy, sell, hold or "will" (§10.1). The CLI text prints it as "LEVELS AND LONG TERM". The mock samples get
 it from `app/mock/build_outlook.py`, which `build_analysis.py` runs last.
+
+### 10.12 The time frame, 1 day to 5 years (2026-12-04)
+
+The owner asked (2026-12-04) for a time frame on the Analyze tab (1 week, 2 weeks, 1 month, 1 year, 5 years and the
+like) that changes what the page says, with a summary for it at the top. Everything above still holds; this adds:
+
+- **Time frames.** `analyze.HORIZONS` = `ODDS_HORIZONS` (1d, 1w, 2w, 1m, 3m) + `LONG_HORIZONS` (6m, 1y, 3y, 5y); the
+  CLI `--horizon`, `POST /api/analyze` (`horizon`, default 1w) and the page take all nine. `/api/us-analyze` stays at
+  1d-3m (`US_ANALYZE_HORIZONS`); the US page greys out the longer ones.
+- **No probability beyond 3 months (§10.1).** Method V's tables stop at 63 sessions. For 6m-5y the odds block answers
+  the question for 3 months, with `query.asked_horizon` and `horizon_note` ("You picked 1 year. The odds reach 3 months
+  at most ..."); its numbers are the 3-month ones exactly. The news half-life also stops at 3 months. The time frame
+  never changes a probability.
+- **Verdict weights** (a stated design choice continuing method doc §5.1, not fitted): 6m technical .20, news .10,
+  big money .25, fundamentals .45; 1y .15/.05/.25/.55; 3y and 5y .10/.05/.20/.65.
+- **`timeframe` block** (a top-level key after `market`, before `summary`; `analyze.timeframe_block`, no network):
+  `{available, key, label, kind: near (1d-2w) | mid (1m, 3m) | long (6m-5y), odds_horizon, odds_cover, weights,
+  leans_on, order, past, points: [{tone: good|warn|info, key, text}], text, note}`. Up to 3 months the points are the
+  question's chance with its base rate, the levels half / one in five of similar past cases touched within that time
+  and the dip half saw (the odds block's `confidence_upside`), the chart (with the SMC bias of the 15-minute chart for
+  1d, the daily one otherwise), the news (1d-2w), results or ex-dates due inside the time frame (`news.upcoming`), and
+  the last span of the same length. From 6 months: `past` (below), the long-term record (§10.11), the fundamentals,
+  the analysts' median target reach, and "the odds stop at 3 months" with the 3-month levels.
+- **`past`** = `outlook.span_view(daily, index, key)` over `outlookcore.span_view` (market-neutral): the last 1 / 5 /
+  10 / 21 / 63 / 126 sessions, and 252 sessions a year from 1 year (as the long-term record counts, so the page shows
+  one "past year"); percents rounded once to 0.1 and quoted as rounded. The return
+  and, from about 1.5 years, its yearly rate; NIFTY 50's over the same sessions; ahead of / behind / close to it
+  (5 points over one year, scaled by the square root of the time: total return below a year, yearly rate above, so
+  about 0.7 points for a week and 2.2 points a year over 5 years); the biggest fall from a high (from 21 sessions)
+  and whether the price is back above that high; volatility; for 2 years or more each 252-session year counted back
+  from the last close (`years`; the oldest may be up to 20 sessions short). With fewer bars than the span it covers what there is (`full_span` false, "Only about 2
+  years of prices came back, not the full 5 years"); a year or more needs 60 sessions. 3y and 5y fetch longer daily
+  bars for this view only (`SPAN_LOOKBACK_DAYS` 1190 / 1920 calendar days: the same Moneycontrol history endpoint
+  with a longer range, then the usual fallbacks); the odds, the technical reading and the chart keep the two years.
+  If those bars fail, the view covers the two years and a data note says why. Descriptive only, never "will".
+- **Summary** (`stocksummary.summarize(..., timeframe=)`): the facts gain `timeframe` (and `long_term`); Gemini is
+  told the time frame, what to lead with, and beyond 3 months not to give or invent a chance; the rules read the
+  facts in the time frame's order and take the first key point from it. `summary.timeframe` = `{key, label}`
+  (None on the US page, which passes no time frame and is unchanged).
+- **Page.** A "Time frame" picker under the search (nine options, 1 week by default, kept in localStorage under
+  `nsetrader.az.timeframe`, try/catch) and in the link (`#analyze/RELIANCE.NS/1y`; a bare link keeps the picked one).
+  Changing it re-reads the stock. The cards follow `timeframe.order` after the header, the summary (badge "For 1
+  year") and the new **"Your time frame"** card (`timeframeCard`: the text, past tiles, year-by-year bars, the
+  points, the notes; badge "Chances from history" or "No chance beyond 3 months"): near = verdict, odds, chart,
+  technical, news, analysts, outlook, big money, fundamentals; mid = the §10.5 order; long = verdict, outlook,
+  fundamentals, analysts, big money, odds, chart, technical, news. Fundamentals and news sit side by side only when
+  adjacent. The odds card's question offers 1d-3m and shows `horizon_note`; asking it changes only the odds (the
+  verdict, the summary and the time-frame card follow the picker). The CLI text prints "TIME FRAME (<label>)" after
+  the summary.
+- **Mock.** `app/mock/build_outlook.py` writes `analysis_<NAME>_timeframes.json` (`{hz: {timeframe, verdict,
+  summary, odds}}`); the mock server swaps them in for the time frame asked.
 
 ## 11. US stocks (added 2026-12-01; contract: docs/design/us.md)
 
