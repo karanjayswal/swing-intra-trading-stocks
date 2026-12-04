@@ -74,7 +74,11 @@
   "model": null,
   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
   "cached": false,
-  "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability."
+  "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+  "timeframe": null,
+  "conclusion": "Final reading for Apple Inc.: overall reading Bullish (2/4 signals agree). In favour: reported results score 80/100; chart bullish, strong uptrend.",
+  "conclusion_engine": "rules",
+  "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
  },
  "analysts": {
   "available": true,
@@ -5487,13 +5491,13 @@
    "prices": 0.0,
    "technical": 0.0,
    "smc": 0.0,
-   "odds": 0.11,
+   "odds": 0.09,
    "fundamentals": 0.05,
-   "analysts": 0.12,
-   "copycat": 0.13,
+   "analysts": 0.1,
+   "copycat": 0.1,
    "news": 0.0,
    "summary": 0.0,
-   "total": 0.13
+   "total": 0.1
   },
   "offline": true,
   "notes": [],
