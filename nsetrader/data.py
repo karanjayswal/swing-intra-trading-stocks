@@ -50,8 +50,11 @@ network. All sources are free and keyless.)
                     one price. Before 2026-08-03 and from 2026-12-07 nothing is dropped. Missing slots
                     are left missing.
                   * some sessions stop early for some symbols (M&M and INFY on 2026-11-23 end at
-                    14:32 / 14:25 while RELIANCE and TCS run to the close); `notes` lists closed
-                    sessions with no bars after 15:00.
+                    14:32 / 14:25 while RELIANCE and TCS run to the close; on 2026-12-04 20 of the
+                    NIFTY 50, GAIL among them, stopped at 13:05, 13:45 or 14:30, with one empty 15:59
+                    closing-price bar after the hole); `notes` lists closed sessions whose last bar ends
+                    before 15:00 (30 minutes before the close), and session_gaps() describes them, and a
+                    feed that is 20 minutes or more behind during the session, in plain words.
                   * resolution 60 is aligned to UTC hours (bars at 08:30, 09:30 ... 15:30 IST, the
                     09:15-09:30 part sometimes missing), so 60m here is built from 15-minute bars,
                     bucketed from 09:15 (09:15, 10:15 ... 15:15).
@@ -123,8 +126,10 @@ tried and why. provider_health() reports "ok" | "rate_limited" | "error" | "unkn
 Disk cache (.cache/series/<interval>/<SYMBOL>.json.gz): daily bars stay fresh until the next session
 open or close passes (re-checked every 30 min while the latest session is still missing or its bar is
 incomplete; during market hours every DAILY_FORMING_FRESH_S = 300 s while today's bar is forming or
-missing); intraday bars for 60 s during market hours and until the next open otherwise. A bar stored as
-incomplete stays incomplete when read back.
+missing); intraday bars for 60 s during market hours and until the next open otherwise, except that a
+copy whose latest session stopped early (or is missing) is re-checked every GAP_RECHECK_S = 1800 s, so a
+provider that fills the hole later is seen (added 2026-12-04). A bar stored as incomplete stays
+incomplete when read back.
 
 index_series("NIFTY 50") tries the same provider list with index codes (Yahoo ^NSEI; Moneycontrol
 "in;NSX" (verified), "in;nbx" for NIFTY BANK) and then, for daily bars, NSE's
@@ -157,7 +162,7 @@ from nsetrader import PROJECT_ROOT, market, net, symbols
 __all__ = ["Series", "DataError", "NoData", "get_series", "get_many", "quote", "index_series",
            "latest_bhavcopy", "corporate_events", "provider_health", "provider_details", "resample",
            "fixture_filename", "write_fixture", "read_fixture", "normalize_interval", "INTERVALS",
-           "PROVIDERS", "INDEX_CODES", "corporate_adjust", "drop_nonpositive"]
+           "PROVIDERS", "INDEX_CODES", "corporate_adjust", "drop_nonpositive", "session_gaps"]
 
 INTERVALS = {"1d": 86400, "60m": 3600, "15m": 900, "5m": 300, "1m": 60}
 _ALIASES = {"1d": "1d", "d": "1d", "day": "1d", "daily": "1d", "1day": "1d",
@@ -170,6 +175,9 @@ _FINER = {"1d": ["60m", "15m", "5m", "1m"], "60m": ["15m", "5m", "1m"], "15m": [
 BREAKER_S = 900
 DEFAULT_PROVIDERS = ("moneycontrol",)   # 2026-12-01: was ("yahoo", "moneycontrol"); Yahoo 429s here
 DAILY_FORMING_FRESH_S = 300          # a cached daily series with today's forming (or missing) bar, in session
+GAP_RECHECK_S = 1800                 # a cached intraday series whose latest session stopped early (or is missing)
+GAP_EARLY_S = 1800                   # a closed session whose last bar ends this long before the close stopped early
+GAP_BEHIND_S = 1200                  # in session: the latest bar ended this long ago, the feed is behind
 _PRICE_DP = 4
 
 
@@ -397,9 +405,10 @@ def _finish(s, now, lookback_days, *, complete_only=False):
             out = out._take(idx)
     out.last_bar_complete = bool(out.t) and out.bar_end(len(out.t) - 1) <= now_e
     if not daily and out.t:
-        short = _short_sessions(out, now_e)
+        short = ["%s (last bar %s)" % (d.isoformat(), out.ist(i).strftime("%H:%M"))
+                 for d, i in _short_sessions(out, now_e)]
         if short:
-            out.notes.append("%d closed session(s) have no bars after 15:00 (provider gap): %s%s"
+            out.notes.append("%d closed session(s) stop before 15:00 (provider gap): %s%s"
                              % (len(short), ", ".join(short[-5:]), " ..." if len(short) > 5 else ""))
     if cas_dropped and out.t:
         first = out.t[0]
@@ -453,15 +462,72 @@ def _drop_cas_placeholders(symbol, by_t):
 
 
 def _short_sessions(s, now_e):
-    """Closed sessions whose last bar starts before 15:00 (the provider stopped early)."""
+    """Closed sessions whose last bar ends GAP_EARLY_S (30 min) or more before the close: the provider
+    stopped early. Measured on the bar's end, so a 60-minute 14:15 bar (to 15:15, a closing-auction
+    session's last) is not a gap. [(date, index of the session's last bar)], oldest first."""
     last = {}
-    for t in s.t:
-        last[_ist_date(t)] = t
+    for i, t in enumerate(s.t):
+        last[_ist_date(t)] = i
     out = []
-    for d, t in sorted(last.items()):
-        if int(market.session_close(d).timestamp()) <= now_e and market.to_ist(t).time() < datetime.time(15, 0):
-            out.append(d.isoformat())
+    for d, i in sorted(last.items()):
+        close = int(market.session_close(d).timestamp())
+        if close <= now_e and s.bar_end(i) <= close - GAP_EARLY_S:
+            out.append((d, i))
     return out
+
+
+_PROVIDER_LABEL = {"moneycontrol": "Moneycontrol", "yahoo": "Yahoo", "fixture": "The offline fixture"}
+_IV_WORD = {"1m": "1-minute", "5m": "5-minute", "15m": "15-minute", "60m": "60-minute"}
+
+
+def _day_word(d):
+    return "%s %d %s" % (d.strftime("%a"), d.day, d.strftime("%b"))
+
+
+def session_gaps(series, now=None, *, since=None, limit=3):
+    """Where an intraday series stops short, in plain words, newest last (at most `limit`):
+    [{"date": "YYYY-MM-DD", "state": "closed" | "behind", "last_bar": "HH:MM" (start, IST) or None,
+      "text": str}].
+
+    "closed": a finished session whose last bar ends 30 minutes or more before the close (the provider's
+    feed has a hole to the close; the daily bar and the quote still carry the official close).
+    "behind": during the session, the latest bar ended GAP_BEHIND_S (20 min) or more ago, or today has no
+    bars yet 20 minutes after the open. `since` (epoch) keeps the sessions from that bar on (a chart's
+    window). Daily series have no gaps here. Describes the data only; nothing is filled in."""
+    if series is None or getattr(series, "interval", "1d") == "1d" or not len(series):
+        return []
+    now = market.as_ist(now) if now is not None else market.now_ist()
+    now_e = int(now.timestamp())
+    src = _PROVIDER_LABEL.get(series.provider, series.provider or "The provider")
+    what = _IV_WORD.get(series.interval, series.interval)
+    out = []
+    for d, i in _short_sessions(series, now_e):
+        if since is not None and series.t[i] < since:
+            continue
+        hm = market.to_ist(series.t[i]).strftime("%H:%M")
+        out.append({"date": d.isoformat(), "state": "closed", "last_bar": hm,
+                    "text": "%s's last %s bar for %s starts at %s IST; the rest of that session (to %s) is "
+                            "missing from its feed." % (src, what, _day_word(d), hm,
+                                                        market.session_close(d).strftime("%H:%M"))})
+    today = now.date()
+    if market.is_trading_day(today) and market.session_open(today) <= now < market.session_close(today):
+        i = len(series) - 1
+        end = series.bar_end(i)
+        cont = int(datetime.datetime.combine(today, market.continuous_end(today, symbols.is_fo(series.symbol)),
+                                             now.tzinfo).timestamp())
+        ref = min(now_e, cont)
+        if series.date(i) < today:
+            if now_e - int(market.session_open(today).timestamp()) >= GAP_BEHIND_S:
+                out.append({"date": today.isoformat(), "state": "behind", "last_bar": None,
+                            "text": "%s has sent no %s bars for today (%s) yet; its latest starts at %s IST on %s."
+                                    % (src, what, _day_word(today), series.ist(i).strftime("%H:%M"),
+                                       _day_word(series.date(i)))})
+        elif ref - end >= GAP_BEHIND_S:
+            hm = series.ist(i).strftime("%H:%M")
+            out.append({"date": today.isoformat(), "state": "behind", "last_bar": hm,
+                        "text": "%s's latest %s bar starts at %s IST, %d minutes before now: its feed is behind, "
+                                "so the latest part of today is not shown yet." % (src, what, hm, (now_e - end) // 60)})
+    return out[-limit:] if limit else out
 
 
 def resample(series, interval, now=None):
@@ -1266,7 +1332,19 @@ def _fresh(meta, s, now):
         return True
     if (now - as_of).total_seconds() <= 60:
         return True
-    return not _in_session(as_of) and not _in_session(now) and not _boundaries_crossed(as_of, now)
+    if _in_session(as_of) or _in_session(now) or _boundaries_crossed(as_of, now):
+        return False
+    # stored after the close: fresh until the next open, unless the latest session stopped early or is
+    # missing (the provider may fill the hole later): then re-checked every GAP_RECHECK_S
+    if s.t and (now - as_of).total_seconds() >= GAP_RECHECK_S:
+        last_d = s.date(len(s) - 1)
+        try:
+            missing = last_d < market.last_completed_session(as_of)
+        except Exception:  # noqa: BLE001 - calendar outside the known years
+            missing = False
+        if missing or any(d == last_d for d, _ in _short_sessions(s, int(as_of.timestamp()))):
+            return False
+    return True
 
 
 def _cache_get(sym, iv, lookback_days, names, now):
