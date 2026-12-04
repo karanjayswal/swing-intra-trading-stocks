@@ -38,7 +38,7 @@
   us [pick|status] [--capital 10000 --pct 5 --horizon 2w --risk 100 ...]
                                  US stocks (NYSE / Nasdaq, dollars, ET): nsetrader.us.cli, the same flags as
                                  python3 -m nsetrader.us
-  analyze NAME [--pct 5] [--horizon 1w] [--json] [--now "YYYY-MM-DD HH:MM"]
+  analyze NAME [--pct 5] [--horizon 1w|...|1y|5y] [--json] [--now "YYYY-MM-DD HH:MM"]
                                  one stock in depth (nsetrader.analyze, DESIGN §10): price, upside odds from
                                  method V ("about N%" with the base rate), technical + SMC, fundamentals,
                                  news, big money and the verdict. NAME is a company name ("reliance",
@@ -758,8 +758,10 @@ def build_parser():
     s.add_argument("name", nargs="+", help='company name or .NS symbol, e.g. reliance, "tata motors", M&M.NS')
     s.add_argument("--pct", type=float, default=None,
                    help="the rise you ask about, in %% (default 5): 'chance of touching +X%% within the horizon'")
-    s.add_argument("--horizon", default="1w", choices=("1d", "1w", "2w", "1m", "3m"),
-                   help="1d, 1w (default), 2w, 1m or 3m: the question's horizon and the verdict's weights")
+    s.add_argument("--horizon", default="1w", choices=("1d", "1w", "2w", "1m", "3m", "6m", "1y", "3y", "5y"),
+                   help="the time frame: 1d, 1w (default), 2w, 1m, 3m, 6m, 1y, 3y or 5y. It sets the verdict's "
+                        "weights, the time-frame reading and the summary; the odds answer for it up to 3m "
+                        "and for 3m beyond (they stop at 3 months)")
     s.add_argument("--now", help='pretend it is this IST time, e.g. "2026-11-24 10:00" (sets $NSETRADER_NOW)')
     s.add_argument("--quiet", action="store_true", help="no progress lines on stderr")
     s.add_argument("--json", action="store_true", help="print the DESIGN §10.3 JSON")
