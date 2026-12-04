@@ -12,6 +12,7 @@ import copy
 import io
 import json
 import os
+import re
 import shutil
 import tempfile
 import threading
@@ -158,8 +159,8 @@ class EndToEnd(Offline):
         self.assertEqual(tuple(r.keys()), A.KEYS)
         self.assertEqual(set(A.KEYS), {"ok", "kind", "generated_at", "query", "symbol", "name", "industry", "isin",
                                        "alternatives", "price", "market", "summary", "odds", "technical", "smc",
-                                       "fundamentals", "news", "big_money", "analysts", "verdict", "warnings", "data",
-                                       "disclaimer"})
+                                       "fundamentals", "news", "big_money", "analysts", "outlook", "verdict", "warnings",
+                                       "data", "disclaimer"})
         self.assertTrue(r["ok"])
         self.assertEqual(r["kind"], "analysis")
         self.assertEqual((r["query"], r["symbol"], r["isin"]), ("reliance", "RELIANCE.NS", "INE002A01018"))
@@ -637,6 +638,65 @@ class Live(unittest.TestCase):
         self.assertLess(time.time() - t, 90)
         print("\nlive RELIANCE: %s, verdict %s, %.1f s" % (r["odds"]["query"]["text"], r["verdict"]["text"][:60],
                                                           time.time() - t))
+
+
+# ====================================================================== levels and long term (DESIGN §10.11)
+
+class LevelsAndLongTerm(Offline):
+    """The "outlook" block: method V levels by time frame, how soon similar cases touched the analysts' median, the
+    long-term record from the fundamentals block and the bars; beside the verdict, never a vote or a probability."""
+
+    def setUp(self):
+        super().setUp()
+        self.res = A.analyze("reliance")
+        self.o = self.res["outlook"]
+
+    def test_block(self):
+        o = self.o
+        self.assertTrue(o["available"])
+        self.assertIn("do not change a probability", o["note"])
+        lev = o["levels"]
+        self.assertEqual([x["horizon"] for x in lev["levels"]], ["1w", "1m", "3m"])
+        # the same ATR as the odds block: one method, one volatility
+        self.assertAlmostEqual(lev["atr_pct"], self.res["odds"]["atr_pct"], places=1)
+        self.assertIsNone(lev["back_to_cost"])                    # the page knows no buying price
+        lt = o["long_term"]
+        from nsetrader import outlook
+        self.assertIn(lt["label"], outlook.LONG_LABELS)
+        texts = [r["text"] for r in lt["reasons"]]
+        fund = self.res["fundamentals"]
+        if fund.get("score") is not None:
+            self.assertTrue(any(t.startswith("Fundamentals %d of 100" % fund["score"]) for t in texts), texts)
+        an = [r for r in lt["reasons"] if r["text"].startswith("Analysts (not counted)")]
+        self.assertEqual(len(an), 1 if self.res["analysts"].get("available") else 0)
+        self.assertTrue(all(not r["counted"] for r in an))
+
+    def test_target_reach(self):
+        tg = (self.res["analysts"].get("targets") or {})
+        r = self.o["target_reach"]
+        if not tg.get("median"):
+            self.assertIsNone(r)
+            return
+        self.assertAlmostEqual(r["pct"], tg["upside_pct"], places=1)
+        self.assertIn("12 months", r["text"])
+        self.assertIn("a typical NIFTY 50 stock", r["text"])
+
+    def test_no_vote_no_forecast(self):
+        blocks = {k: self.res[k] for k in ("technical", "news", "big_money", "fundamentals")}
+        self.assertEqual(A.verdict(blocks, "1w")["label"], self.res["verdict"]["label"])
+        blob = json.dumps(self.o, ensure_ascii=False)
+        self.assertIsNone(re.search(r"\bwill\b", blob, re.I))
+        lt = self.o["long_term"]
+        for t in [lt["label"], lt["summary"]] + [r["text"] for r in lt["reasons"] + self.o["levels"]["reasons"]]:
+            if t.startswith("Analysts (not counted)"):
+                continue                                          # the analysts' own count, quoted
+            self.assertIsNone(re.search(r"\b(buy|sell|hold)\b", t, re.I), t)
+        self.assertIn("LEVELS AND LONG TERM", A.format_text(self.res))
+
+    def test_without_prices(self):
+        b = A.outlook_block(None, None, {}, {}, {}, {})
+        self.assertFalse(b["available"])
+
 
 
 if __name__ == "__main__":
