@@ -97,16 +97,111 @@
   "next_session_date": "2026-11-25",
   "flat_by": "15:05"
  },
+ "timeframe": {
+  "available": true,
+  "key": "1w",
+  "label": "1 week",
+  "kind": "near",
+  "odds_horizon": "1w",
+  "odds_cover": true,
+  "weights": {
+   "technical": 0.55,
+   "news": 0.2,
+   "big_money": 0.15,
+   "fundamentals": 0.1
+  },
+  "leans_on": "the chart (55%) and the news (20%)",
+  "order": [
+   "verdict",
+   "odds",
+   "chart",
+   "technical",
+   "news",
+   "analysts",
+   "outlook",
+   "big_money",
+   "fundamentals"
+  ],
+  "past": {
+   "available": true,
+   "label": "1 week",
+   "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
+   "full_span": true,
+   "since": "2026-11-16",
+   "to": "2026-11-23",
+   "sessions": 5,
+   "span_years": 0.02,
+   "return_pct": 4.4,
+   "return_text": "+4.4%",
+   "yearly_pct": null,
+   "index": "NIFTY 50",
+   "index_return_pct": 0.2,
+   "index_yearly_pct": null,
+   "vs_index": "ahead of",
+   "tone": "good",
+   "high": 3545.0,
+   "high_date": "2026-11-20",
+   "low": 3339.0,
+   "low_date": "2026-11-16",
+   "from_high_pct": -1.6,
+   "biggest_fall": null,
+   "volatility_pct": null,
+   "index_volatility_pct": null,
+   "years": [],
+   "reasons": [
+    {
+     "tone": "good",
+     "key": "return",
+     "text": "+4.4% over the last 1 week, ahead of NIFTY 50's +0.2%."
+    }
+   ],
+   "text": "+4.4% over the last 1 week, ahead of NIFTY 50's +0.2%.",
+   "horizon": "1w"
+  },
+  "points": [
+   {
+    "tone": "info",
+    "key": "odds",
+    "text": "About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it."
+   },
+   {
+    "tone": "info",
+    "key": "levels",
+    "text": "Half of similar past cases touched +2.5% (₹3,574.58) within 1 week; one in five reached +5.2% (₹3,668.74); half dipped 2.2% (₹3,410.68) at some point."
+   },
+   {
+    "tone": "good",
+    "key": "technical",
+    "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+   },
+   {
+    "tone": "info",
+    "key": "news",
+    "text": "News Neutral (50/100) over the recent stories."
+   },
+   {
+    "tone": "good",
+    "key": "past",
+    "text": "+4.4% over the last 1 week, ahead of NIFTY 50's +0.2%."
+   }
+  ],
+  "text": "For 1 week: About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it. The verdict for 1 week is Bullish; it leans on the chart (55%) and the news (20%).",
+  "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+ },
  "summary": {
-  "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Overall reading Bullish (agreement Low). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against. Median target ₹4,000.00 (+14.7%). About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it. Chart Bullish (75/100), trend up.",
+  "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Time frame picked: 1 week. +4.4% over the last 1 week, ahead of NIFTY 50's +0.2%. Overall reading Bullish (agreement Low). About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it. Chart Bullish (75/100), trend up. News Neutral (50/100): 5 stories in the last 12 days (9 Economic Times headlines and 10 NSE filings in 30 days; 9 procedural filings listed, not scored): neutral (50/100). Headlines are leads, not facts: open the story or the NSE filing before acting.",
   "points": [
    {
     "tone": "positive",
-    "text": "Analysts strongly in favour: 9 of 10 in favour"
+    "text": "Past 1 week: +4.4%, ahead of NIFTY 50"
    },
    {
     "tone": "positive",
     "text": "Chart bullish, trend up"
+   },
+   {
+    "tone": "positive",
+    "text": "Analysts strongly in favour: 9 of 10 in favour"
    },
    {
     "tone": "positive",
@@ -123,7 +218,11 @@
   "model": null,
   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
   "cached": false,
-  "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability."
+  "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+  "timeframe": {
+   "key": "1w",
+   "label": "1 week"
+  }
  },
  "odds": {
   "available": true,
@@ -3751,7 +3850,7 @@
   },
   "target_reach": {
    "pct": 14.7,
-   "price": 4000.05,
+   "price": 4000.0,
    "p": {
     "1w": 0.0115,
     "2w": 0.0397,
@@ -3766,7 +3865,7 @@
    },
    "within": null,
    "within_key": null,
-   "text": "The median target ₹4,000.05 (+14.7%): beyond the 3 months the odds cover; about 38% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 25%. Brokers usually set targets 12 months ahead."
+   "text": "The median target ₹4,000.00 (+14.7%): beyond the 3 months the odds cover; about 38% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 25%. Brokers usually set targets 12 months ahead."
   },
   "long_term": {
    "available": true,
