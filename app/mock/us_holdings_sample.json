@@ -1,0 +1,46 @@
+{
+ "note": "Mock mode only (python3 app/server.py --mock): a US portfolio (dollars) on the bars in tests/fixtures/us. It opens with the edit key below; the real stores never hold a key, only its SHA-256.",
+ "demo_edit_key": "mock-demo-edit-key-0000000000",
+ "portfolios": [
+  {
+   "id": "usdemo7kfq",
+   "alias": "Serene Jackal",
+   "created_at": "2026-12-01T19:30:00+05:30",
+   "updated_at": "2026-12-01T19:30:00+05:30",
+   "version": 1,
+   "edit_hash": "f6d3cc889f131e2b7e36953d36560f0933432fa57ec6d70dc9a7b3503835ed07",
+   "holdings": [
+    {
+     "symbol": "AAPL",
+     "qty": 5,
+     "avg_price": 190.0,
+     "buy_date": "2024-03-14"
+    },
+    {
+     "symbol": "MSFT",
+     "qty": 3,
+     "avg_price": 520.0,
+     "buy_date": "2025-07-02"
+    },
+    {
+     "symbol": "ABBV",
+     "qty": 6,
+     "avg_price": 168.4,
+     "buy_date": null
+    },
+    {
+     "symbol": "DUK",
+     "qty": 10,
+     "avg_price": 118.25,
+     "buy_date": null
+    },
+    {
+     "symbol": "TMO",
+     "qty": 2,
+     "avg_price": 610.0,
+     "buy_date": "2025-02-20"
+    }
+   ]
+  }
+ ]
+}
