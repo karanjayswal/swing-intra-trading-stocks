@@ -23,7 +23,13 @@
   const STAGES_NSE = ["Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Analysts", "Verdict", "Summary"];
   const STAGES_US = ["Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict", "Summary"];
   let STAGES = STAGES_NSE;
-  const HZ = { "1d": "1 day", "1w": "1 week", "2w": "2 weeks", "1m": "1 month", "3m": "3 months" };
+  // the time frames (DESIGN 10.12): the odds cover 1 day to 3 months; 6 months and longer read the past instead
+  const HZ = { "1d": "1 day", "1w": "1 week", "2w": "2 weeks", "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", "3y": "3 years", "5y": "5 years" };
+  const ODDS_HZ = ["1d", "1w", "2w", "1m", "3m"];
+  const HZ_RE = /^(1d|1w|2w|1m|3m|6m|1y|3y|5y)$/i;
+  const HZ_TAIL = /^(.*)[/](1d|1w|2w|1m|3m|6m|1y|3y|5y)$/i;
+  const HZ_KEY = "nsetrader.az.timeframe";
+  const DEFAULT_ORDER = ["verdict", "odds", "analysts", "outlook", "chart", "technical", "fundamentals", "news", "big_money"];
   const HZ_SPAN = { "1d": "the next session", "1w": "the week", "2w": "the two weeks", "1m": "the month", "3m": "the three months" };
   const PILLARS = [["technical", "Technical"], ["news", "News"], ["big_money", "Big money"], ["fundamentals", "Fundamentals"]];
   const IV_LABEL = { "1d": "1D", "60m": "60m", "15m": "15m" };
@@ -38,9 +44,11 @@
     result: null, job: null, poll: 0, started: 0, stageIdx: -1, req: 0, params: null,
     chart: null, chartData: null, chartReq: 0, interval: "1d", overlay: null,
     layers: { zones: true, structure: true, liquidity: true, range: true }, off: {},
-    list: [], active: -1, searchReq: 0, searchT: 0, askReq: 0, market: "nse",
+    list: [], active: -1, searchReq: 0, searchT: 0, askReq: 0, market: "nse", hz: loadHz(),
   };
-  const E = { form: $("#az-form"), q: $("#az-q"), list: $("#az-list"), clear: $("#az-clear"), recent: $("#az-recent"), view: $("#az-view"), hint: $("#az-hint"),
+  function loadHz() { try { const v = window.localStorage.getItem(HZ_KEY); return v && HZ_RE.test(v) ? v.toLowerCase() : "1w"; } catch (e) { return "1w"; } }
+  function saveHz(k) { try { window.localStorage.setItem(HZ_KEY, k); } catch (e) { /* storage blocked: this visit only */ } }
+  const E = { form: $("#az-form"), tf: $("#az-tf"), q: $("#az-q"), list: $("#az-list"), clear: $("#az-clear"), recent: $("#az-recent"), view: $("#az-view"), hint: $("#az-hint"),
     market: $("#az-market"), lede: $("#az-lede") };
   const HINT = "↑ ↓ to choose, Enter to analyze, Esc to close the list.";
   const MARKET_TEXT = {
@@ -61,6 +69,7 @@
     E.list.setAttribute("aria-label", t.list);
     const lab = $("label[for='az-q']");
     if (lab) lab.textContent = t.label;
+    syncPicker();
     if (changed) { Z.list = []; setExpanded(false); }
     if (changed && !quiet) {
       E.q.value = "";
@@ -74,6 +83,37 @@
     renderRecent();
   }
   if (E.market) $$("button[data-market]", E.market).forEach((b) => b.addEventListener("click", () => { setMarket(b.dataset.market); E.q.focus(); }));
+
+  // ------------------------------------------------------------------ the time frame (1 day ... 5 years)
+  // the page's time frame: the verdict's weights, the time-frame card, the summary and the order of the cards follow
+  // it; the odds answer for it up to 3 months. US pages cover 1 day to 3 months (their odds' horizons).
+  function hzFor(market) { return market === "us" && ODDS_HZ.indexOf(Z.hz) < 0 ? "3m" : Z.hz; }
+  function hzSuffix(k) { return k && k !== "1w" ? "/" + k : ""; }
+  function resultHz(r) { return (r && ((r.timeframe && r.timeframe.key) || (r.verdict && r.verdict.horizon))) || "1w"; }
+  function syncPicker() {
+    if (!E.tf) return;
+    const us = isUS(), cur = hzFor(Z.market);
+    $$("input[name='az-hz']", E.tf).forEach((x) => {
+      const long = ODDS_HZ.indexOf(x.value) < 0;
+      x.checked = x.value === cur;
+      x.disabled = us && long;
+      x.closest(".seg").title = us && long ? "US pages cover 1 day to 3 months, the horizons of their odds" : "";
+    });
+  }
+  function setHz(k) { if (k && HZ_RE.test(k)) { Z.hz = k.toLowerCase(); syncPicker(); } }
+  if (E.tf) {
+    syncPicker();
+    E.tf.addEventListener("change", (e) => {
+      const v = e.target && e.target.name === "az-hz" ? e.target.value : null;
+      if (!v || !HZ_RE.test(v)) return;
+      Z.hz = v;
+      saveHz(v);
+      // a page on screen is read again for the new time frame
+      const r = Z.result;
+      if (r && r.kind === "us-analysis" && isUS()) go({ ticker: r.ticker, market: "us" });
+      else if (r && r.symbol && !isUS() && resultHz(r) !== v) go({ symbol: r.symbol });
+    });
+  }
 
   // ------------------------------------------------------------------ small formatters
   function pWord(p) { if (!ok(p)) return "—"; if (p < 0.03) return "under 3%"; if (p > 0.97) return "over 97%"; return "about " + Math.round(p * 100) + "%"; }
@@ -297,7 +337,7 @@
     }
     setMarket("nse", true);
     if (p.symbol && SYMBOL_RE.test(p.symbol)) {
-      const target = "#analyze/" + encSym(p.symbol);
+      const target = "#analyze/" + encSym(p.symbol) + hzSuffix(p.horizon || Z.hz);
       if (location.hash !== target) { location.hash = target; return; }    // hashchange -> show()
     }
     run(p);
@@ -317,6 +357,9 @@
       return;
     }
     const wasUS = !!(Z.result && Z.result.kind === "us-analysis") || (Z.job && Z.params && Z.params.market === "us");
+    // #analyze/RELIANCE.NS/1y: the time frame rides along in the link (a bare link keeps the one picked)
+    const tfm = HZ_TAIL.exec(sym);
+    if (tfm) { sym = tfm[1]; setHz(tfm[2]); }
     setMarket("nse", true);
     if (wasUS) { stopPoll(); Z.result = null; }
     if (!sym) {
@@ -325,7 +368,7 @@
     }
     const up = sym.toUpperCase();
     if (SYMBOL_RE.test(up)) {
-      if ((Z.result && Z.result.symbol === up) || (Z.job && Z.params && Z.params.symbol === up)) { if (Z.result && Z.result.symbol === up) syncHolding(); return; }
+      if ((Z.result && Z.result.symbol === up && resultHz(Z.result) === Z.hz) || (Z.job && Z.params && Z.params.symbol === up && Z.params.horizon === Z.hz)) { if (Z.result && Z.result.symbol === up) syncHolding(); return; }
       run({ symbol: up });
     } else if (sym.length >= 2) {
       if (Z.params && Z.params.query === sym && (Z.job || Z.result)) return;
@@ -338,7 +381,7 @@
     const o = opts || {};
     stopPoll();
     const us = marketOf(p) === "us";
-    const body = { horizon: p.horizon || "1w" };
+    const body = { horizon: p.horizon || hzFor(us ? "us" : "nse") };
     if (us) { if (p.ticker) body.ticker = p.ticker; else body.query = p.query; } else if (p.symbol) body.symbol = p.symbol; else body.query = p.query;
     if (ok(p.target_pct)) body.target_pct = p.target_pct;
     Z.params = { market: us ? "us" : "nse", symbol: p.symbol || null, ticker: p.ticker || null, query: p.query || p.symbol || p.ticker, target_pct: p.target_pct, horizon: body.horizon };
@@ -549,26 +592,100 @@
   function showResult(r) {
     Z.result = r;
     saveRecent(r.symbol, r.name);
-    const target = "#analyze/" + encSym(r.symbol);
+    const rhz = resultHz(r);
+    if (rhz !== Z.hz && HZ_RE.test(rhz)) setHz(rhz);
+    const target = "#analyze/" + encSym(r.symbol) + hzSuffix(rhz);
     if (location.hash !== target) { try { history.replaceState(null, "", target); } catch (e) { /* file:// */ } }
-    document.title = baseSym(r.symbol) + " · Analyze · NSE Stock Finder";
+    document.title = baseSym(r.symbol) + " · " + hzLabel(rhz) + " · Analyze · NSE Stock Finder";
     const d = r.data || {};
     A.setSource(d.providers || [], d.delayed !== false, (d.notes || []).join(" "));
     if (!E.q.value || /^\s*$/.test(E.q.value) || E.q.value.indexOf(" · ") < 0) E.q.value = baseSym(r.symbol) + " · " + (r.name || "");
     const AN = window.NSEAnalysts;
     const anOpts = { money: (x, d) => inr(x, d), idPrefix: "az", market: "NSE" };
+    const sumOpts = Object.assign({}, anOpts, { timeframe: (r.summary && r.summary.timeframe && r.summary.timeframe.label) || (r.timeframe && r.timeframe.label) || null });
     setView(h("div", { class: "az-grid" },
-      headerCard(r), AN && r.summary ? AN.summaryCard(r.summary, anOpts) : null, verdictCard(r), oddsCard(r),
-      AN && r.analysts ? AN.analystsCard(r.analysts, anOpts) : null, outlookCard(r),
-      chartCard(r), techCard(r), fundCard(r), newsCard(r), moneyCard(r),
+      headerCard(r), AN && r.summary ? AN.summaryCard(r.summary, sumOpts) : null, timeframeCard(r),
+      orderedCards(r, AN, anOpts),
       warningsCard(r), footCard(r)));
     syncHolding();
     loadChart(Z.interval || "1d");
     const head = $("#az-name");
     if (head) { try { head.focus({ preventScroll: true }); } catch (e) { head.focus(); } }
     const q = (r.odds && r.odds.query) || {};
-    announce("Analysis of " + r.symbol + ". " + (r.verdict ? "Overall " + r.verdict.label + ". " : "") +
+    announce("Analysis of " + r.symbol + " for " + hzLabel(rhz) + ". " + (r.verdict ? "Overall " + r.verdict.label + ". " : "") +
       (ok(q.p_touch) ? upFirst(pWord(q.p_touch)) + " chance of touching +" + trimNum(q.pct) + "% within " + hzLabel(q.horizon) + "." : ""));
+  }
+
+  // the cards in the order the time frame reads them (engine: timeframe.order); fundamentals and news sit side by
+  // side only when they are next to each other
+  function orderedCards(r, AN, anOpts) {
+    const make = {
+      verdict: () => verdictCard(r), odds: () => oddsCard(r),
+      analysts: () => (AN && r.analysts ? AN.analystsCard(r.analysts, anOpts) : null), outlook: () => outlookCard(r),
+      chart: () => chartCard(r), technical: () => techCard(r), fundamentals: () => fundCard(r), news: () => newsCard(r),
+      big_money: () => moneyCard(r),
+    };
+    const order = ((r.timeframe && r.timeframe.order) || DEFAULT_ORDER).filter((k) => make[k]);
+    DEFAULT_ORDER.forEach((k) => { if (order.indexOf(k) < 0) order.push(k); });
+    const seen = {};
+    const keys = order.filter((k) => (seen[k] ? false : (seen[k] = true)));
+    const iF = keys.indexOf("fundamentals"), iN = keys.indexOf("news");
+    const paired = Math.abs(iF - iN) === 1;
+    return keys.map((k) => {
+      const el = make[k]();
+      if (el && !paired && (k === "fundamentals" || k === "news")) el.classList.add("is-wide");
+      return el;
+    });
+  }
+
+  // "Your time frame" (DESIGN 10.12): what the page says for the time frame picked. Up to 3 months the chance comes
+  // from the odds; beyond, the stock's past over the same length of time, never a chance
+  function timeframeCard(r) {
+    const tf = r.timeframe;
+    if (!tf) return null;
+    const label = tf.label || hzLabel(tf.key);
+    const title = "Your time frame: " + label;
+    if (tf.available === false) return card("az-tfc", "az-tfc-title", [cardHead("az-tfc-title", title), unavailable(tf, "The time-frame reading is")]);
+    const long = tf.kind === "long";
+    const past = tf.past || {};
+    const O = window.NSEOutlook;
+    const tile = (k, val, cls, sub) => h("div", { class: "vtile" }, h("dt", { text: k }), h("dd", null, h("b", { class: cls || null, text: val }), sub ? h("small", { text: sub }) : null));
+    const pct1 = (x) => (ok(x) ? (x > 0 ? "+" : x < 0 ? "−" : "") + nf(1).format(Math.abs(x)) + "%" : "—");
+    const VS = { "ahead of": "Ahead", behind: "Behind", "close to": "Close to it" };
+    let tiles = null, years = null;
+    if (past.available) {
+      const span = past.full_span ? (long ? "Past " + label : "Last " + label) : "Since " + dayYear(past.since);
+      const fall = past.biggest_fall;
+      tiles = h("dl", { class: "vtiles az-tfc__tiles" },
+        tile(span, pct1(past.return_pct), dirClass(past.return_pct), ok(past.yearly_pct) && past.span_years >= 1.5 ? pct1(past.yearly_pct) + " a year" : null),
+        ok(past.index_return_pct) ? tile((past.index || "NIFTY 50") + ", same span", pct1(past.index_return_pct), dirClass(past.index_return_pct), ok(past.index_yearly_pct) && past.span_years >= 1.5 ? pct1(past.index_yearly_pct) + " a year" : null) : null,
+        past.vs_index ? tile("Against " + (past.index || "the index"), VS[past.vs_index] || upFirst(past.vs_index), past.tone === "good" ? "is-up" : past.tone === "warn" ? "is-down" : "is-flat") : null,
+        fall ? tile("Biggest fall", pct1(fall.pct), "is-down", fall.recovered ? "back above that high" : "still below that high") : null,
+        ok(past.volatility_pct) ? tile("Volatility", trimNum(past.volatility_pct, 0) + "% a year", null, ok(past.index_volatility_pct) ? (past.index || "index") + " " + trimNum(past.index_volatility_pct, 0) + "%" : null) : null);
+      if ((past.years || []).length) {
+        const max = Math.max.apply(null, past.years.map((y) => Math.max(Math.abs(y.return_pct || 0), Math.abs(y.index_return_pct || 0)))) || 1;
+        const bar = (x, cls) => h("span", { class: "az-yr__t" }, ok(x) ? h("i", { class: cls + (x < 0 ? " is-neg" : ""), style: { width: Math.max(1.5, Math.abs(x) / max * 100) + "%" } }) : null);
+        years = h("div", { class: "az-yrs" },
+          h("h3", { class: "az-h3", text: "Year by year (counted back from the last close)" }),
+          h("ul", { class: "az-yr__list", "aria-label": "Return each year against " + (past.index || "the index") }, past.years.map((y) => h("li", { class: "az-yr" },
+            h("span", { class: "az-yr__k", text: dayYear(y.from) + " – " + dayYear(y.to) }),
+            h("span", { class: "az-yr__bars" }, bar(y.return_pct, "is-me"), bar(y.index_return_pct, "is-ix")),
+            h("span", { class: "az-yr__v" }, h("b", { class: dirClass(y.return_pct), text: pct1(y.return_pct) }), ok(y.index_return_pct) ? h("small", { text: (past.index || "index") + " " + pct1(y.index_return_pct) }) : null)))),
+          h("p", { class: "az-small az-yr__key" }, h("i", { class: "az-yr__sw is-me", "aria-hidden": "true" }), baseSym(r.symbol), h("i", { class: "az-yr__sw is-ix", "aria-hidden": "true" }), past.index || "index"));
+      }
+    }
+    // the tiles and the year bars already show the return, the volatility and each year: the list keeps the rest
+    const shown = tiles ? ["past", "past_return", "past_volatility"].concat(years ? ["past_years"] : []) : [];
+    const points = (tf.points || []).filter((x) => x && x.text && shown.indexOf(x.key) < 0);
+    return card("az-tfc", "az-tfc-title", [
+      cardHead("az-tfc-title", title,
+        h("span", { class: "badge " + (long ? "badge--warn" : "badge--accent"), text: long ? "No chance beyond 3 months" : "Chances from history" }),
+        long ? "The odds reach 3 months at most, so this time frame is read from the stock's past over the same length of time, its results and the analysts."
+          : "What the odds, the chart and the news say for " + label + "."),
+      tf.text ? h("p", { class: "az-lede az-tfc__lede", text: tf.text }) : null,
+      tiles, years,
+      O ? O.reasonList(points) : h("ul", null, points.map((x) => h("li", { text: x.text }))),
+      h("p", { class: "az-small", text: [past.available ? past.note : null, tf.note].filter(Boolean).join(" ") })]);
   }
 
   // "Your holding" strip (docs/design/holdings.md §7): holdings.js sets window.NSEHoldingContext = {id, alias, symbol,
@@ -733,7 +850,7 @@
     const q = o.query || {};
     const pctIn = h("input", { id: "az-ask-pct", class: "az-ask__pct", inputmode: "decimal", autocomplete: "off", value: trimNum(ok(q.pct) ? q.pct : 5, 2), "aria-label": "Move in percent", "aria-describedby": "az-ask-err" });
     const hzSel = h("select", { id: "az-ask-hz", class: "az-ask__hz", "aria-label": "Within" },
-      Object.keys(HZ).map((k) => h("option", { value: k, selected: k === (q.horizon || "1w") ? "selected" : null, text: HZ[k] })));
+      ODDS_HZ.map((k) => h("option", { value: k, selected: k === (q.horizon || "1w") ? "selected" : null, text: HZ[k] })));
     const err = h("p", { class: "field__error", id: "az-ask-err", role: "alert" });
     const form = h("form", { class: "az-ask", id: "az-ask", novalidate: true },
       h("span", { class: "az-ask__q" }, "Will it go up by "),
@@ -748,6 +865,7 @@
     const kids = [
       cardHead("az-odds-title", "How far could it go? (from history, not a forecast)", null,
         "From " + (r.name || r.symbol) + "'s volatility now, read against " + (o.calibration && o.calibration.stocks ? o.calibration.stocks + " NSE stocks" : "pooled NSE history") + ". SMC, news and fundamentals do not change these numbers."),
+      o.horizon_note ? h("p", { class: "az-odds__stop" }, icon("info"), h("span", { text: o.horizon_note })) : null,
       h("div", { class: "az-odds__grid" },
         h("div", { class: "az-odds__q" }, form, err, answer),
         h("div", { class: "az-odds__heat" }, heatmapBlock(o, "touch_up", "Chance of touching each level within the period (any daily high counts)", true))),
@@ -826,12 +944,10 @@
         box.classList.remove("is-busy");
         box.removeAttribute("aria-busy");
         if (!res || res.ok === false || !res.odds || !res.odds.query) { status.textContent = "Could not answer that question: " + ((res && res.message) || "no odds in the answer") + "."; return; }
+        // only the odds: the verdict, the summary and the time-frame card follow the time frame picked at the top
+        const note = Z.result.odds && Z.result.odds.horizon_note;
         Z.result.odds = res.odds;
-        if (res.verdict) {
-          Z.result.verdict = res.verdict;
-          const old = $(".az-verdict");
-          if (old) old.replaceWith(verdictCard(Z.result));
-        }
+        if (note && !res.odds.horizon_note) Z.result.odds.horizon_note = note;
         renderAnswer(box, res.odds, res.odds.query, Z.result);
         syncHorizon(res.odds, res.odds.query.horizon || hz);
       },
