@@ -23,11 +23,12 @@
   const STAGES_NSE = ["Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "News", "Big money", "Analysts", "Verdict", "Summary"];
   const STAGES_US = ["Search", "Prices", "Technical", "SMC", "Odds", "Fundamentals", "Analysts", "13F", "News", "Verdict", "Summary"];
   let STAGES = STAGES_NSE;
-  // the time frames (DESIGN 10.12): the odds cover 1 day to 3 months; 6 months and longer read the past instead
-  const HZ = { "1d": "1 day", "1w": "1 week", "2w": "2 weeks", "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", "3y": "3 years", "5y": "5 years" };
+  // the time frames (DESIGN 10.12): the odds cover 1 day to 3 months; 6 months and longer look ahead with
+  // scenarios (never a chance); General reads the near term and the long term together
+  const HZ = { general: "General", "1d": "1 day", "1w": "1 week", "2w": "2 weeks", "1m": "1 month", "3m": "3 months", "6m": "6 months", "1y": "1 year", "3y": "3 years", "5y": "5 years" };
   const ODDS_HZ = ["1d", "1w", "2w", "1m", "3m"];
-  const HZ_RE = /^(1d|1w|2w|1m|3m|6m|1y|3y|5y)$/i;
-  const HZ_TAIL = /^(.*)[/](1d|1w|2w|1m|3m|6m|1y|3y|5y)$/i;
+  const HZ_RE = /^(general|1d|1w|2w|1m|3m|6m|1y|3y|5y)$/i;
+  const HZ_TAIL = /^(.*)[/](general|1d|1w|2w|1m|3m|6m|1y|3y|5y)$/i;
   const HZ_KEY = "nsetrader.az.timeframe";
   const DEFAULT_ORDER = ["verdict", "odds", "analysts", "outlook", "chart", "technical", "fundamentals", "news", "big_money"];
   const HZ_SPAN = { "1d": "the next session", "1w": "the week", "2w": "the two weeks", "1m": "the month", "3m": "the three months" };
@@ -97,7 +98,7 @@
       const long = ODDS_HZ.indexOf(x.value) < 0;
       x.checked = x.value === cur;
       x.disabled = us && long;
-      x.closest(".seg").title = us && long ? "US pages cover 1 day to 3 months, the horizons of their odds" : "";
+      x.closest(".seg").title = us && long ? "US pages cover 1 day to 3 months, the horizons of their odds" : x.value === "general" ? "Near term and long term together" : "";
     });
   }
   function setHz(k) { if (k && HZ_RE.test(k)) { Z.hz = k.toLowerCase(); syncPicker(); } }
@@ -604,7 +605,8 @@
     const anOpts = { money: (x, d) => inr(x, d), idPrefix: "az", market: "NSE" };
     const sumOpts = Object.assign({}, anOpts, { timeframe: (r.summary && r.summary.timeframe && r.summary.timeframe.label) || (r.timeframe && r.timeframe.label) || null });
     setView(h("div", { class: "az-grid" },
-      headerCard(r), AN && r.summary ? AN.summaryCard(r.summary, sumOpts) : null, timeframeCard(r),
+      headerCard(r), AN && r.summary && AN.finalCard ? AN.finalCard(r.summary, sumOpts) : null,
+      AN && r.summary ? AN.summaryCard(r.summary, sumOpts) : null, timeframeCard(r),
       orderedCards(r, AN, anOpts),
       warningsCard(r), footCard(r)));
     syncHolding();
@@ -639,53 +641,63 @@
   }
 
   // "Your time frame" (DESIGN 10.12): what the page says for the time frame picked. Up to 3 months the chance comes
-  // from the odds; beyond, the stock's past over the same length of time, never a chance
+  // from the odds; 6 months and longer look ahead with scenarios (stated assumptions, never a chance); General shows
+  // the near term and the long term side by side
+  function scenarioTable(sc) {
+    if (!sc || !sc.available) return h("p", { class: "muted", text: "No scenarios: " + ((sc && sc.reason) || "not available") + "." });
+    const pct1 = (x) => (ok(x) ? (x > 0 ? "+" : x < 0 ? "−" : "") + nf(1).format(Math.abs(x)) + "%" : "—");
+    const rows = (sc.cases || []).concat(sc.sector_case ? [sc.sector_case] : []);
+    const yearly = sc.years >= 2;
+    return h("div", { class: "table-scroll" }, h("table", { class: "az-scen" },
+      h("caption", { class: "sr-only", text: "Price in " + sc.label + " under each scenario (assumptions, not forecasts)" }),
+      h("thead", null, h("tr", null, h("th", { scope: "col", text: "Scenario" }), h("th", { scope: "col", class: "num", text: "Profit growth a year" }),
+        h("th", { scope: "col", class: "num", text: "P/E" }), h("th", { scope: "col", class: "num", text: "Price in " + sc.label }),
+        h("th", { scope: "col", class: "num", text: "Change" }), yearly ? h("th", { scope: "col", class: "num", text: "A year" }) : null)),
+      h("tbody", null, rows.map((c) => h("tr", { class: "az-scen__" + c.key },
+        h("th", { scope: "row", text: c.key === "sector" ? "At " + (c.index || "the sector") + "'s P/E" : c.label }),
+        h("td", { class: "num", text: pct1(c.growth_pct) }), h("td", { class: "num", text: nf(1).format(c.pe) }),
+        h("td", { class: "num" }, h("b", { text: inr(c.price) })),
+        h("td", { class: "num " + dirClass(c.return_pct), text: pct1(c.return_pct) }),
+        yearly ? h("td", { class: "num " + dirClass(c.yearly_pct), text: pct1(c.yearly_pct) }) : null)))));
+  }
   function timeframeCard(r) {
     const tf = r.timeframe;
     if (!tf) return null;
     const label = tf.label || hzLabel(tf.key);
-    const title = "Your time frame: " + label;
+    const general = tf.kind === "general", long = tf.kind === "long";
+    const title = general ? "Your time frame: General (near and long term)" : "Your time frame: " + label;
     if (tf.available === false) return card("az-tfc", "az-tfc-title", [cardHead("az-tfc-title", title), unavailable(tf, "The time-frame reading is")]);
-    const long = tf.kind === "long";
-    const past = tf.past || {};
     const O = window.NSEOutlook;
-    const tile = (k, val, cls, sub) => h("div", { class: "vtile" }, h("dt", { text: k }), h("dd", null, h("b", { class: cls || null, text: val }), sub ? h("small", { text: sub }) : null));
-    const pct1 = (x) => (ok(x) ? (x > 0 ? "+" : x < 0 ? "−" : "") + nf(1).format(Math.abs(x)) + "%" : "—");
-    const VS = { "ahead of": "Ahead", behind: "Behind", "close to": "Close to it" };
-    let tiles = null, years = null;
-    if (past.available) {
-      const span = past.full_span ? (long ? "Past " + label : "Last " + label) : "Since " + dayYear(past.since);
-      const fall = past.biggest_fall;
-      tiles = h("dl", { class: "vtiles az-tfc__tiles" },
-        tile(span, pct1(past.return_pct), dirClass(past.return_pct), ok(past.yearly_pct) && past.span_years >= 1.5 ? pct1(past.yearly_pct) + " a year" : null),
-        ok(past.index_return_pct) ? tile((past.index || "NIFTY 50") + ", same span", pct1(past.index_return_pct), dirClass(past.index_return_pct), ok(past.index_yearly_pct) && past.span_years >= 1.5 ? pct1(past.index_yearly_pct) + " a year" : null) : null,
-        past.vs_index ? tile("Against " + (past.index || "the index"), VS[past.vs_index] || upFirst(past.vs_index), past.tone === "good" ? "is-up" : past.tone === "warn" ? "is-down" : "is-flat") : null,
-        fall ? tile("Biggest fall", pct1(fall.pct), "is-down", fall.recovered ? "back above that high" : "still below that high") : null,
-        ok(past.volatility_pct) ? tile("Volatility", trimNum(past.volatility_pct, 0) + "% a year", null, ok(past.index_volatility_pct) ? (past.index || "index") + " " + trimNum(past.index_volatility_pct, 0) + "%" : null) : null);
-      if ((past.years || []).length) {
-        const max = Math.max.apply(null, past.years.map((y) => Math.max(Math.abs(y.return_pct || 0), Math.abs(y.index_return_pct || 0)))) || 1;
-        const bar = (x, cls) => h("span", { class: "az-yr__t" }, ok(x) ? h("i", { class: cls + (x < 0 ? " is-neg" : ""), style: { width: Math.max(1.5, Math.abs(x) / max * 100) + "%" } }) : null);
-        years = h("div", { class: "az-yrs" },
-          h("h3", { class: "az-h3", text: "Year by year (counted back from the last close)" }),
-          h("ul", { class: "az-yr__list", "aria-label": "Return each year against " + (past.index || "the index") }, past.years.map((y) => h("li", { class: "az-yr" },
-            h("span", { class: "az-yr__k", text: dayYear(y.from) + " – " + dayYear(y.to) }),
-            h("span", { class: "az-yr__bars" }, bar(y.return_pct, "is-me"), bar(y.index_return_pct, "is-ix")),
-            h("span", { class: "az-yr__v" }, h("b", { class: dirClass(y.return_pct), text: pct1(y.return_pct) }), ok(y.index_return_pct) ? h("small", { text: (past.index || "index") + " " + pct1(y.index_return_pct) }) : null)))),
-          h("p", { class: "az-small az-yr__key" }, h("i", { class: "az-yr__sw is-me", "aria-hidden": "true" }), baseSym(r.symbol), h("i", { class: "az-yr__sw is-ix", "aria-hidden": "true" }), past.index || "index"));
-      }
+    const list = (pts) => (O ? O.reasonList(pts) : h("ul", null, pts.map((x) => h("li", { text: x.text }))));
+    const pts = (tf.points || []).filter((x) => x && x.text);
+    const sc = tf.scenarios;
+    // the table shows the three cases: the list keeps what moves them
+    const drivers = (g) => pts.filter((x) => (g ? x.group === g : true) && !/^case_/.test(x.key || ""));
+    const scenNote = sc && sc.note ? h("p", { class: "az-small", text: sc.note }) : null;
+    const longPart = (head) => h("div", { class: "az-tfc__long" },
+      head ? h("h3", { class: "az-h3", text: head }) : null,
+      sc && sc.available && !general ? h("p", { class: "az-lede", text: sc.text }) : null,
+      scenarioTable(sc), list(drivers(general ? "long" : null)), scenNote);
+    let body;
+    if (general) {
+      body = h("div", { class: "az-two" },
+        h("div", null, h("h3", { class: "az-h3", text: "Near term (the next month, from history)" }), list(pts.filter((x) => x.group === "near"))),
+        longPart("Long term (the next " + ((sc && sc.label) || "3 years") + ", scenarios)"));
+    } else if (long) {
+      body = longPart(null);
+    } else {
+      body = list(pts);
     }
-    // the tiles and the year bars already show the return, the volatility and each year: the list keeps the rest
-    const shown = tiles ? ["past", "past_return", "past_volatility"].concat(years ? ["past_years"] : []) : [];
-    const points = (tf.points || []).filter((x) => x && x.text && shown.indexOf(x.key) < 0);
     return card("az-tfc", "az-tfc-title", [
       cardHead("az-tfc-title", title,
-        h("span", { class: "badge " + (long ? "badge--warn" : "badge--accent"), text: long ? "No chance beyond 3 months" : "Chances from history" }),
-        long ? "The odds reach 3 months at most, so this time frame is read from the stock's past over the same length of time, its results and the analysts."
-          : "What the odds, the chart and the news say for " + label + "."),
-      tf.text ? h("p", { class: "az-lede az-tfc__lede", text: tf.text }) : null,
-      tiles, years,
-      O ? O.reasonList(points) : h("ul", null, points.map((x) => h("li", { text: x.text }))),
-      h("p", { class: "az-small", text: [past.available ? past.note : null, tf.note].filter(Boolean).join(" ") })]);
+        h("span", { class: "badge " + (long ? "badge--warn" : "badge--accent"), text: long ? "Scenarios, not chances" : general ? "Chances + scenarios" : "Chances from history" }),
+        long ? "Looking ahead: the odds reach 3 months at most, so this time frame works the company's own profit growth and P/E through to a price, as stated assumptions."
+          : general ? "No single time frame: the next month from history and the next 3 years as scenarios, with the verdict weighing all four readings evenly."
+            : "What the odds, the chart and the news say for " + label + "."),
+      tf.text && !long ? h("p", { class: "az-lede az-tfc__lede", text: tf.text }) : null,
+      long && tf.leans_on ? h("p", { class: "az-small", text: "The verdict for " + label + " leans on " + tf.leans_on + "." }) : null,
+      body,
+      h("p", { class: "az-small", text: tf.note || "" })]);
   }
 
   // "Your holding" strip (docs/design/holdings.md §7): holdings.js sets window.NSEHoldingContext = {id, alias, symbol,
@@ -792,7 +804,7 @@
     const textExtra = v.text && !/^overall\b/i.test(v.text) ? v.text : null;
     const whyNot = PILLARS.filter(([k]) => pil[k] && !ok(pil[k].score) && pil[k].why_not).map(([k, n]) => n + ": " + pil[k].why_not);
     return card("az-verdict", "az-verdict-title", [
-      cardHead("az-verdict-title", "Verdict", h("span", { class: "badge", text: "for " + hzLabel(v.horizon || "1w") })),
+      cardHead("az-verdict-title", "Verdict", h("span", { class: "badge", text: v.horizon === "general" ? "General view" : "for " + hzLabel(v.horizon || "1w") })),
       h("div", { class: "az-verdict__body" },
         h("div", { class: "az-verdict__left" },
           h("div", { class: "az-verdict__main" },
@@ -804,7 +816,7 @@
         h("div", { class: "az-verdict__right" },
           h("ul", { class: "pillars", "aria-label": "The four readings, 0 to 100 (50 is neutral)" }, rows),
           h("div", { class: "pillars__scale", "aria-hidden": "true" }, h("span", null, "0", h("i", { text: " · negative" })), h("span", { text: "50" }), h("span", null, h("i", { text: "positive · " }), "100")),
-          weights ? h("p", { class: "az-small", text: "Weights for " + hzLabel(v.horizon || "1w") + ": " + weights + "." + (missing.length ? " " + missing.join(" and ") + " had no data, so " + (missing.length > 1 ? "their weights are" : "its weight is") + " spread over the rest." : "") }) : null,
+          weights ? h("p", { class: "az-small", text: "Weights for " + (v.horizon === "general" ? "the general view" : hzLabel(v.horizon || "1w")) + ": " + weights + "." + (missing.length ? " " + missing.join(" and ") + " had no data, so " + (missing.length > 1 ? "their weights are" : "its weight is") + " spread over the rest." : "") }) : null,
           whyNot.length ? h("p", { class: "az-small", text: "No data because " + whyNot.join("; ") + "." }) : null,
           v.conflict ? h("p", { class: "az-small az-conflict" }, icon("alert"), h("span", { text: v.conflict })) : null,
           textExtra ? h("p", { class: "az-small", text: textExtra }) : null)),
