@@ -194,6 +194,7 @@ class YearAndTargets(unittest.TestCase):
         # how soon similar past cases touched the median target (method V), with the base rate
         rc = t["reach"]
         self.assertAlmostEqual(rc["pct"], 11.0)
+        self.assertEqual(rc["price"], 1500.0)                           # the median itself, not rebuilt from 11.0%
         self.assertEqual(set(rc["p"]), {"1w", "2w", "1m", "3m"})
         self.assertIn("a typical NIFTY 50 stock", rc["text"])
         self.assertIn("12 months", rc["text"])
