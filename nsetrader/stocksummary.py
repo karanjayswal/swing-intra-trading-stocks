@@ -1,6 +1,6 @@
 """A short summary of one stock for the analysis pages, NSE and US (docs/design/analysts.md §6).
 
-    summarize(*, company, ticker, market, currency, facts, about=None, timeout=20) -> dict
+    summarize(*, company, ticker, market, currency, facts, about=None, timeout=20, timeframe=None) -> dict
 
 `facts` is an ordered dict of short plain sentences the page already shows (price and 52-week range, the odds
 answer with its base rate, the technical reading, fundamentals, what analysts say, news, big money / 13F, the
@@ -8,6 +8,12 @@ verdict). `about` is the company description from a free profile ({"text", "sour
 Nasdaq for US). Gemini (nsetrader.gemini, the same key, cache, hourly cap and breaker as the news) turns them into
 three to five plain sentences and up to four key points; it is told to use only those facts, add no number, make
 no forecast and never say "will". Without a key, or on any failure, the rules join the facts (engine "rules").
+
+`timeframe` (optional, DESIGN §10.12) is the time frame the reader picked: {"key", "label", "odds_cover", "order",
+"focus", "tones"}. The summary then leads with what matters over that time (`focus`), the rules read the facts in
+`order` and take their key points from the `tones` facts,
+and beyond 3 months (`odds_cover` false) it says the page has no chance for that time frame. Without it the summary
+is the one it always was (the US page passes none).
 
 Market-neutral: it imports only nsetrader.gemini (net, env), so the US package may use it. A summary of the page's
 readings, not advice: it never changes a probability, a score or the verdict.
@@ -32,9 +38,14 @@ What the company does (from {about_source}):
 Facts from the analysis page:
 {facts}
 
-Write:
+{timeframe}Write:
 - summary: three to five plain sentences: what the company does (one sentence, from the description above), then what the price, the chart, the results and the analysts say right now, and the main caution. Quote the chance exactly as given ("about N%") with its horizon if you mention it.
 - points: up to four short points (max 18 words each), each with tone "positive", "negative" or "neutral"."""
+TIMEFRAME_PROMPT = """The reader picked a time frame of {label}. After the one sentence about the company, lead with {focus}. Name the time frame ("for {label}") once.{nochance}
+
+"""
+NO_CHANCE = (" The chances on this page reach 3 months at most: do not give or invent a chance for {label}, and say "
+             "the past figures describe what happened, not what comes next.")
 SCHEMA = {
     "type": "OBJECT",
     "properties": {
@@ -52,33 +63,54 @@ def _first_sentences(text, n=2, cap=320):
     return out if len(out) <= cap else out[:cap].rsplit(" ", 1)[0] + "…"
 
 
-def _rules(company, facts, about):
+ORDER = ("price", "verdict", "analysts", "odds", "technical", "fundamentals", "news", "big_money", "copycat")
+
+
+def _rules(company, facts, about, timeframe=None):
     bits = []
     if about and about.get("text"):
         bits.append(_first_sentences(about["text"], 1))
-    for k in ("price", "verdict", "analysts", "odds", "technical", "fundamentals", "news", "big_money", "copycat"):
+    order = tuple((timeframe or {}).get("order") or ORDER)
+    cap = 7 if timeframe else 6                             # the time frame adds one sentence
+    for k in order:
         if facts.get(k):
             bits.append(facts[k].rstrip(".") + ".")
-        if len(bits) >= 6:
+        if len(bits) >= cap:
             break
     points = []
-    for k, tone in (("analysts_tone", None), ("technical_tone", None), ("fundamentals_tone", None)):
+    tone_keys = ("analysts_tone", "technical_tone", "fundamentals_tone")
+    if timeframe:
+        tone_keys = tuple(timeframe.get("tones") or ("timeframe_tone",) + tone_keys)
+    for k in tone_keys:
         v = facts.get(k)
         if isinstance(v, (list, tuple)) and len(v) == 2 and v[1]:
             points.append({"tone": v[0], "text": v[1]})
-    return " ".join(bits) or "No summary: the page has no readings for %s yet." % company, points
+    return " ".join(bits) or "No summary: the page has no readings for %s yet." % company, points[:4]
 
 
-def summarize(*, company, ticker, market, currency, facts, about=None, timeout=20):
-    """{"text", "points", "about", "engine": "gemini" | "rules", "model", "reason", "cached", "note"}."""
+def _tf_out(timeframe):
+    return {"key": timeframe.get("key"), "label": timeframe.get("label")} if timeframe else None
+
+
+def summarize(*, company, ticker, market, currency, facts, about=None, timeout=20, timeframe=None):
+    """{"text", "points", "about", "engine": "gemini" | "rules", "model", "reason", "cached", "note", "timeframe"}."""
     plain = {k: v for k, v in (facts or {}).items() if isinstance(v, str) and v.strip()}
+    if timeframe:
+        order = list(timeframe.get("order") or ORDER)
+        plain = dict(sorted(plain.items(), key=lambda kv: order.index(kv[0]) if kv[0] in order else len(order)))
+    tf_text = ""
+    if timeframe and timeframe.get("label"):
+        tf_text = TIMEFRAME_PROMPT.format(
+            label=timeframe["label"], focus=timeframe.get("focus") or "what matters over that time",
+            nochance="" if timeframe.get("odds_cover", True) else NO_CHANCE.format(label=timeframe["label"]))
     if gemini.available() and plain:
         try:
             prompt = PROMPT.format(
                 company=company, ticker=ticker, market=market, currency=currency,
                 about_source=(about or {}).get("source") or "no profile",
                 about=gemini.scrub((about or {}).get("text") or "(no description)")[:900],
-                facts="\n".join("- %s: %s" % (k.replace("_", " "), gemini.scrub(v)[:400]) for k, v in plain.items()))
+                facts="\n".join("- %s: %s" % (k.replace("_", " "), gemini.scrub(v)[:400]) for k, v in plain.items()),
+                timeframe=tf_text)
             obj, meta = gemini.generate_json_meta(prompt, SCHEMA, timeout=timeout, system=SYSTEM)
             text = re.sub(r"\s+", " ", str((obj or {}).get("summary") or "")).strip()
             if text:
@@ -88,7 +120,8 @@ def summarize(*, company, ticker, market, currency, facts, about=None, timeout=2
                     if isinstance(p, dict) and p.get("text") and p.get("tone") in ("positive", "negative", "neutral"):
                         pts.append({"tone": p["tone"], "text": _WILL.sub("could", str(p["text"]))[:160]})
                 return {"text": text, "points": pts[:4], "about": about, "engine": "gemini",
-                        "model": meta.get("model"), "reason": None, "cached": meta.get("cached"), "note": NOTE}
+                        "model": meta.get("model"), "reason": None, "cached": meta.get("cached"), "note": NOTE,
+                        "timeframe": _tf_out(timeframe)}
             reason = "Gemini gave an empty summary"
         except gemini.GeminiError as exc:
             reason = exc.reason
@@ -96,6 +129,6 @@ def summarize(*, company, ticker, market, currency, facts, about=None, timeout=2
             reason = "Gemini's summary could not be used (%s)" % type(exc).__name__
     else:
         reason = gemini.status().get("reason") if not gemini.available() else "no facts to sum up"
-    text, points = _rules(company, facts or {}, about)
+    text, points = _rules(company, facts or {}, about, timeframe)
     return {"text": text, "points": points, "about": about, "engine": "rules", "model": None, "reason": reason,
-            "cached": False, "note": NOTE}
+            "cached": False, "note": NOTE, "timeframe": _tf_out(timeframe)}
