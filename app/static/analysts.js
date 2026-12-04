@@ -3,6 +3,7 @@
    Honesty: analyst views are what analysts published, gathered from free sites and headlines: not a full consensus,
    not a forecast, and they never change a probability. The summary is a summary of the page's readings.
 
+     window.NSEAnalysts.finalCard(summaryBlock, {idPrefix, market, timeframe})   the final analysis (summary.conclusion)
      window.NSEAnalysts.summaryCard(summaryBlock, {money, idPrefix, market})
      window.NSEAnalysts.analystsCard(analystsBlock, {money, idPrefix, market}) */
 (function () {
@@ -63,16 +64,32 @@
     const first = (a.match(/^.*?[.!?](?=\s|$)/) || [a])[0].trim();
     return first.length > 20 && t.indexOf(first) === 0 && t.length > first.length + 20 ? t.slice(first.length).trim() : t;
   }
+  // the final analysis (stocksummary: summary.conclusion), first on the page: Gemini's, or the rules' without a key
+  const CONCLUSION_NOTE = "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability.";
+  function finalCard(s, opts) {
+    const o = opts || {};
+    const b = s || {};
+    if (!b.conclusion) return null;
+    const id = (o.idPrefix || "az") + "-final-title";
+    const ai = b.conclusion_engine === "gemini";
+    const tfBadge = o.timeframe ? h("span", { class: "badge badge--accent", text: o.timeframe === "General" ? "General view" : "For " + o.timeframe }) : null;
+    return h("section", { class: "card az-card an-final", "aria-labelledby": id },
+      headOf(id, "Final analysis", h("span", { class: "an-summary__tags" }, tfBadge,
+        engineChip(b.conclusion_engine, ai ? null : (b.reason || "Set GEMINI_API_KEY for Gemini's reading"), ai ? b.model : null, "Final analysis")),
+      ai ? "Gemini's reading of everything on this page, in a few lines" : "The rules' reading of everything on this page (Gemini is not set up)"),
+      h("p", { class: "an-final__text", text: b.conclusion }),
+      h("p", { class: "az-small an-final__note" }, icon("shield"), h("span", { text: b.conclusion_note || CONCLUSION_NOTE })));
+  }
   function summaryCard(s, opts) {
     const o = opts || {};
     const id = (o.idPrefix || "az") + "-summary-title";
     const b = s || {};
     const about = b.about || null;
     // the NSE page passes the time frame picked (DESIGN 10.12): the summary leads with what matters over it
-    const tfBadge = o.timeframe ? h("span", { class: "badge badge--accent", text: "For " + o.timeframe }) : null;
+    const tfBadge = o.timeframe ? h("span", { class: "badge badge--accent", text: o.timeframe === "General" ? "General view" : "For " + o.timeframe }) : null;
     const chip = b.text ? engineChip(b.engine, b.reason, b.model) : null;
     const kids = [headOf(id, "Summary", tfBadge || chip ? h("span", { class: "an-summary__tags" }, tfBadge, chip) : null,
-      o.timeframe ? "What the company does and what this page says about it for " + o.timeframe + ", in a few lines" : "What the company does and what this page says about it, in a few lines")];
+      o.timeframe ? "What the company does and what this page says about it " + (o.timeframe === "General" ? "in the general view" : "for " + o.timeframe) + ", in a few lines" : "What the company does and what this page says about it, in a few lines")];
     if (!b.text && b.available === false) {
       kids.push(unavailable(b.reason, "The summary is"));
     } else {
@@ -258,5 +275,5 @@
     ]);
   }
 
-  window.NSEAnalysts = { summaryCard, analystsCard, engineChip, NOTE, SUMMARY_NOTE };
+  window.NSEAnalysts = { finalCard, summaryCard, analystsCard, engineChip, NOTE, SUMMARY_NOTE, CONCLUSION_NOTE };
 })();
