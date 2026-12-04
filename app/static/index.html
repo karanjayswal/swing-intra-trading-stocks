@@ -253,7 +253,7 @@
   <section class="card az-search" aria-labelledby="az-title">
     <div class="az-search__head">
       <h1 class="az-search__title" id="az-title">Analyze a stock</h1>
-      <p class="az-search__lede" id="az-lede">Indian (NSE) or US (NYSE / Nasdaq) stocks. Type a company name or a symbol. You get a short summary, the odds of a move from history, what analysts say (how many are in favour and how many against), the chart, the results and the news.</p>
+      <p class="az-search__lede" id="az-lede">Indian (NSE) or US (NYSE / Nasdaq) stocks. Type a company name or a symbol and pick a time frame, from 1 day to 5 years. You get a short summary for that time frame, the odds of a move from history, what analysts say (how many are in favour and how many against), the chart, the results and the news.</p>
     </div>
     <div class="toggle az-market" id="az-market" role="group" aria-label="Market">
       <button type="button" data-market="nse" aria-pressed="true">India <span class="az-market__x">(NSE)</span></button>
@@ -274,6 +274,21 @@
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
     </form>
+    <fieldset class="az-tf" id="az-tf" aria-describedby="az-tf-hint">
+      <legend class="az-tf__k">Time frame</legend>
+      <div class="az-tf__seg" id="az-tf-seg">
+        <label class="seg"><input type="radio" name="az-hz" value="1d"><span>1 day</span></label>
+        <label class="seg"><input type="radio" name="az-hz" value="1w" checked><span>1 week</span></label>
+        <label class="seg"><input type="radio" name="az-hz" value="2w"><span>2 weeks</span></label>
+        <label class="seg"><input type="radio" name="az-hz" value="1m"><span>1 month</span></label>
+        <label class="seg"><input type="radio" name="az-hz" value="3m"><span>3 months</span></label>
+        <label class="seg seg--long"><input type="radio" name="az-hz" value="6m"><span>6 months</span></label>
+        <label class="seg seg--long"><input type="radio" name="az-hz" value="1y"><span>1 year</span></label>
+        <label class="seg seg--long"><input type="radio" name="az-hz" value="3y"><span>3 years</span></label>
+        <label class="seg seg--long"><input type="radio" name="az-hz" value="5y"><span>5 years</span></label>
+      </div>
+      <p class="az-tf__hint" id="az-tf-hint">Up to 3 months: chances from history. 6 months and longer: the stock's past over that time, its results and the analysts (no chance).</p>
+    </fieldset>
     <p class="az-hint" id="az-hint">↑ ↓ to choose, Enter to analyze, Esc to close the list.</p>
     <div class="az-recent" id="az-recent" hidden></div>
   </section>
