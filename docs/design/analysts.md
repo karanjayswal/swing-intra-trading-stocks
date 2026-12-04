@@ -133,6 +133,8 @@ US rules as us.md §1 (dollars, ET with IST, NYSE calendar, long only, daily bar
 
 - **Search**: `us.search.resolve`: an exact ticker wins (`aapl`, `brk-b`, `BRK/B` -> `BRK.B`); names match the
   S&P 100 first, then SEC's `company_tickers.json` (cached 7 days, retried after 10 minutes when SEC did not answer),
+  then ETFs from Nasdaq's ETF screener (VOO, QQQ; SEC's list names companies, not fund series; cached 7 days, rows
+  marked `etf`, sector "ETF"; added 2026-12-04 for US portfolios),
   with aliases (google -> GOOGL, facebook -> META, berkshire -> BRK.B ...). Ambiguous / not found -> `{ok: false,
   kind: "us-analysis", reason, query, message, alternatives}` (CLI exit 3).
 - **Prices**: `us.prices.load` (Nasdaq, then CNBC) and SPY (`assetclass="etf"`: Nasdaq's historical API needs it).
