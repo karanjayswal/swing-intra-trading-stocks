@@ -119,6 +119,23 @@ def make_series(days=("2026-11-19", "2026-11-20", "2026-11-23"), interval="1d"):
     return s
 
 
+def make_intraday(day, until="15:25", interval="5m", symbol="TCS.NS"):
+    """One session of flat intraday bars from 09:15 to the bar starting at `until` (IST)."""
+    s = data.Series(symbol, interval, "moneycontrol", adjusted=True, fetched_at=1)
+    d = date.fromisoformat(day)
+    t = int(market.session_open(d).timestamp())
+    last = int(datetime.datetime.combine(d, datetime.time.fromisoformat(until), market.IST).timestamp())
+    while t <= last:
+        s.t.append(t)
+        s.o.append(100.0)
+        s.h.append(101.0)
+        s.l.append(99.0)
+        s.c.append(100.5)
+        s.v.append(1000)
+        t += data.INTERVALS[interval]
+    return s
+
+
 class TestSeries(unittest.TestCase):
     def test_round_trip(self):
         s = make_series()
@@ -799,13 +816,46 @@ class TestCache(DataCase):
         behind = make_series(("2026-11-19", "2026-11-20"))
         self.assertTrue(data._fresh(meta, behind, market.parse_now("2026-11-23 16:20")))
         self.assertFalse(data._fresh(meta, behind, market.parse_now("2026-11-23 16:31")))  # retry every 30 min
-        m = make_series(("2026-11-23",), "5m")
+        m = make_intraday("2026-11-23")                  # a full session, 09:15 ... 15:25
         meta = {"as_of": int(market.parse_now("2026-11-25 11:00").timestamp())}
         self.assertTrue(data._fresh(meta, m, market.parse_now("2026-11-25 11:00") + datetime.timedelta(seconds=50)))
         self.assertFalse(data._fresh(meta, m, market.parse_now("2026-11-25 11:02")))
         meta = {"as_of": int(market.parse_now("2026-11-23 16:00").timestamp())}
         self.assertTrue(data._fresh(meta, m, market.parse_now("2026-11-24 12:00")))
         self.assertFalse(data._fresh(meta, m, market.parse_now("2026-11-25 09:16")))
+        # added 2026-12-04: a copy whose latest session stopped early (GAIL 4-Dec, bars to 13:05) or is
+        # missing is re-checked every 30 minutes after the close, so a later fill by the provider is seen
+        short = make_intraday("2026-11-23", until="13:05")
+        self.assertTrue(data._fresh(meta, short, market.parse_now("2026-11-23 16:29")))
+        self.assertFalse(data._fresh(meta, short, market.parse_now("2026-11-23 16:31")))
+        old = make_intraday("2026-11-20")                # stored on 23-Nov after the close, 23-Nov missing
+        self.assertTrue(data._fresh(meta, old, market.parse_now("2026-11-23 16:20")))
+        self.assertFalse(data._fresh(meta, old, market.parse_now("2026-11-23 16:31")))
+
+    def test_session_gaps(self):
+        now = market.parse_now("2026-12-04 20:00")
+        full = make_intraday("2026-12-04", until="15:10", interval="5m")     # a closing-auction session's last bar
+        self.assertEqual(data.session_gaps(full, now), [])
+        h60 = data.resample(make_intraday("2026-12-04", until="15:00", interval="15m"), "60m")
+        self.assertEqual(h60.ist(len(h60) - 1).strftime("%H:%M"), "14:15")    # ends 15:15: not a gap
+        self.assertEqual(data.session_gaps(h60, now), [])
+        gail = make_intraday("2026-12-04", until="12:45", interval="15m")
+        gaps = data.session_gaps(gail, now)
+        self.assertEqual([(g["date"], g["state"], g["last_bar"]) for g in gaps], [("2026-12-04", "closed", "12:45")])
+        self.assertEqual(gaps[0]["text"], "Moneycontrol's last 15-minute bar for Fri 4 Dec starts at 12:45 IST; "
+                                          "the rest of that session (to 15:30) is missing from its feed.")
+        self.assertEqual(data.session_gaps(gail, now, since=gail.t[-1] + 1), [])      # outside the window
+        self.assertEqual(data.session_gaps(make_series(), now), [])                    # daily: none
+        # during the session: 20 minutes or more behind, or no bars today yet
+        self.assertEqual(data.session_gaps(gail, market.parse_now("2026-12-04 13:10")), [])
+        b = data.session_gaps(gail, market.parse_now("2026-12-04 14:00"))
+        self.assertEqual([(g["state"], g["last_bar"]) for g in b], [("behind", "12:45")])
+        self.assertIn("60 minutes before now", b[0]["text"])
+        y = make_intraday("2026-12-03", interval="15m")
+        self.assertEqual(data.session_gaps(y, market.parse_now("2026-12-04 09:30")), [])
+        n = data.session_gaps(y, market.parse_now("2026-12-04 09:40"))
+        self.assertEqual([(g["state"], g["last_bar"]) for g in n], [("behind", None)])
+        self.assertIn("no 15-minute bars for today (Fri 4 Dec) yet", n[0]["text"])
 
 
 class TestGetMany(DataCase):
