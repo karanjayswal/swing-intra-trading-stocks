@@ -48,8 +48,9 @@ adapted to the Indian market. The full contract every module follows is in
   Holdings, §10.11). Probabilities come from `odds` (method V) only, as "about N%" with the
   horizon and the base rate, never "will"; SMC, news, fundamentals, broker calls and the verdict never change
   a probability, and every SMC text carries `smc.EVIDENCE_NOTE`. No new Moneycontrol endpoints for this tab.
-  Time frames 1d to 5y (§10.12): the odds stop at 3 months, so 6m / 1y / 3y / 5y get no probability of their own
-  (the odds answer for 3 months and say so); the `timeframe` block describes the past over that length of time.
+  Time frames General and 1d to 5y (§10.12): the odds stop at 3 months, so 6m / 1y / 3y / 5y get no probability of
+  their own; they look ahead with `scenarios` (bear / base / bull from profit growth x P/E, stated assumptions, never
+  a chance). The final analysis (`summary.conclusion`, Gemini or the rules) comes first and never advises.
 - **Analysts and summary (docs/design/analysts.md), NSE and US:** `analysts` / `us/analysts` (Trendlyne,
   StockAnalysis, Tickertape, Nasdaq, Finviz, Zacks, Google News; switch with `NSETRADER_ANALYST_SOURCES`, the
   owner chose all on), `analystcore` (one view per firm, favour / neutral / against, at least 10 analysts or the
