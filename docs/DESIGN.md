@@ -1327,6 +1327,11 @@ nsetrader/search.py       # name -> .NS: equity_list.csv + alias table (zomato->
                           # sbi->SBIN, lic->LICI, airtel->BHARTIARTL, tata motors->TMPV and TMCV, ...)
 def search(query, *, limit=8) -> list[dict]        # [{"symbol","name","industry","match","score"}]
 
+nsetrader/outlook.py      # levels by time frame (method V) and the long-term record; no network, shared with
+                          # the Holdings tab (§10.11)
+def levels(daily, *, avg_price=None, resistance=None) -> dict
+def long_term(daily, index, *, fund=None, analysts_text=None) -> dict
+
 nsetrader/analyze.py      # orchestrator
 def analyze(query, *, target_pct=None, horizon="1w", now=None, progress=None) -> dict   # §10.3
 ```
@@ -1394,6 +1399,17 @@ SMC, Odds, Fundamentals, News, Big money, Verdict.
                 "deals_coverage": "latest session plus the app's own log since <date>",
                 "insider": [], "sast": [], "fii_dii_market": {"date": "...", "fii_net_cr": 5672.99, "dii_net_cr": -2760.12},
                 "reasons": ["..."]},
+  "outlook": {"available": true, "note": "...",                       // §10.11; after "analysts" (§10.10)
+              "levels": {"available": true, "atr_pct": 2.2, "levels": [{"horizon": "1w", "label": "1 week", "up_50_pct": 2.1,
+                         "up_50_price": 1379.5, "up_20_pct": 4.4, "up_20_price": 1410.1, "down_50_pct": 1.8, "down_50_price": 1326.4}],
+                         "text": "Half of similar past cases touched ...", "reasons": [{"tone": "info", "text": "..."}],
+                         "back_to_cost": null, "note": "..."},
+              "target_reach": {"pct": 14.0, "price": 1540.1, "p": {"1w": 0.01, "2w": 0.03, "1m": 0.09, "3m": 0.32},
+                               "base": {"3m": 0.27}, "within": null, "text": "The median target ..."},
+              "long_term": {"label": "Mixed record", "summary": "Mixed record: 1 of 6 measures favourable, 1 unfavourable.",
+                            "favourable": 1, "unfavourable": 1, "measures": 6,
+                            "reasons": [{"tone": "good|warn|info", "counted": true, "text": "Fundamentals 68 of 100 (Fair), ..."}],
+                            "note": "..."}},
   "verdict": {"label": "Bullish", "agreement": 68, "horizon": "1w",
               "pillars": {"technical": {"score": 62, "weight": 0.55}, "news": {"score": 58, "weight": 0.20},
                           "big_money": {"score": 64, "weight": 0.15}, "fundamentals": {"score": 80, "weight": 0.10}},
@@ -1430,7 +1446,8 @@ lines, sweep markers; 1D/60m/15m toggle; overlay toggles); **technical + SMC** c
 card (score + coverage, quarterly table, valuation tiles with sector P/E, shareholding bars with QoQ
 arrows, pledge); **news** card (sentiment-tagged stories, upcoming events); **big money** card (broker
 calls table with targets/upside/links and the "headlines, not a full consensus" note, holdings change,
-deals, insider/SAST); warnings; disclaimer. Same design system, both themes, phone layout, empty /
+deals, insider/SAST); warnings; disclaimer. As built, the order is: header, summary, verdict, odds, what analysts
+say, **levels and long term** (§10.11), chart, technical + SMC, fundamentals, news, big money, warnings, footer. Same design system, both themes, phone layout, empty /
 loading (staged, ~20-40 s cold because of NSE XBRL) / error / ambiguous-name states.
 
 ### 10.6 Skill
@@ -1526,6 +1543,22 @@ rules answer without a key. `nsetrader/stocksummary.py` writes three to five pla
 already shows plus the company description. Both blocks are shown beside the verdict: they do not vote, and they
 never change a probability (§10.1). Sources are switchable with `NSETRADER_ANALYST_SOURCES`; the owner chose all on
 after being told each site's terms (analysts.md §2). The news pillar stays The Economic Times only (§10.9).
+
+### 10.11 Levels and long term (2026-12-04; contract: docs/design/holdings.md §5 "Levels and long term")
+
+The owner asked (2026-12-04) for the Holdings tab's "what level, in how long, or is it a stock for years" reading on
+the Analyze tab too. `nsetrader/outlook.py` holds it for both tabs (moved out of `holdings`, which keeps the old
+names), and `analyze.outlook_block` adds the `outlook` block (§10.3) after `analysts`, from what the page already has
+(no network, no new stage): `outlook.levels` on the daily bars with the nearest resistance (for 1 week, 1 month and 3
+months: the move half of similar past cases touched, the one one in five reached, the dip half of them saw; method V,
+the same ATR as the odds block), `outlook.target_reach` of the analysts' median target (how often similar cases
+touched it within 1 week to 3 months, with a typical NIFTY 50 stock's share, and the first time frame half of them
+did), and `outlook.long_term` from the bars, NIFTY 50 and the fundamentals block (Strong / Mixed / Weak record over
+six measures fixed in code, each a reason; the analysts' count is listed, never counted). The page knows no buying
+price, so `back_to_cost` is null here. The card ("Levels and long term", `app/static/outlook.js`, the same renderer
+as the Holdings fold) sits after "What analysts say". It does not vote in the verdict, changes no probability, and
+never says buy, sell, hold or "will" (§10.1). The CLI text prints it as "LEVELS AND LONG TERM". The mock samples get
+it from `app/mock/build_outlook.py`, which `build_analysis.py` runs last.
 
 ## 11. US stocks (added 2026-12-01; contract: docs/design/us.md)
 
