@@ -239,6 +239,10 @@ descriptive, never "hold", "sell" or "will". It is a folded block under the two 
   past one to two years, not a forecast and not a recommendation to keep or to sell.
 - Mock mode (`--mock`) and `targets(read_sites=False)` read no site and no filing: no brokers' targets, and the
   long-term record from the prices alone.
+- Since 2026-12-04 the code lives in `nsetrader/outlook.py` (`levels`, `reach`, `target_reach`, `long_term`,
+  `year_view`), shared with the Analyze tab (DESIGN §10.11); `holdings` keeps the old names (`outlook`, `reach`,
+  `long_term`, `year_view`). The page draws it with `app/static/outlook.js` (`window.NSEOutlook`), as the Analyze
+  card does.
 
 Short and unadjusted histories (found on the first real portfolio, 2026-12-03):
 - A recent listing (Vedanta's demerged VAML, VEDPOWER, VISL, VOGL from 15-Jun-2026) has no 200-day average: the
