@@ -1,4 +1,809 @@
 {
+ "general": {
+  "timeframe": {
+   "available": true,
+   "key": "general",
+   "label": "General",
+   "kind": "general",
+   "odds_horizon": "1m",
+   "odds_cover": false,
+   "weights": {
+    "technical": 0.25,
+    "news": 0.25,
+    "big_money": 0.25,
+    "fundamentals": 0.25
+   },
+   "leans_on": "all four readings evenly (25% each)",
+   "order": [
+    "verdict",
+    "odds",
+    "outlook",
+    "fundamentals",
+    "analysts",
+    "chart",
+    "technical",
+    "news",
+    "big_money"
+   ],
+   "past": null,
+   "scenarios": {
+    "available": true,
+    "years": 3,
+    "label": "3 years",
+    "note": "Scenarios work stated assumptions through to a price (profit growth a year times a P/E); they are not a forecast and not a chance, and nothing says which one happens. Dividends are left out. The app's chances stop at 3 months.",
+    "eps_ttm": 155.88,
+    "pe_now": 22.4,
+    "sector_pe": 31.1,
+    "sector_index": "NIFTY AUTO",
+    "growth": {
+     "recent_pct": 37.6,
+     "source": "profit",
+     "quarters": 4,
+     "capped": true,
+     "base_pct": 20.0,
+     "recent_weight": 0.5,
+     "thin": false,
+     "basis": "profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%; blended with +10.0% a year (50% weight on the recent rate)",
+     "long_run_pct": 10.0,
+     "spread_pts": 8.0
+    },
+    "pe_mult": {
+     "bear": 0.75,
+     "base": 1.0,
+     "bull": 1.2
+    },
+    "cases": [
+     {
+      "key": "bear",
+      "label": "Bear",
+      "growth_pct": 10.0,
+      "pe": 16.8,
+      "eps": 207.48,
+      "price": 3481.3,
+      "return_pct": -0.2,
+      "yearly_pct": -0.1
+     },
+     {
+      "key": "base",
+      "label": "Base",
+      "growth_pct": 20.0,
+      "pe": 22.4,
+      "eps": 269.36,
+      "price": 6026.23,
+      "return_pct": 72.8,
+      "yearly_pct": 20.0
+     },
+     {
+      "key": "bull",
+      "label": "Bull",
+      "growth_pct": 28.0,
+      "pe": 26.8,
+      "eps": 326.9,
+      "price": 8776.33,
+      "return_pct": 151.7,
+      "yearly_pct": 36.0
+     }
+    ],
+    "sector_case": {
+     "key": "sector",
+     "label": "At the sector's P/E",
+     "growth_pct": 20.0,
+     "pe": 31.1,
+     "eps": 269.36,
+     "price": 8377.12,
+     "return_pct": 140.2,
+     "yearly_pct": 33.9,
+     "index": "NIFTY AUTO"
+    },
+    "standstill_growth_pct": 10.1,
+    "drivers": [
+     {
+      "tone": "info",
+      "key": "case_bear",
+      "text": "Bear: profit +10.0% a year at a P/E of 16.8 gives ₹3,481.30 (-0.2%, -0.1% a year)."
+     },
+     {
+      "tone": "info",
+      "key": "case_base",
+      "text": "Base: profit +20.0% a year at a P/E of 22.4 gives ₹6,026.23 (+72.8%, +20.0% a year)."
+     },
+     {
+      "tone": "info",
+      "key": "case_bull",
+      "text": "Bull: profit +28.0% a year at a P/E of 26.8 gives ₹8,776.33 (+151.7%, +36.0% a year)."
+     },
+     {
+      "tone": "info",
+      "key": "growth",
+      "text": "Growth assumed: profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%; blended with +10.0% a year (50% weight on the recent rate)."
+     },
+     {
+      "tone": "warn",
+      "key": "standstill",
+      "text": "If the P/E falls to 16.8 (0.75x today's), profit has to grow about +10.1% a year for the price just to stand still over 3 years."
+     },
+     {
+      "tone": "good",
+      "key": "sector",
+      "text": "Today's P/E 22.4 is 28% below the NIFTY AUTO P/E of 31.1; at that P/E the base profit would give ₹8,377.12 (+140.2%)."
+     },
+     {
+      "tone": "good",
+      "key": "roe",
+      "text": "Return on equity 19.8%: high, growth can come from its own profits."
+     },
+     {
+      "tone": "warn",
+      "key": "debt",
+      "text": "Net debt 1.44 times equity: a slower year bites harder."
+     },
+     {
+      "tone": "info",
+      "key": "target",
+      "text": "Analysts' median 12-month target ₹4,000.00 (+14.7%, 7 analysts, ₹3,508.00 to ₹4,387.00); brokers rarely publish targets beyond a year."
+     }
+    ],
+    "text": "In 3 years, if profit grows +20.0% a year and the P/E stays at 22.4, the price would be about ₹6,026.23 (+72.8%); bear ₹3,481.30 (-0.2%), bull ₹8,776.33 (+151.7%)."
+   },
+   "points": [
+    {
+     "tone": "info",
+     "key": "odds",
+     "text": "About 57% chance of touching +5% (₹3,661.77) within 1 month; about 30% of closing the month at or above it.",
+     "group": "near"
+    },
+    {
+     "tone": "info",
+     "key": "levels",
+     "text": "Half of similar past cases touched +5.9% (₹3,693.16) within 1 month; one in five reached +11.6% (₹3,891.94); half dipped 4.6% (₹3,326.98) at some point.",
+     "group": "near"
+    },
+    {
+     "tone": "good",
+     "key": "technical",
+     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive).",
+     "group": "near"
+    },
+    {
+     "tone": "info",
+     "key": "news",
+     "text": "News Neutral (50/100) over the recent stories.",
+     "group": "near"
+    },
+    {
+     "tone": "info",
+     "key": "case_bear",
+     "text": "Bear: profit +10.0% a year at a P/E of 16.8 gives ₹3,481.30 (-0.2%, -0.1% a year).",
+     "group": "long"
+    },
+    {
+     "tone": "info",
+     "key": "case_base",
+     "text": "Base: profit +20.0% a year at a P/E of 22.4 gives ₹6,026.23 (+72.8%, +20.0% a year).",
+     "group": "long"
+    },
+    {
+     "tone": "info",
+     "key": "case_bull",
+     "text": "Bull: profit +28.0% a year at a P/E of 26.8 gives ₹8,776.33 (+151.7%, +36.0% a year).",
+     "group": "long"
+    },
+    {
+     "tone": "info",
+     "key": "growth",
+     "text": "Growth assumed: profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%; blended with +10.0% a year (50% weight on the recent rate).",
+     "group": "long"
+    },
+    {
+     "tone": "warn",
+     "key": "standstill",
+     "text": "If the P/E falls to 16.8 (0.75x today's), profit has to grow about +10.1% a year for the price just to stand still over 3 years.",
+     "group": "long"
+    },
+    {
+     "tone": "good",
+     "key": "sector",
+     "text": "Today's P/E 22.4 is 28% below the NIFTY AUTO P/E of 31.1; at that P/E the base profit would give ₹8,377.12 (+140.2%).",
+     "group": "long"
+    },
+    {
+     "tone": "good",
+     "key": "roe",
+     "text": "Return on equity 19.8%: high, growth can come from its own profits.",
+     "group": "long"
+    },
+    {
+     "tone": "warn",
+     "key": "debt",
+     "text": "Net debt 1.44 times equity: a slower year bites harder.",
+     "group": "long"
+    },
+    {
+     "tone": "info",
+     "key": "target",
+     "text": "Analysts' median 12-month target ₹4,000.00 (+14.7%, 7 analysts, ₹3,508.00 to ₹4,387.00); brokers rarely publish targets beyond a year.",
+     "group": "long"
+    },
+    {
+     "tone": "good",
+     "key": "fundamentals",
+     "group": "long",
+     "text": "Fundamentals 69 of 100 (Fair): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated)."
+    }
+   ],
+   "text": "General view. Near term: About 57% chance of touching +5% (₹3,661.77) within 1 month; about 30% of closing the month at or above it. Long term: in 3 years, if profit grows +20.0% a year and the P/E stays at 22.4, the price would be about ₹6,026.23 (+72.8%); bear ₹3,481.30 (-0.2%), bull ₹8,776.33 (+151.7%). The verdict for the general view is Bullish; it leans on all four readings evenly (25% each).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
+  },
+  "verdict": {
+   "label": "Bullish",
+   "lean": null,
+   "overall": 63.0,
+   "agreement": 23,
+   "agreement_label": "Low",
+   "horizon": "general",
+   "pillars": {
+    "technical": {
+     "score": 75.0,
+     "weight": 0.25,
+     "weight_used": 0.25,
+     "label": "Bullish",
+     "used": true,
+     "why_not": null
+    },
+    "news": {
+     "score": 50.0,
+     "weight": 0.25,
+     "weight_used": 0.25,
+     "label": "Neutral",
+     "used": true,
+     "why_not": null
+    },
+    "big_money": {
+     "score": 58.0,
+     "weight": 0.25,
+     "weight_used": 0.25,
+     "label": "Mildly supportive",
+     "used": true,
+     "why_not": null
+    },
+    "fundamentals": {
+     "score": 69.0,
+     "weight": 0.25,
+     "weight_used": 0.25,
+     "label": "Fair",
+     "used": true,
+     "why_not": null
+    }
+   },
+   "text": "Overall: Bullish · agreement Low (23/100). Weighted for the general view: technical 25%, news 25%, big money 25%, fundamentals 25%.",
+   "conflict": null,
+   "missing": [],
+   "honesty": "The probabilities come from price history only; the verdict adds the other pillars but never changes the odds.",
+   "footnote": "These four readings describe the stock. They do not change the chances in “How far could it go?”: we found no evidence that they add to them.",
+   "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
+  },
+  "summary": {
+   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. General view: the near term (the chance for 1 month) and the long term (3-year scenarios, not chances). Overall reading Bullish (agreement Low). About 57% chance of touching +5% (₹3,661.77) within 1 month; about 30% of closing the month at or above it. Chart Bullish (75/100), trend up. Scenarios (assumptions, not forecasts): In 3 years, if profit grows +20.0% a year and the P/E stays at 22.4, the price would be about ₹6,026.23 (+72.8%); bear ₹3,481.30 (-0.2%), bull ₹8,776.33 (+151.7%).",
+   "points": [
+    {
+     "tone": "positive",
+     "text": "Chart bullish, trend up"
+    },
+    {
+     "tone": "positive",
+     "text": "Base scenario 3 years: ₹6,026.23 (+72.8%), an assumption"
+    },
+    {
+     "tone": "positive",
+     "text": "Results fair (69/100)"
+    },
+    {
+     "tone": "positive",
+     "text": "Analysts strongly in favour: 9 of 10 in favour"
+    }
+   ],
+   "about": {
+    "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors.",
+    "source": "Tickertape",
+    "url": "https://www.tickertape.in/stocks/mahindra-and-mahindra-MAHM",
+    "sector": "Four Wheelers"
+   },
+   "engine": "rules",
+   "model": null,
+   "reason": "Gemini is turned off (NSETRADER_GEMINI=0)",
+   "cached": false,
+   "note": "A summary of the readings on this page, not advice or a forecast. It never changes a probability.",
+   "timeframe": {
+    "key": "general",
+    "label": "General"
+   },
+   "conclusion": "Final reading for Mahindra & Mahindra in the general view: overall reading Bullish (agreement Low). In favour: base scenario 3 years: ₹6,026.23 (+72.8%), an assumption; results fair (69/100); chart bullish, trend up. To watch: if the P/E falls to 16.8 (0.75x today's), profit has to grow about +10.1% a year for the price just to stand still over 3 years.",
+   "conclusion_engine": "rules",
+   "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
+  },
+  "odds": {
+   "available": true,
+   "method": "volatility-scaled pooled history (method V)",
+   "atr_pct": 2.62,
+   "close": 3487.4,
+   "as_of": "2026-11-23",
+   "horizons": [
+    {
+     "key": "1d",
+     "sessions": 1,
+     "label": "1 day",
+     "cases": 384000
+    },
+    {
+     "key": "1w",
+     "sessions": 5,
+     "label": "1 week",
+     "cases": 383000
+    },
+    {
+     "key": "2w",
+     "sessions": 10,
+     "label": "2 weeks",
+     "cases": 382000
+    },
+    {
+     "key": "1m",
+     "sessions": 21,
+     "label": "1 month",
+     "cases": 380000
+    },
+    {
+     "key": "3m",
+     "sessions": 63,
+     "label": "3 months",
+     "cases": 375000
+    }
+   ],
+   "touch_up": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.548,
+      "band": [
+       0.458,
+       0.518
+      ]
+     },
+     {
+      "pct": 2,
+      "p": 0.234,
+      "band": [
+       0.214,
+       0.254
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.112,
+      "band": [
+       0.092,
+       0.132
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.025,
+      "band": [
+       0.005,
+       0.045
+      ]
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.595,
+      "band": [
+       0.505,
+       0.565
+      ]
+     },
+     {
+      "pct": 3,
+      "p": 0.438,
+      "band": [
+       0.418,
+       0.458
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.217,
+      "band": [
+       0.197,
+       0.237
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.075,
+      "band": [
+       0.055,
+       0.095
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.041,
+      "band": [
+       0.021,
+       0.061
+      ]
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.595,
+      "band": [
+       0.505,
+       0.565
+      ]
+     },
+     {
+      "pct": 5,
+      "p": 0.384,
+      "band": [
+       0.364,
+       0.404
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.184,
+      "band": [
+       0.164,
+       0.204
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.116,
+      "band": [
+       0.096,
+       0.136
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.036,
+      "band": [
+       0.016,
+       0.056
+      ]
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.567,
+      "band": [
+       0.477,
+       0.537
+      ]
+     },
+     {
+      "pct": 8,
+      "p": 0.365,
+      "band": [
+       0.345,
+       0.385
+      ]
+     },
+     {
+      "pct": 10,
+      "p": 0.267,
+      "band": [
+       0.247,
+       0.287
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.116,
+      "band": [
+       0.096,
+       0.136
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.054,
+      "band": [
+       0.034,
+       0.074
+      ]
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.558,
+      "band": [
+       0.468,
+       0.528
+      ]
+     },
+     {
+      "pct": 15,
+      "p": 0.377,
+      "band": [
+       0.357,
+       0.397
+      ]
+     },
+     {
+      "pct": 20,
+      "p": 0.251,
+      "band": [
+       0.231,
+       0.271
+      ]
+     },
+     {
+      "pct": 30,
+      "p": 0.107,
+      "band": [
+       0.087,
+       0.127
+      ]
+     }
+    ]
+   },
+   "close_up": {
+    "1d": [
+     {
+      "pct": 0,
+      "p": 0.5
+     },
+     {
+      "pct": 1,
+      "p": 0.251
+     }
+    ],
+    "1w": [
+     {
+      "pct": 0,
+      "p": 0.517
+     },
+     {
+      "pct": 2,
+      "p": 0.299
+     },
+     {
+      "pct": 5,
+      "p": 0.106
+     }
+    ],
+    "2w": [
+     {
+      "pct": 0,
+      "p": 0.529
+     },
+     {
+      "pct": 3,
+      "p": 0.305
+     },
+     {
+      "pct": 5,
+      "p": 0.192
+     }
+    ],
+    "1m": [
+     {
+      "pct": 0,
+      "p": 0.548
+     },
+     {
+      "pct": 5,
+      "p": 0.299
+     },
+     {
+      "pct": 10,
+      "p": 0.136
+     }
+    ],
+    "3m": [
+     {
+      "pct": 0,
+      "p": 0.583
+     },
+     {
+      "pct": 10,
+      "p": 0.309
+     },
+     {
+      "pct": 20,
+      "p": 0.138
+     }
+    ]
+   },
+   "touch_down": {
+    "1d": [
+     {
+      "pct": 1,
+      "p": 0.48
+     },
+     {
+      "pct": 2,
+      "p": 0.195
+     },
+     {
+      "pct": 3,
+      "p": 0.086
+     },
+     {
+      "pct": 5,
+      "p": 0.017
+     }
+    ],
+    "1w": [
+     {
+      "pct": 2,
+      "p": 0.538
+     },
+     {
+      "pct": 3,
+      "p": 0.38
+     },
+     {
+      "pct": 5,
+      "p": 0.168
+     },
+     {
+      "pct": 8,
+      "p": 0.048
+     },
+     {
+      "pct": 10,
+      "p": 0.024
+     }
+    ],
+    "2w": [
+     {
+      "pct": 3,
+      "p": 0.523
+     },
+     {
+      "pct": 5,
+      "p": 0.309
+     },
+     {
+      "pct": 8,
+      "p": 0.126
+     },
+     {
+      "pct": 10,
+      "p": 0.071
+     },
+     {
+      "pct": 15,
+      "p": 0.017
+     }
+    ],
+    "1m": [
+     {
+      "pct": 5,
+      "p": 0.465
+     },
+     {
+      "pct": 8,
+      "p": 0.258
+     },
+     {
+      "pct": 10,
+      "p": 0.169
+     },
+     {
+      "pct": 15,
+      "p": 0.057
+     },
+     {
+      "pct": 20,
+      "p": 0.023
+     }
+    ],
+    "3m": [
+     {
+      "pct": 10,
+      "p": 0.373
+     },
+     {
+      "pct": 15,
+      "p": 0.198
+     },
+     {
+      "pct": 20,
+      "p": 0.108
+     },
+     {
+      "pct": 30,
+      "p": 0.03
+     }
+    ]
+   },
+   "confidence_upside": {
+    "1d": {
+     "80": 0.4,
+     "50": 1.1,
+     "20": 2.2,
+     "dip_50": 0.9
+    },
+    "1w": {
+     "80": 1.0,
+     "50": 2.5,
+     "20": 5.2,
+     "dip_50": 2.2
+    },
+    "2w": {
+     "80": 1.4,
+     "50": 3.8,
+     "20": 7.7,
+     "dip_50": 3.2
+    },
+    "1m": {
+     "80": 2.2,
+     "50": 5.9,
+     "20": 11.6,
+     "dip_50": 4.6
+    },
+    "3m": {
+     "80": 4.5,
+     "50": 11.4,
+     "20": 22.5,
+     "dip_50": 7.4
+    }
+   },
+   "direction": {
+    "1d": 0.5,
+    "1w": 0.517,
+    "2w": 0.529,
+    "1m": 0.548,
+    "3m": 0.583
+   },
+   "query": {
+    "pct": 5.0,
+    "horizon": "1m",
+    "p_touch": 0.567,
+    "p_close": 0.299,
+    "price": 3661.77,
+    "band": [
+     0.477,
+     0.537
+    ],
+    "cases": 380000,
+    "text": "About 57% chance of touching +5% (₹3,661.77) within 1 month; about 30% of closing the month at or above it.",
+    "default": true,
+    "asked_horizon": "general"
+   },
+   "base_rate": {
+    "label": "a typical NIFTY 50 stock",
+    "touch_5pct_1w": 0.162,
+    "upside_80_1w": 0.7,
+    "text": "A typical NIFTY 50 stock: about 16% for +5% within a week (2024-2026)."
+   },
+   "calibration": {
+    "brier_skill_pct": {
+     "touch_3pct_1w": 6.2,
+     "touch_5pct_1w": 7.9
+    },
+    "years": "2016-2026",
+    "stocks": 152,
+    "note": "When this method said 80%, it happened 79.9% of the time (1 week, 12 years)."
+   },
+   "notes": [
+    "3-month numbers are probably optimistic: built from stocks that are still listed today.",
+    "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
+    "Same tables for every NSE stock, scaled by Mahindra & Mahindra's own volatility (ATR 2.62% a day)."
+   ],
+   "horizon_note": "General view: the question is asked for 1 month; pick another period in the list. The long term is in the time-frame card, as scenarios, not chances."
+  }
+ },
  "1d": {
   "timeframe": {
    "available": true,
@@ -61,35 +866,41 @@
     "text": "-1.6% over the last 1 day, close to NIFTY 50's -1.7%.",
     "horizon": "1d"
    },
+   "scenarios": null,
    "points": [
     {
      "tone": "info",
      "key": "odds",
-     "text": "Under 3% chance of touching +5% (₹3,661.77) within 1 day; under 3% of closing the next session at or above it."
+     "text": "Under 3% chance of touching +5% (₹3,661.77) within 1 day; under 3% of closing the next session at or above it.",
+     "group": null
     },
     {
      "tone": "info",
      "key": "levels",
-     "text": "Half of similar past cases touched +1.1% (₹3,525.76) within 1 day; one in five reached +2.2% (₹3,564.12); half dipped 0.9% (₹3,456.01) at some point."
+     "text": "Half of similar past cases touched +1.1% (₹3,525.76) within 1 day; one in five reached +2.2% (₹3,564.12); half dipped 0.9% (₹3,456.01) at some point.",
+     "group": null
     },
     {
      "tone": "good",
      "key": "technical",
-     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the 15-minute chart (descriptive)."
+     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the 15-minute chart (descriptive).",
+     "group": null
     },
     {
      "tone": "info",
      "key": "news",
-     "text": "News Neutral (50/100) over the recent stories."
+     "text": "News Neutral (50/100) over the recent stories.",
+     "group": null
     },
     {
      "tone": "info",
      "key": "past",
-     "text": "-1.6% over the last 1 day, close to NIFTY 50's -1.7%."
+     "text": "-1.6% over the last 1 day, close to NIFTY 50's -1.7%.",
+     "group": null
     }
    ],
    "text": "For 1 day: Under 3% chance of touching +5% (₹3,661.77) within 1 day; under 3% of closing the next session at or above it. The verdict for 1 day is Bullish; it leans on the chart (55%) and the news (20%).",
-   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
   },
   "verdict": {
    "label": "Bullish",
@@ -173,7 +984,10 @@
    "timeframe": {
     "key": "1d",
     "label": "1 day"
-   }
+   },
+   "conclusion": "Final reading for Mahindra & Mahindra over 1 day: overall reading Bullish (agreement Low). In favour: results fair (69/100); chart bullish, trend up; analysts strongly in favour: 9 of 10 in favour.",
+   "conclusion_engine": "rules",
+   "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
   },
   "odds": {
    "available": true,
@@ -718,35 +1532,41 @@
     "text": "+4.4% over the last 1 week, ahead of NIFTY 50's +0.2%.",
     "horizon": "1w"
    },
+   "scenarios": null,
    "points": [
     {
      "tone": "info",
      "key": "odds",
-     "text": "About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it."
+     "text": "About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it.",
+     "group": null
     },
     {
      "tone": "info",
      "key": "levels",
-     "text": "Half of similar past cases touched +2.5% (₹3,574.58) within 1 week; one in five reached +5.2% (₹3,668.74); half dipped 2.2% (₹3,410.68) at some point."
+     "text": "Half of similar past cases touched +2.5% (₹3,574.58) within 1 week; one in five reached +5.2% (₹3,668.74); half dipped 2.2% (₹3,410.68) at some point.",
+     "group": null
     },
     {
      "tone": "good",
      "key": "technical",
-     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive).",
+     "group": null
     },
     {
      "tone": "info",
      "key": "news",
-     "text": "News Neutral (50/100) over the recent stories."
+     "text": "News Neutral (50/100) over the recent stories.",
+     "group": null
     },
     {
      "tone": "good",
      "key": "past",
-     "text": "+4.4% over the last 1 week, ahead of NIFTY 50's +0.2%."
+     "text": "+4.4% over the last 1 week, ahead of NIFTY 50's +0.2%.",
+     "group": null
     }
    ],
    "text": "For 1 week: About 22% chance of touching +5% (₹3,661.77) within 1 week; about 11% of closing the week at or above it. The verdict for 1 week is Bullish; it leans on the chart (55%) and the news (20%).",
-   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
   },
   "verdict": {
    "label": "Bullish",
@@ -830,7 +1650,10 @@
    "timeframe": {
     "key": "1w",
     "label": "1 week"
-   }
+   },
+   "conclusion": "Final reading for Mahindra & Mahindra over 1 week: overall reading Bullish (agreement Low). In favour: past 1 week: +4.4%, ahead of NIFTY 50; results fair (69/100); chart bullish, trend up.",
+   "conclusion_engine": "rules",
+   "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
   },
   "odds": {
    "available": true,
@@ -1374,35 +2197,41 @@
     "text": "+6.1% over the last 2 weeks, ahead of NIFTY 50's +1.3%.",
     "horizon": "2w"
    },
+   "scenarios": null,
    "points": [
     {
      "tone": "info",
      "key": "odds",
-     "text": "About 38% chance of touching +5% (₹3,661.77) within 2 weeks; about 19% of closing the two weeks at or above it."
+     "text": "About 38% chance of touching +5% (₹3,661.77) within 2 weeks; about 19% of closing the two weeks at or above it.",
+     "group": null
     },
     {
      "tone": "info",
      "key": "levels",
-     "text": "Half of similar past cases touched +3.8% (₹3,619.92) within 2 weeks; one in five reached +7.7% (₹3,755.93); half dipped 3.2% (₹3,375.80) at some point."
+     "text": "Half of similar past cases touched +3.8% (₹3,619.92) within 2 weeks; one in five reached +7.7% (₹3,755.93); half dipped 3.2% (₹3,375.80) at some point.",
+     "group": null
     },
     {
      "tone": "good",
      "key": "technical",
-     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive).",
+     "group": null
     },
     {
      "tone": "info",
      "key": "news",
-     "text": "News Neutral (50/100) over the recent stories."
+     "text": "News Neutral (50/100) over the recent stories.",
+     "group": null
     },
     {
      "tone": "good",
      "key": "past",
-     "text": "+6.1% over the last 2 weeks, ahead of NIFTY 50's +1.3%."
+     "text": "+6.1% over the last 2 weeks, ahead of NIFTY 50's +1.3%.",
+     "group": null
     }
    ],
    "text": "For 2 weeks: About 38% chance of touching +5% (₹3,661.77) within 2 weeks; about 19% of closing the two weeks at or above it. The verdict for 2 weeks is Bullish; it leans on the chart (50%) and the news (20%).",
-   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
   },
   "verdict": {
    "label": "Bullish",
@@ -1486,7 +2315,10 @@
    "timeframe": {
     "key": "2w",
     "label": "2 weeks"
-   }
+   },
+   "conclusion": "Final reading for Mahindra & Mahindra over 2 weeks: overall reading Bullish (agreement Low). In favour: past 2 weeks: +6.1%, ahead of NIFTY 50; results fair (69/100); chart bullish, trend up.",
+   "conclusion_engine": "rules",
+   "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
   },
   "odds": {
    "available": true,
@@ -2048,30 +2880,35 @@
     "text": "+21.8% over the last 1 month, ahead of NIFTY 50's +11.7%. Biggest fall in that time 3.8%, from ₹3,465.00 (11 Nov 2026) to ₹3,333.00 (13 Nov 2026); the price is back above that high.",
     "horizon": "1m"
    },
+   "scenarios": null,
    "points": [
     {
      "tone": "info",
      "key": "odds",
-     "text": "About 57% chance of touching +5% (₹3,661.77) within 1 month; about 30% of closing the month at or above it."
+     "text": "About 57% chance of touching +5% (₹3,661.77) within 1 month; about 30% of closing the month at or above it.",
+     "group": null
     },
     {
      "tone": "info",
      "key": "levels",
-     "text": "Half of similar past cases touched +5.9% (₹3,693.16) within 1 month; one in five reached +11.6% (₹3,891.94); half dipped 4.6% (₹3,326.98) at some point."
+     "text": "Half of similar past cases touched +5.9% (₹3,693.16) within 1 month; one in five reached +11.6% (₹3,891.94); half dipped 4.6% (₹3,326.98) at some point.",
+     "group": null
     },
     {
      "tone": "good",
      "key": "technical",
-     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive).",
+     "group": null
     },
     {
      "tone": "good",
      "key": "past",
-     "text": "+21.8% over the last 1 month, ahead of NIFTY 50's +11.7%."
+     "text": "+21.8% over the last 1 month, ahead of NIFTY 50's +11.7%.",
+     "group": null
     }
    ],
    "text": "For 1 month: About 57% chance of touching +5% (₹3,661.77) within 1 month; about 30% of closing the month at or above it. The verdict for 1 month is Bullish; it leans on the chart (40%) and the fundamentals (25%).",
-   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
   },
   "verdict": {
    "label": "Bullish",
@@ -2155,7 +2992,10 @@
    "timeframe": {
     "key": "1m",
     "label": "1 month"
-   }
+   },
+   "conclusion": "Final reading for Mahindra & Mahindra over 1 month: overall reading Bullish (agreement Low). In favour: past 1 month: +21.8%, ahead of NIFTY 50; results fair (69/100); chart bullish, trend up.",
+   "conclusion_engine": "rules",
+   "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
   },
   "odds": {
    "available": true,
@@ -2717,30 +3557,35 @@
     "text": "+1.8% over the last 3 months, behind NIFTY 50's +4.6%. Biggest fall in that time 20.1%, from ₹3,443.00 (25 Aug 2026) to ₹2,751.20 (8 Oct 2026); the price is back above that high.",
     "horizon": "3m"
    },
+   "scenarios": null,
    "points": [
     {
      "tone": "info",
      "key": "odds",
-     "text": "About 77% chance of touching +5% (₹3,661.77) within 3 months; about 44% of closing the three months at or above it."
+     "text": "About 77% chance of touching +5% (₹3,661.77) within 3 months; about 44% of closing the three months at or above it.",
+     "group": null
     },
     {
      "tone": "info",
      "key": "levels",
-     "text": "Half of similar past cases touched +11.4% (₹3,884.96) within 3 months; one in five reached +22.5% (₹4,272.07); half dipped 7.4% (₹3,229.33) at some point."
+     "text": "Half of similar past cases touched +11.4% (₹3,884.96) within 3 months; one in five reached +22.5% (₹4,272.07); half dipped 7.4% (₹3,229.33) at some point.",
+     "group": null
     },
     {
      "tone": "good",
      "key": "technical",
-     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive)."
+     "text": "Chart Bullish (75/100), trend up; SMC structure bullish on the daily chart (descriptive).",
+     "group": null
     },
     {
      "tone": "warn",
      "key": "past",
-     "text": "+1.8% over the last 3 months, behind NIFTY 50's +4.6%."
+     "text": "+1.8% over the last 3 months, behind NIFTY 50's +4.6%.",
+     "group": null
     }
    ],
    "text": "For 3 months: About 77% chance of touching +5% (₹3,661.77) within 3 months; about 44% of closing the three months at or above it. The verdict for 3 months is Bullish; it leans on the fundamentals (40%) and the chart (25%).",
-   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
   },
   "verdict": {
    "label": "Bullish",
@@ -2824,7 +3669,10 @@
    "timeframe": {
     "key": "3m",
     "label": "3 months"
-   }
+   },
+   "conclusion": "Final reading for Mahindra & Mahindra over 3 months: overall reading Bullish (agreement Low). In favour: results fair (69/100); chart bullish, trend up; analysts strongly in favour: 9 of 10 in favour. Against: past 3 months: +1.8%, behind NIFTY 50. To watch: +1.8% over the last 3 months, behind NIFTY 50's +4.6%.",
+   "conclusion_engine": "rules",
+   "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
   },
   "odds": {
    "available": true,
@@ -3324,107 +4172,199 @@
    "leans_on": "the fundamentals (45%) and big money (25%)",
    "order": [
     "verdict",
-    "outlook",
     "fundamentals",
     "analysts",
     "big_money",
+    "outlook",
     "odds",
     "chart",
     "technical",
     "news"
    ],
-   "past": {
+   "past": null,
+   "scenarios": {
     "available": true,
+    "years": 0.5,
     "label": "6 months",
-    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
-    "full_span": true,
-    "since": "2026-05-21",
-    "to": "2026-11-23",
-    "sessions": 126,
-    "span_years": 0.51,
-    "return_pct": 12.5,
-    "return_text": "+12.5%",
-    "yearly_pct": null,
-    "index": "NIFTY 50",
-    "index_return_pct": 7.2,
-    "index_yearly_pct": null,
-    "vs_index": "ahead of",
-    "tone": "good",
-    "high": 3545.0,
-    "high_date": "2026-11-20",
-    "low": 2751.2,
-    "low_date": "2026-10-08",
-    "from_high_pct": -1.6,
-    "biggest_fall": {
-     "pct": -21.8,
-     "from_date": "2026-08-10",
-     "from_price": 3517.0,
-     "to_date": "2026-10-08",
-     "to_price": 2751.2,
-     "recovered": false
+    "note": "Scenarios work stated assumptions through to a price (profit growth a year times a P/E); they are not a forecast and not a chance, and nothing says which one happens. Dividends are left out. The app's chances stop at 3 months.",
+    "eps_ttm": 155.88,
+    "pe_now": 22.4,
+    "sector_pe": 31.1,
+    "sector_index": "NIFTY AUTO",
+    "growth": {
+     "recent_pct": 37.6,
+     "source": "profit",
+     "quarters": 4,
+     "capped": true,
+     "base_pct": 30.0,
+     "recent_weight": 1.0,
+     "thin": false,
+     "basis": "profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%",
+     "long_run_pct": 10.0,
+     "spread_pts": 8.0
     },
-    "volatility_pct": 26.9,
-    "index_volatility_pct": 12.8,
-    "years": [],
-    "reasons": [
+    "pe_mult": {
+     "bear": 0.75,
+     "base": 1.0,
+     "bull": 1.2
+    },
+    "cases": [
      {
-      "tone": "good",
-      "key": "return",
-      "text": "+12.5% over the last 6 months, ahead of NIFTY 50's +7.2%."
+      "key": "bear",
+      "label": "Bear",
+      "growth_pct": 15.0,
+      "pe": 16.8,
+      "eps": 167.16,
+      "price": 2804.86,
+      "return_pct": -19.6,
+      "yearly_pct": null
+     },
+     {
+      "key": "base",
+      "label": "Base",
+      "growth_pct": 30.0,
+      "pe": 22.4,
+      "eps": 177.73,
+      "price": 3976.25,
+      "return_pct": 14.0,
+      "yearly_pct": null
+     },
+     {
+      "key": "bull",
+      "label": "Bull",
+      "growth_pct": 38.0,
+      "pe": 26.8,
+      "eps": 183.12,
+      "price": 4916.12,
+      "return_pct": 41.0,
+      "yearly_pct": null
+     }
+    ],
+    "sector_case": {
+     "key": "sector",
+     "label": "At the sector's P/E",
+     "growth_pct": 30.0,
+     "pe": 31.1,
+     "eps": 177.73,
+     "price": 5527.42,
+     "return_pct": 58.5,
+     "yearly_pct": null,
+     "index": "NIFTY AUTO"
+    },
+    "standstill_growth_pct": 77.8,
+    "drivers": [
+     {
+      "tone": "info",
+      "key": "case_bear",
+      "text": "Bear: profit +15.0% a year at a P/E of 16.8 gives ₹2,804.86 (-19.6%)."
      },
      {
       "tone": "info",
-      "key": "fall",
-      "text": "Biggest fall in that time 21.8%, from ₹3,517.00 (10 Aug 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high."
+      "key": "case_base",
+      "text": "Base: profit +30.0% a year at a P/E of 22.4 gives ₹3,976.25 (+14.0%)."
+     },
+     {
+      "tone": "info",
+      "key": "case_bull",
+      "text": "Bull: profit +38.0% a year at a P/E of 26.8 gives ₹4,916.12 (+41.0%)."
+     },
+     {
+      "tone": "info",
+      "key": "growth",
+      "text": "Growth assumed: profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%."
      },
      {
       "tone": "warn",
-      "key": "volatility",
-      "text": "Volatility 27% a year (NIFTY 50: 13%)."
+      "key": "standstill",
+      "text": "If the P/E falls to 16.8 (0.75x today's), profit has to grow about +77.8% a year for the price just to stand still over 6 months."
+     },
+     {
+      "tone": "good",
+      "key": "sector",
+      "text": "Today's P/E 22.4 is 28% below the NIFTY AUTO P/E of 31.1; at that P/E the base profit would give ₹5,527.42 (+58.5%)."
+     },
+     {
+      "tone": "good",
+      "key": "roe",
+      "text": "Return on equity 19.8%: high, growth can come from its own profits."
+     },
+     {
+      "tone": "warn",
+      "key": "debt",
+      "text": "Net debt 1.44 times equity: a slower year bites harder."
+     },
+     {
+      "tone": "info",
+      "key": "target",
+      "text": "Analysts' median 12-month target ₹4,000.00 (+14.7%, 7 analysts, ₹3,508.00 to ₹4,387.00)."
      }
     ],
-    "text": "+12.5% over the last 6 months, ahead of NIFTY 50's +7.2%. Biggest fall in that time 21.8%, from ₹3,517.00 (10 Aug 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high.",
-    "horizon": "6m"
+    "text": "In 6 months, if profit grows +30.0% a year and the P/E stays at 22.4, the price would be about ₹3,976.25 (+14.0%); bear ₹2,804.86 (-19.6%), bull ₹4,916.12 (+41.0%)."
    },
    "points": [
     {
-     "tone": "good",
-     "key": "past_return",
-     "text": "+12.5% over the last 6 months, ahead of NIFTY 50's +7.2%."
+     "tone": "info",
+     "key": "case_bear",
+     "text": "Bear: profit +15.0% a year at a P/E of 16.8 gives ₹2,804.86 (-19.6%).",
+     "group": null
     },
     {
      "tone": "info",
-     "key": "past_fall",
-     "text": "Biggest fall in that time 21.8%, from ₹3,517.00 (10 Aug 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high."
+     "key": "case_base",
+     "text": "Base: profit +30.0% a year at a P/E of 22.4 gives ₹3,976.25 (+14.0%).",
+     "group": null
+    },
+    {
+     "tone": "info",
+     "key": "case_bull",
+     "text": "Bull: profit +38.0% a year at a P/E of 26.8 gives ₹4,916.12 (+41.0%).",
+     "group": null
+    },
+    {
+     "tone": "info",
+     "key": "growth",
+     "text": "Growth assumed: profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%.",
+     "group": null
     },
     {
      "tone": "warn",
-     "key": "past_volatility",
-     "text": "Volatility 27% a year (NIFTY 50: 13%)."
-    },
-    {
-     "tone": "info",
-     "key": "long_term",
-     "text": "Long-term record: Mixed record: 2 of 6 measures favourable, 1 unfavourable."
+     "key": "standstill",
+     "text": "If the P/E falls to 16.8 (0.75x today's), profit has to grow about +77.8% a year for the price just to stand still over 6 months.",
+     "group": null
     },
     {
      "tone": "good",
-     "key": "fundamentals",
-     "text": "Fundamentals 69 of 100 (Fair): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated)."
+     "key": "sector",
+     "text": "Today's P/E 22.4 is 28% below the NIFTY AUTO P/E of 31.1; at that P/E the base profit would give ₹5,527.42 (+58.5%).",
+     "group": null
+    },
+    {
+     "tone": "good",
+     "key": "roe",
+     "text": "Return on equity 19.8%: high, growth can come from its own profits.",
+     "group": null
+    },
+    {
+     "tone": "warn",
+     "key": "debt",
+     "text": "Net debt 1.44 times equity: a slower year bites harder.",
+     "group": null
     },
     {
      "tone": "info",
      "key": "target",
-     "text": "The median target ₹4,000.00 (+14.7%): beyond the 3 months the odds cover; about 38% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 25%. Brokers usually set targets 12 months ahead."
+     "text": "Analysts' median 12-month target ₹4,000.00 (+14.7%, 7 analysts, ₹3,508.00 to ₹4,387.00).",
+     "group": null
     },
     {
-     "tone": "info",
-     "key": "levels",
-     "text": "The odds stop at 3 months: half of similar past cases touched +11.4% (₹3,884.96) within 3 months; one in five reached +22.5% (₹4,272.07); half dipped 7.4% (₹3,229.33) at some point."
+     "tone": "good",
+     "key": "fundamentals",
+     "group": null,
+     "text": "Fundamentals 69 of 100 (Fair): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated)."
     }
    ],
-   "text": "For 6 months: the chances on this page reach 3 months at most, so this time frame is read from the past and the filings. Over that length of time: +12.5% over the last 6 months, ahead of NIFTY 50's +7.2%. The verdict for 6 months is Bullish; it leans on the fundamentals (45%) and big money (25%).",
-   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+   "text": "For 6 months: the chances on this page reach 3 months at most, so this time frame looks ahead with scenarios from the company's own numbers. In 6 months, if profit grows +30.0% a year and the P/E stays at 22.4, the price would be about ₹3,976.25 (+14.0%); bear ₹2,804.86 (-19.6%), bull ₹4,916.12 (+41.0%). The verdict for 6 months is Bullish; it leans on the fundamentals (45%) and big money (25%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
   },
   "verdict": {
    "label": "Bullish",
@@ -3475,11 +4415,11 @@
    "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
   },
   "summary": {
-   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Time frame picked: 6 months (the page has no chance beyond 3 months). Over the same length of time in the past: +12.5% over the last 6 months, ahead of NIFTY 50's +7.2%. Biggest fall in that time 21.8%, from ₹3,517.00 (10 Aug 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high. Overall reading Bullish (agreement Low). Long-term record: Mixed record: 2 of 6 measures favourable, 1 unfavourable. Fundamentals Fair (69/100): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against. Median target ₹4,000.00 (+14.7%).",
+   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Time frame picked: 6 months. The page has no chance beyond 3 months; it looks ahead with scenarios instead. Scenarios (assumptions, not forecasts): In 6 months, if profit grows +30.0% a year and the P/E stays at 22.4, the price would be about ₹3,976.25 (+14.0%); bear ₹2,804.86 (-19.6%), bull ₹4,916.12 (+41.0%). Overall reading Bullish (agreement Low). Fundamentals Fair (69/100): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against. Median target ₹4,000.00 (+14.7%).",
    "points": [
     {
      "tone": "positive",
-     "text": "Past 6 months: +12.5%, ahead of NIFTY 50"
+     "text": "Base scenario 6 months: ₹3,976.25 (+14.0%), an assumption"
     },
     {
      "tone": "positive",
@@ -3504,7 +4444,10 @@
    "timeframe": {
     "key": "6m",
     "label": "6 months"
-   }
+   },
+   "conclusion": "Final reading for Mahindra & Mahindra over 6 months: overall reading Bullish (agreement Low). In favour: base scenario 6 months: ₹3,976.25 (+14.0%), an assumption; results fair (69/100); chart bullish, trend up. To watch: if the P/E falls to 16.8 (0.75x today's), profit has to grow about +77.8% a year for the price just to stand still over 6 months.",
+   "conclusion_engine": "rules",
+   "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
   },
   "odds": {
    "available": true,
@@ -3986,7 +4929,7 @@
     "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
     "Same tables for every NSE stock, scaled by Mahindra & Mahindra's own volatility (ATR 2.62% a day)."
    ],
-   "horizon_note": "You picked 6 months. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card reads the longer span from the past."
+   "horizon_note": "You picked 6 months. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card looks further ahead with scenarios, not chances."
   }
  },
  "1y": {
@@ -4006,107 +4949,199 @@
    "leans_on": "the fundamentals (55%) and big money (25%)",
    "order": [
     "verdict",
-    "outlook",
     "fundamentals",
     "analysts",
     "big_money",
+    "outlook",
     "odds",
     "chart",
     "technical",
     "news"
    ],
-   "past": {
+   "past": null,
+   "scenarios": {
     "available": true,
+    "years": 1,
     "label": "1 year",
-    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
-    "full_span": true,
-    "since": "2025-11-13",
-    "to": "2026-11-23",
-    "sessions": 252,
-    "span_years": 1.03,
-    "return_pct": -5.7,
-    "return_text": "-5.7%",
-    "yearly_pct": -5.6,
-    "index": "NIFTY 50",
-    "index_return_pct": -2.0,
-    "index_yearly_pct": -2.0,
-    "vs_index": "close to",
-    "tone": "info",
-    "high": 3802.4,
-    "high_date": "2026-01-02",
-    "low": 2751.2,
-    "low_date": "2026-10-08",
-    "from_high_pct": -8.3,
-    "biggest_fall": {
-     "pct": -27.6,
-     "from_date": "2026-01-02",
-     "from_price": 3802.4,
-     "to_date": "2026-10-08",
-     "to_price": 2751.2,
-     "recovered": false
+    "note": "Scenarios work stated assumptions through to a price (profit growth a year times a P/E); they are not a forecast and not a chance, and nothing says which one happens. Dividends are left out. The app's chances stop at 3 months.",
+    "eps_ttm": 155.88,
+    "pe_now": 22.4,
+    "sector_pe": 31.1,
+    "sector_index": "NIFTY AUTO",
+    "growth": {
+     "recent_pct": 37.6,
+     "source": "profit",
+     "quarters": 4,
+     "capped": true,
+     "base_pct": 30.0,
+     "recent_weight": 1.0,
+     "thin": false,
+     "basis": "profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%",
+     "long_run_pct": 10.0,
+     "spread_pts": 8.0
     },
-    "volatility_pct": 28.6,
-    "index_volatility_pct": 14.4,
-    "years": [],
-    "reasons": [
+    "pe_mult": {
+     "bear": 0.75,
+     "base": 1.0,
+     "bull": 1.2
+    },
+    "cases": [
+     {
+      "key": "bear",
+      "label": "Bear",
+      "growth_pct": 15.0,
+      "pe": 16.8,
+      "eps": 179.26,
+      "price": 3007.88,
+      "return_pct": -13.8,
+      "yearly_pct": -13.8
+     },
+     {
+      "key": "base",
+      "label": "Base",
+      "growth_pct": 30.0,
+      "pe": 22.4,
+      "eps": 202.64,
+      "price": 4533.62,
+      "return_pct": 30.0,
+      "yearly_pct": 30.0
+     },
+     {
+      "key": "bull",
+      "label": "Bull",
+      "growth_pct": 38.0,
+      "pe": 26.8,
+      "eps": 215.11,
+      "price": 5775.13,
+      "return_pct": 65.6,
+      "yearly_pct": 65.6
+     }
+    ],
+    "sector_case": {
+     "key": "sector",
+     "label": "At the sector's P/E",
+     "growth_pct": 30.0,
+     "pe": 31.1,
+     "eps": 202.64,
+     "price": 6302.23,
+     "return_pct": 80.7,
+     "yearly_pct": 80.7,
+     "index": "NIFTY AUTO"
+    },
+    "standstill_growth_pct": 33.3,
+    "drivers": [
      {
       "tone": "info",
-      "key": "return",
-      "text": "-5.7% over the past year, close to NIFTY 50's -2.0%."
+      "key": "case_bear",
+      "text": "Bear: profit +15.0% a year at a P/E of 16.8 gives ₹3,007.88 (-13.8%)."
      },
      {
       "tone": "info",
-      "key": "fall",
-      "text": "Biggest fall in that time 27.6%, from ₹3,802.40 (2 Jan 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high."
+      "key": "case_base",
+      "text": "Base: profit +30.0% a year at a P/E of 22.4 gives ₹4,533.62 (+30.0%)."
+     },
+     {
+      "tone": "info",
+      "key": "case_bull",
+      "text": "Bull: profit +38.0% a year at a P/E of 26.8 gives ₹5,775.13 (+65.6%)."
+     },
+     {
+      "tone": "info",
+      "key": "growth",
+      "text": "Growth assumed: profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%."
      },
      {
       "tone": "warn",
-      "key": "volatility",
-      "text": "Volatility 29% a year (NIFTY 50: 14%)."
+      "key": "standstill",
+      "text": "If the P/E falls to 16.8 (0.75x today's), profit has to grow about +33.3% a year for the price just to stand still over 1 year."
+     },
+     {
+      "tone": "good",
+      "key": "sector",
+      "text": "Today's P/E 22.4 is 28% below the NIFTY AUTO P/E of 31.1; at that P/E the base profit would give ₹6,302.23 (+80.7%)."
+     },
+     {
+      "tone": "good",
+      "key": "roe",
+      "text": "Return on equity 19.8%: high, growth can come from its own profits."
+     },
+     {
+      "tone": "warn",
+      "key": "debt",
+      "text": "Net debt 1.44 times equity: a slower year bites harder."
+     },
+     {
+      "tone": "info",
+      "key": "target",
+      "text": "Analysts' median 12-month target ₹4,000.00 (+14.7%, 7 analysts, ₹3,508.00 to ₹4,387.00)."
      }
     ],
-    "text": "-5.7% over the past year, close to NIFTY 50's -2.0%. Biggest fall in that time 27.6%, from ₹3,802.40 (2 Jan 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high.",
-    "horizon": "1y"
+    "text": "In 1 year, if profit grows +30.0% a year and the P/E stays at 22.4, the price would be about ₹4,533.62 (+30.0%); bear ₹3,007.88 (-13.8%), bull ₹5,775.13 (+65.6%)."
    },
    "points": [
     {
      "tone": "info",
-     "key": "past_return",
-     "text": "-5.7% over the past year, close to NIFTY 50's -2.0%."
+     "key": "case_bear",
+     "text": "Bear: profit +15.0% a year at a P/E of 16.8 gives ₹3,007.88 (-13.8%).",
+     "group": null
     },
     {
      "tone": "info",
-     "key": "past_fall",
-     "text": "Biggest fall in that time 27.6%, from ₹3,802.40 (2 Jan 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high."
+     "key": "case_base",
+     "text": "Base: profit +30.0% a year at a P/E of 22.4 gives ₹4,533.62 (+30.0%).",
+     "group": null
+    },
+    {
+     "tone": "info",
+     "key": "case_bull",
+     "text": "Bull: profit +38.0% a year at a P/E of 26.8 gives ₹5,775.13 (+65.6%).",
+     "group": null
+    },
+    {
+     "tone": "info",
+     "key": "growth",
+     "text": "Growth assumed: profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%.",
+     "group": null
     },
     {
      "tone": "warn",
-     "key": "past_volatility",
-     "text": "Volatility 29% a year (NIFTY 50: 14%)."
-    },
-    {
-     "tone": "info",
-     "key": "long_term",
-     "text": "Long-term record: Mixed record: 2 of 6 measures favourable, 1 unfavourable."
+     "key": "standstill",
+     "text": "If the P/E falls to 16.8 (0.75x today's), profit has to grow about +33.3% a year for the price just to stand still over 1 year.",
+     "group": null
     },
     {
      "tone": "good",
-     "key": "fundamentals",
-     "text": "Fundamentals 69 of 100 (Fair): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated)."
+     "key": "sector",
+     "text": "Today's P/E 22.4 is 28% below the NIFTY AUTO P/E of 31.1; at that P/E the base profit would give ₹6,302.23 (+80.7%).",
+     "group": null
+    },
+    {
+     "tone": "good",
+     "key": "roe",
+     "text": "Return on equity 19.8%: high, growth can come from its own profits.",
+     "group": null
+    },
+    {
+     "tone": "warn",
+     "key": "debt",
+     "text": "Net debt 1.44 times equity: a slower year bites harder.",
+     "group": null
     },
     {
      "tone": "info",
      "key": "target",
-     "text": "The median target ₹4,000.00 (+14.7%): beyond the 3 months the odds cover; about 38% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 25%. Brokers usually set targets 12 months ahead."
+     "text": "Analysts' median 12-month target ₹4,000.00 (+14.7%, 7 analysts, ₹3,508.00 to ₹4,387.00).",
+     "group": null
     },
     {
-     "tone": "info",
-     "key": "levels",
-     "text": "The odds stop at 3 months: half of similar past cases touched +11.4% (₹3,884.96) within 3 months; one in five reached +22.5% (₹4,272.07); half dipped 7.4% (₹3,229.33) at some point."
+     "tone": "good",
+     "key": "fundamentals",
+     "group": null,
+     "text": "Fundamentals 69 of 100 (Fair): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated)."
     }
    ],
-   "text": "For 1 year: the chances on this page reach 3 months at most, so this time frame is read from the past and the filings. Over that length of time: -5.7% over the past year, close to NIFTY 50's -2.0%. The verdict for 1 year is Bullish; it leans on the fundamentals (55%) and big money (25%).",
-   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+   "text": "For 1 year: the chances on this page reach 3 months at most, so this time frame looks ahead with scenarios from the company's own numbers. In 1 year, if profit grows +30.0% a year and the P/E stays at 22.4, the price would be about ₹4,533.62 (+30.0%); bear ₹3,007.88 (-13.8%), bull ₹5,775.13 (+65.6%). The verdict for 1 year is Bullish; it leans on the fundamentals (55%) and big money (25%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
   },
   "verdict": {
    "label": "Bullish",
@@ -4157,11 +5192,11 @@
    "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
   },
   "summary": {
-   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Time frame picked: 1 year (the page has no chance beyond 3 months). Over the same length of time in the past: -5.7% over the past year, close to NIFTY 50's -2.0%. Biggest fall in that time 27.6%, from ₹3,802.40 (2 Jan 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high. Overall reading Bullish (agreement Low). Long-term record: Mixed record: 2 of 6 measures favourable, 1 unfavourable. Fundamentals Fair (69/100): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against. Median target ₹4,000.00 (+14.7%).",
+   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Time frame picked: 1 year. The page has no chance beyond 3 months; it looks ahead with scenarios instead. Scenarios (assumptions, not forecasts): In 1 year, if profit grows +30.0% a year and the P/E stays at 22.4, the price would be about ₹4,533.62 (+30.0%); bear ₹3,007.88 (-13.8%), bull ₹5,775.13 (+65.6%). Overall reading Bullish (agreement Low). Fundamentals Fair (69/100): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against. Median target ₹4,000.00 (+14.7%).",
    "points": [
     {
-     "tone": "neutral",
-     "text": "Past 1 year: -5.7%, close to NIFTY 50"
+     "tone": "positive",
+     "text": "Base scenario 1 year: ₹4,533.62 (+30.0%), an assumption"
     },
     {
      "tone": "positive",
@@ -4186,7 +5221,10 @@
    "timeframe": {
     "key": "1y",
     "label": "1 year"
-   }
+   },
+   "conclusion": "Final reading for Mahindra & Mahindra over 1 year: overall reading Bullish (agreement Low). In favour: base scenario 1 year: ₹4,533.62 (+30.0%), an assumption; results fair (69/100); chart bullish, trend up. To watch: if the P/E falls to 16.8 (0.75x today's), profit has to grow about +33.3% a year for the price just to stand still over 1 year.",
+   "conclusion_engine": "rules",
+   "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
   },
   "odds": {
    "available": true,
@@ -4668,7 +5706,7 @@
     "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
     "Same tables for every NSE stock, scaled by Mahindra & Mahindra's own volatility (ATR 2.62% a day)."
    ],
-   "horizon_note": "You picked 1 year. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card reads the longer span from the past."
+   "horizon_note": "You picked 1 year. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card looks further ahead with scenarios, not chances."
   }
  },
  "3y": {
@@ -4688,140 +5726,199 @@
    "leans_on": "the fundamentals (65%) and big money (20%)",
    "order": [
     "verdict",
-    "outlook",
     "fundamentals",
     "analysts",
     "big_money",
+    "outlook",
     "odds",
     "chart",
     "technical",
     "news"
    ],
-   "past": {
+   "past": null,
+   "scenarios": {
     "available": true,
+    "years": 3,
     "label": "3 years",
-    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
-    "full_span": false,
-    "since": "2024-11-21",
-    "to": "2026-11-23",
-    "sessions": 493,
-    "span_years": 2.0,
-    "return_pct": 18.8,
-    "return_text": "+18.8%",
-    "yearly_pct": 9.0,
-    "index": "NIFTY 50",
-    "index_return_pct": 8.6,
-    "index_yearly_pct": 4.2,
-    "vs_index": "ahead of",
-    "tone": "good",
-    "high": 3802.4,
-    "high_date": "2026-01-02",
-    "low": 2491.25,
-    "low_date": "2025-04-07",
-    "from_high_pct": -8.3,
-    "biggest_fall": {
-     "pct": -27.6,
-     "from_date": "2026-01-02",
-     "from_price": 3802.4,
-     "to_date": "2026-10-08",
-     "to_price": 2751.2,
-     "recovered": false
+    "note": "Scenarios work stated assumptions through to a price (profit growth a year times a P/E); they are not a forecast and not a chance, and nothing says which one happens. Dividends are left out. The app's chances stop at 3 months.",
+    "eps_ttm": 155.88,
+    "pe_now": 22.4,
+    "sector_pe": 31.1,
+    "sector_index": "NIFTY AUTO",
+    "growth": {
+     "recent_pct": 37.6,
+     "source": "profit",
+     "quarters": 4,
+     "capped": true,
+     "base_pct": 20.0,
+     "recent_weight": 0.5,
+     "thin": false,
+     "basis": "profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%; blended with +10.0% a year (50% weight on the recent rate)",
+     "long_run_pct": 10.0,
+     "spread_pts": 8.0
     },
-    "volatility_pct": 28.4,
-    "index_volatility_pct": 13.5,
-    "years": [
+    "pe_mult": {
+     "bear": 0.75,
+     "base": 1.0,
+     "bull": 1.2
+    },
+    "cases": [
      {
-      "from": "2024-11-21",
-      "to": "2025-11-13",
-      "return_pct": 26.0,
-      "index_return_pct": 10.8
+      "key": "bear",
+      "label": "Bear",
+      "growth_pct": 10.0,
+      "pe": 16.8,
+      "eps": 207.48,
+      "price": 3481.3,
+      "return_pct": -0.2,
+      "yearly_pct": -0.1
      },
      {
-      "from": "2025-11-13",
-      "to": "2026-11-23",
-      "return_pct": -5.7,
-      "index_return_pct": -2.0
+      "key": "base",
+      "label": "Base",
+      "growth_pct": 20.0,
+      "pe": 22.4,
+      "eps": 269.36,
+      "price": 6026.23,
+      "return_pct": 72.8,
+      "yearly_pct": 20.0
+     },
+     {
+      "key": "bull",
+      "label": "Bull",
+      "growth_pct": 28.0,
+      "pe": 26.8,
+      "eps": 326.9,
+      "price": 8776.33,
+      "return_pct": 151.7,
+      "yearly_pct": 36.0
      }
     ],
-    "reasons": [
+    "sector_case": {
+     "key": "sector",
+     "label": "At the sector's P/E",
+     "growth_pct": 20.0,
+     "pe": 31.1,
+     "eps": 269.36,
+     "price": 8377.12,
+     "return_pct": 140.2,
+     "yearly_pct": 33.9,
+     "index": "NIFTY AUTO"
+    },
+    "standstill_growth_pct": 10.1,
+    "drivers": [
      {
-      "tone": "good",
-      "key": "return",
-      "text": "+18.8% since 21 Nov 2024 (+9.0% a year), ahead of NIFTY 50's +8.6% (+4.2% a year)."
+      "tone": "info",
+      "key": "case_bear",
+      "text": "Bear: profit +10.0% a year at a P/E of 16.8 gives ₹3,481.30 (-0.2%, -0.1% a year)."
      },
      {
       "tone": "info",
-      "key": "short_history",
-      "text": "Only about 2 years of prices came back, not the full 3 years."
+      "key": "case_base",
+      "text": "Base: profit +20.0% a year at a P/E of 22.4 gives ₹6,026.23 (+72.8%, +20.0% a year)."
      },
      {
       "tone": "info",
-      "key": "fall",
-      "text": "Biggest fall in that time 27.6%, from ₹3,802.40 (2 Jan 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high."
+      "key": "case_bull",
+      "text": "Bull: profit +28.0% a year at a P/E of 26.8 gives ₹8,776.33 (+151.7%, +36.0% a year)."
      },
      {
       "tone": "info",
-      "key": "years",
-      "text": "Higher in 1 of 2 years; ahead of NIFTY 50 in 1 of 2 (each year counted back from 23 Nov 2026)."
+      "key": "growth",
+      "text": "Growth assumed: profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%; blended with +10.0% a year (50% weight on the recent rate)."
      },
      {
       "tone": "warn",
-      "key": "volatility",
-      "text": "Volatility 28% a year (NIFTY 50: 14%)."
+      "key": "standstill",
+      "text": "If the P/E falls to 16.8 (0.75x today's), profit has to grow about +10.1% a year for the price just to stand still over 3 years."
+     },
+     {
+      "tone": "good",
+      "key": "sector",
+      "text": "Today's P/E 22.4 is 28% below the NIFTY AUTO P/E of 31.1; at that P/E the base profit would give ₹8,377.12 (+140.2%)."
+     },
+     {
+      "tone": "good",
+      "key": "roe",
+      "text": "Return on equity 19.8%: high, growth can come from its own profits."
+     },
+     {
+      "tone": "warn",
+      "key": "debt",
+      "text": "Net debt 1.44 times equity: a slower year bites harder."
+     },
+     {
+      "tone": "info",
+      "key": "target",
+      "text": "Analysts' median 12-month target ₹4,000.00 (+14.7%, 7 analysts, ₹3,508.00 to ₹4,387.00); brokers rarely publish targets beyond a year."
      }
     ],
-    "text": "+18.8% since 21 Nov 2024 (+9.0% a year), ahead of NIFTY 50's +8.6% (+4.2% a year). Only about 2 years of prices came back, not the full 3 years.",
-    "horizon": "3y"
+    "text": "In 3 years, if profit grows +20.0% a year and the P/E stays at 22.4, the price would be about ₹6,026.23 (+72.8%); bear ₹3,481.30 (-0.2%), bull ₹8,776.33 (+151.7%)."
    },
    "points": [
     {
-     "tone": "good",
-     "key": "past_return",
-     "text": "+18.8% since 21 Nov 2024 (+9.0% a year), ahead of NIFTY 50's +8.6% (+4.2% a year)."
+     "tone": "info",
+     "key": "case_bear",
+     "text": "Bear: profit +10.0% a year at a P/E of 16.8 gives ₹3,481.30 (-0.2%, -0.1% a year).",
+     "group": null
     },
     {
      "tone": "info",
-     "key": "past_short_history",
-     "text": "Only about 2 years of prices came back, not the full 3 years."
+     "key": "case_base",
+     "text": "Base: profit +20.0% a year at a P/E of 22.4 gives ₹6,026.23 (+72.8%, +20.0% a year).",
+     "group": null
     },
     {
      "tone": "info",
-     "key": "past_fall",
-     "text": "Biggest fall in that time 27.6%, from ₹3,802.40 (2 Jan 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high."
+     "key": "case_bull",
+     "text": "Bull: profit +28.0% a year at a P/E of 26.8 gives ₹8,776.33 (+151.7%, +36.0% a year).",
+     "group": null
     },
     {
      "tone": "info",
-     "key": "past_years",
-     "text": "Higher in 1 of 2 years; ahead of NIFTY 50 in 1 of 2 (each year counted back from 23 Nov 2026)."
+     "key": "growth",
+     "text": "Growth assumed: profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%; blended with +10.0% a year (50% weight on the recent rate).",
+     "group": null
     },
     {
      "tone": "warn",
-     "key": "past_volatility",
-     "text": "Volatility 28% a year (NIFTY 50: 14%)."
-    },
-    {
-     "tone": "info",
-     "key": "long_term",
-     "text": "Long-term record: Mixed record: 2 of 6 measures favourable, 1 unfavourable."
+     "key": "standstill",
+     "text": "If the P/E falls to 16.8 (0.75x today's), profit has to grow about +10.1% a year for the price just to stand still over 3 years.",
+     "group": null
     },
     {
      "tone": "good",
-     "key": "fundamentals",
-     "text": "Fundamentals 69 of 100 (Fair): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated)."
+     "key": "sector",
+     "text": "Today's P/E 22.4 is 28% below the NIFTY AUTO P/E of 31.1; at that P/E the base profit would give ₹8,377.12 (+140.2%).",
+     "group": null
+    },
+    {
+     "tone": "good",
+     "key": "roe",
+     "text": "Return on equity 19.8%: high, growth can come from its own profits.",
+     "group": null
+    },
+    {
+     "tone": "warn",
+     "key": "debt",
+     "text": "Net debt 1.44 times equity: a slower year bites harder.",
+     "group": null
     },
     {
      "tone": "info",
      "key": "target",
-     "text": "The median target ₹4,000.00 (+14.7%): beyond the 3 months the odds cover; about 38% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 25%. Brokers usually set targets 12 months ahead."
+     "text": "Analysts' median 12-month target ₹4,000.00 (+14.7%, 7 analysts, ₹3,508.00 to ₹4,387.00); brokers rarely publish targets beyond a year.",
+     "group": null
     },
     {
-     "tone": "info",
-     "key": "levels",
-     "text": "The odds stop at 3 months: half of similar past cases touched +11.4% (₹3,884.96) within 3 months; one in five reached +22.5% (₹4,272.07); half dipped 7.4% (₹3,229.33) at some point."
+     "tone": "good",
+     "key": "fundamentals",
+     "group": null,
+     "text": "Fundamentals 69 of 100 (Fair): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated)."
     }
    ],
-   "text": "For 3 years: the chances on this page reach 3 months at most, so this time frame is read from the past and the filings. Over that length of time: +18.8% since 21 Nov 2024 (+9.0% a year), ahead of NIFTY 50's +8.6% (+4.2% a year). The verdict for 3 years is Bullish; it leans on the fundamentals (65%) and big money (20%).",
-   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+   "text": "For 3 years: the chances on this page reach 3 months at most, so this time frame looks ahead with scenarios from the company's own numbers. In 3 years, if profit grows +20.0% a year and the P/E stays at 22.4, the price would be about ₹6,026.23 (+72.8%); bear ₹3,481.30 (-0.2%), bull ₹8,776.33 (+151.7%). The verdict for 3 years is Bullish; it leans on the fundamentals (65%) and big money (20%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
   },
   "verdict": {
    "label": "Bullish",
@@ -4872,11 +5969,11 @@
    "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
   },
   "summary": {
-   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Time frame picked: 3 years (the page has no chance beyond 3 months). Over the same length of time in the past: +18.8% since 21 Nov 2024 (+9.0% a year), ahead of NIFTY 50's +8.6% (+4.2% a year). Only about 2 years of prices came back, not the full 3 years. Overall reading Bullish (agreement Low). Long-term record: Mixed record: 2 of 6 measures favourable, 1 unfavourable. Fundamentals Fair (69/100): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against. Median target ₹4,000.00 (+14.7%).",
+   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Time frame picked: 3 years. The page has no chance beyond 3 months; it looks ahead with scenarios instead. Scenarios (assumptions, not forecasts): In 3 years, if profit grows +20.0% a year and the P/E stays at 22.4, the price would be about ₹6,026.23 (+72.8%); bear ₹3,481.30 (-0.2%), bull ₹8,776.33 (+151.7%). Overall reading Bullish (agreement Low). Fundamentals Fair (69/100): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against. Median target ₹4,000.00 (+14.7%).",
    "points": [
     {
      "tone": "positive",
-     "text": "Past 3 years: +18.8%, ahead of NIFTY 50"
+     "text": "Base scenario 3 years: ₹6,026.23 (+72.8%), an assumption"
     },
     {
      "tone": "positive",
@@ -4901,7 +5998,10 @@
    "timeframe": {
     "key": "3y",
     "label": "3 years"
-   }
+   },
+   "conclusion": "Final reading for Mahindra & Mahindra over 3 years: overall reading Bullish (agreement Low). In favour: base scenario 3 years: ₹6,026.23 (+72.8%), an assumption; results fair (69/100); chart bullish, trend up. To watch: if the P/E falls to 16.8 (0.75x today's), profit has to grow about +10.1% a year for the price just to stand still over 3 years.",
+   "conclusion_engine": "rules",
+   "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
   },
   "odds": {
    "available": true,
@@ -5383,7 +6483,7 @@
     "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
     "Same tables for every NSE stock, scaled by Mahindra & Mahindra's own volatility (ATR 2.62% a day)."
    ],
-   "horizon_note": "You picked 3 years. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card reads the longer span from the past."
+   "horizon_note": "You picked 3 years. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card looks further ahead with scenarios, not chances."
   }
  },
  "5y": {
@@ -5403,140 +6503,199 @@
    "leans_on": "the fundamentals (65%) and big money (20%)",
    "order": [
     "verdict",
-    "outlook",
     "fundamentals",
     "analysts",
     "big_money",
+    "outlook",
     "odds",
     "chart",
     "technical",
     "news"
    ],
-   "past": {
+   "past": null,
+   "scenarios": {
     "available": true,
+    "years": 5,
     "label": "5 years",
-    "note": "Describes what the stock did over the same length of time in the past; it is not a forecast and the past does not repeat on schedule.",
-    "full_span": false,
-    "since": "2024-11-21",
-    "to": "2026-11-23",
-    "sessions": 493,
-    "span_years": 2.0,
-    "return_pct": 18.8,
-    "return_text": "+18.8%",
-    "yearly_pct": 9.0,
-    "index": "NIFTY 50",
-    "index_return_pct": 8.6,
-    "index_yearly_pct": 4.2,
-    "vs_index": "ahead of",
-    "tone": "good",
-    "high": 3802.4,
-    "high_date": "2026-01-02",
-    "low": 2491.25,
-    "low_date": "2025-04-07",
-    "from_high_pct": -8.3,
-    "biggest_fall": {
-     "pct": -27.6,
-     "from_date": "2026-01-02",
-     "from_price": 3802.4,
-     "to_date": "2026-10-08",
-     "to_price": 2751.2,
-     "recovered": false
+    "note": "Scenarios work stated assumptions through to a price (profit growth a year times a P/E); they are not a forecast and not a chance, and nothing says which one happens. Dividends are left out. The app's chances stop at 3 months.",
+    "eps_ttm": 155.88,
+    "pe_now": 22.4,
+    "sector_pe": 31.1,
+    "sector_index": "NIFTY AUTO",
+    "growth": {
+     "recent_pct": 37.6,
+     "source": "profit",
+     "quarters": 4,
+     "capped": true,
+     "base_pct": 20.0,
+     "recent_weight": 0.5,
+     "thin": false,
+     "basis": "profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%; blended with +10.0% a year (50% weight on the recent rate)",
+     "long_run_pct": 10.0,
+     "spread_pts": 8.0
     },
-    "volatility_pct": 28.4,
-    "index_volatility_pct": 13.5,
-    "years": [
+    "pe_mult": {
+     "bear": 0.75,
+     "base": 1.0,
+     "bull": 1.2
+    },
+    "cases": [
      {
-      "from": "2024-11-21",
-      "to": "2025-11-13",
-      "return_pct": 26.0,
-      "index_return_pct": 10.8
+      "key": "bear",
+      "label": "Bear",
+      "growth_pct": 10.0,
+      "pe": 16.8,
+      "eps": 251.05,
+      "price": 4212.37,
+      "return_pct": 20.8,
+      "yearly_pct": 3.8
      },
      {
-      "from": "2025-11-13",
-      "to": "2026-11-23",
-      "return_pct": -5.7,
-      "index_return_pct": -2.0
+      "key": "base",
+      "label": "Base",
+      "growth_pct": 20.0,
+      "pe": 22.4,
+      "eps": 387.88,
+      "price": 8677.77,
+      "return_pct": 148.8,
+      "yearly_pct": 20.0
+     },
+     {
+      "key": "bull",
+      "label": "Bull",
+      "growth_pct": 28.0,
+      "pe": 26.8,
+      "eps": 535.6,
+      "price": 14379.14,
+      "return_pct": 312.3,
+      "yearly_pct": 32.8
      }
     ],
-    "reasons": [
+    "sector_case": {
+     "key": "sector",
+     "label": "At the sector's P/E",
+     "growth_pct": 20.0,
+     "pe": 31.1,
+     "eps": 387.88,
+     "price": 12063.05,
+     "return_pct": 245.9,
+     "yearly_pct": 28.2,
+     "index": "NIFTY AUTO"
+    },
+    "standstill_growth_pct": 5.9,
+    "drivers": [
+     {
+      "tone": "info",
+      "key": "case_bear",
+      "text": "Bear: profit +10.0% a year at a P/E of 16.8 gives ₹4,212.37 (+20.8%, +3.8% a year)."
+     },
+     {
+      "tone": "info",
+      "key": "case_base",
+      "text": "Base: profit +20.0% a year at a P/E of 22.4 gives ₹8,677.77 (+148.8%, +20.0% a year)."
+     },
+     {
+      "tone": "info",
+      "key": "case_bull",
+      "text": "Bull: profit +28.0% a year at a P/E of 26.8 gives ₹14,379.14 (+312.3%, +32.8% a year)."
+     },
+     {
+      "tone": "info",
+      "key": "growth",
+      "text": "Growth assumed: profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%; blended with +10.0% a year (50% weight on the recent rate)."
+     },
+     {
+      "tone": "info",
+      "key": "standstill",
+      "text": "If the P/E falls to 16.8 (0.75x today's), profit has to grow about +5.9% a year for the price just to stand still over 5 years."
+     },
      {
       "tone": "good",
-      "key": "return",
-      "text": "+18.8% since 21 Nov 2024 (+9.0% a year), ahead of NIFTY 50's +8.6% (+4.2% a year)."
+      "key": "sector",
+      "text": "Today's P/E 22.4 is 28% below the NIFTY AUTO P/E of 31.1; at that P/E the base profit would give ₹12,063.05 (+245.9%)."
      },
      {
-      "tone": "info",
-      "key": "short_history",
-      "text": "Only about 2 years of prices came back, not the full 5 years."
-     },
-     {
-      "tone": "info",
-      "key": "fall",
-      "text": "Biggest fall in that time 27.6%, from ₹3,802.40 (2 Jan 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high."
-     },
-     {
-      "tone": "info",
-      "key": "years",
-      "text": "Higher in 1 of 2 years; ahead of NIFTY 50 in 1 of 2 (each year counted back from 23 Nov 2026)."
+      "tone": "good",
+      "key": "roe",
+      "text": "Return on equity 19.8%: high, growth can come from its own profits."
      },
      {
       "tone": "warn",
-      "key": "volatility",
-      "text": "Volatility 28% a year (NIFTY 50: 14%)."
+      "key": "debt",
+      "text": "Net debt 1.44 times equity: a slower year bites harder."
+     },
+     {
+      "tone": "info",
+      "key": "target",
+      "text": "Analysts' median 12-month target ₹4,000.00 (+14.7%, 7 analysts, ₹3,508.00 to ₹4,387.00); brokers rarely publish targets beyond a year."
      }
     ],
-    "text": "+18.8% since 21 Nov 2024 (+9.0% a year), ahead of NIFTY 50's +8.6% (+4.2% a year). Only about 2 years of prices came back, not the full 5 years.",
-    "horizon": "5y"
+    "text": "In 5 years, if profit grows +20.0% a year and the P/E stays at 22.4, the price would be about ₹8,677.77 (+148.8%); bear ₹4,212.37 (+20.8%), bull ₹14,379.14 (+312.3%)."
    },
    "points": [
     {
+     "tone": "info",
+     "key": "case_bear",
+     "text": "Bear: profit +10.0% a year at a P/E of 16.8 gives ₹4,212.37 (+20.8%, +3.8% a year).",
+     "group": null
+    },
+    {
+     "tone": "info",
+     "key": "case_base",
+     "text": "Base: profit +20.0% a year at a P/E of 22.4 gives ₹8,677.77 (+148.8%, +20.0% a year).",
+     "group": null
+    },
+    {
+     "tone": "info",
+     "key": "case_bull",
+     "text": "Bull: profit +28.0% a year at a P/E of 26.8 gives ₹14,379.14 (+312.3%, +32.8% a year).",
+     "group": null
+    },
+    {
+     "tone": "info",
+     "key": "growth",
+     "text": "Growth assumed: profit growth on a year earlier, median of the latest 4 quarters: +37.6%, capped at +30.0%; blended with +10.0% a year (50% weight on the recent rate).",
+     "group": null
+    },
+    {
+     "tone": "info",
+     "key": "standstill",
+     "text": "If the P/E falls to 16.8 (0.75x today's), profit has to grow about +5.9% a year for the price just to stand still over 5 years.",
+     "group": null
+    },
+    {
      "tone": "good",
-     "key": "past_return",
-     "text": "+18.8% since 21 Nov 2024 (+9.0% a year), ahead of NIFTY 50's +8.6% (+4.2% a year)."
+     "key": "sector",
+     "text": "Today's P/E 22.4 is 28% below the NIFTY AUTO P/E of 31.1; at that P/E the base profit would give ₹12,063.05 (+245.9%).",
+     "group": null
     },
     {
-     "tone": "info",
-     "key": "past_short_history",
-     "text": "Only about 2 years of prices came back, not the full 5 years."
-    },
-    {
-     "tone": "info",
-     "key": "past_fall",
-     "text": "Biggest fall in that time 27.6%, from ₹3,802.40 (2 Jan 2026) to ₹2,751.20 (8 Oct 2026); the price is still below that high."
-    },
-    {
-     "tone": "info",
-     "key": "past_years",
-     "text": "Higher in 1 of 2 years; ahead of NIFTY 50 in 1 of 2 (each year counted back from 23 Nov 2026)."
+     "tone": "good",
+     "key": "roe",
+     "text": "Return on equity 19.8%: high, growth can come from its own profits.",
+     "group": null
     },
     {
      "tone": "warn",
-     "key": "past_volatility",
-     "text": "Volatility 28% a year (NIFTY 50: 14%)."
-    },
-    {
-     "tone": "info",
-     "key": "long_term",
-     "text": "Long-term record: Mixed record: 2 of 6 measures favourable, 1 unfavourable."
-    },
-    {
-     "tone": "good",
-     "key": "fundamentals",
-     "text": "Fundamentals 69 of 100 (Fair): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated)."
+     "key": "debt",
+     "text": "Net debt 1.44 times equity: a slower year bites harder.",
+     "group": null
     },
     {
      "tone": "info",
      "key": "target",
-     "text": "The median target ₹4,000.00 (+14.7%): beyond the 3 months the odds cover; about 38% of similar past cases touched it within 3 months; a typical NIFTY 50 stock: about 25%. Brokers usually set targets 12 months ahead."
+     "text": "Analysts' median 12-month target ₹4,000.00 (+14.7%, 7 analysts, ₹3,508.00 to ₹4,387.00); brokers rarely publish targets beyond a year.",
+     "group": null
     },
     {
-     "tone": "info",
-     "key": "levels",
-     "text": "The odds stop at 3 months: half of similar past cases touched +11.4% (₹3,884.96) within 3 months; one in five reached +22.5% (₹4,272.07); half dipped 7.4% (₹3,229.33) at some point."
+     "tone": "good",
+     "key": "fundamentals",
+     "group": null,
+     "text": "Fundamentals 69 of 100 (Fair): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated)."
     }
    ],
-   "text": "For 5 years: the chances on this page reach 3 months at most, so this time frame is read from the past and the filings. Over that length of time: +18.8% since 21 Nov 2024 (+9.0% a year), ahead of NIFTY 50's +8.6% (+4.2% a year). The verdict for 5 years is Bullish; it leans on the fundamentals (65%) and big money (20%).",
-   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V); beyond 3 months there is no chance on this page: the stock's past over the same length of time, its filings and the analysts are described instead. Nothing here is a forecast or advice, and the time frame never changes a probability."
+   "text": "For 5 years: the chances on this page reach 3 months at most, so this time frame looks ahead with scenarios from the company's own numbers. In 5 years, if profit grows +20.0% a year and the P/E stays at 22.4, the price would be about ₹8,677.77 (+148.8%); bear ₹4,212.37 (+20.8%), bull ₹14,379.14 (+312.3%). The verdict for 5 years is Bullish; it leans on the fundamentals (65%) and big money (20%).",
+   "note": "Readings for the time frame you picked. Up to 3 months the chance comes from the odds (method V). Beyond 3 months there is no chance on this page: the scenarios work the company's own profit growth and P/E through to a price, as stated assumptions. Nothing here is a forecast or advice, and the time frame never changes a probability."
   },
   "verdict": {
    "label": "Bullish",
@@ -5587,11 +6746,11 @@
    "agreement_help": "Agreement measures how strongly and consistently the four readings point the same way. It is not a probability and has not been shown to predict returns."
   },
   "summary": {
-   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Time frame picked: 5 years (the page has no chance beyond 3 months). Over the same length of time in the past: +18.8% since 21 Nov 2024 (+9.0% a year), ahead of NIFTY 50's +8.6% (+4.2% a year). Only about 2 years of prices came back, not the full 5 years. Overall reading Bullish (agreement Low). Long-term record: Mixed record: 2 of 6 measures favourable, 1 unfavourable. Fundamentals Fair (69/100): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against. Median target ₹4,000.00 (+14.7%).",
+   "text": "Mahindra and Mahindra Limited is engaged in the manufacturing of passenger cars, commercial vehicles and tractors. Last ₹3,487.40 (-1.62%), -9.2% from the 52-week high of ₹3,839.90. Time frame picked: 5 years. The page has no chance beyond 3 months; it looks ahead with scenarios instead. Scenarios (assumptions, not forecasts): In 5 years, if profit grows +20.0% a year and the P/E stays at 22.4, the price would be about ₹8,677.77 (+148.8%); bear ₹4,212.37 (+20.8%), bull ₹14,379.14 (+312.3%). Overall reading Bullish (agreement Low). Fundamentals Fair (69/100): Revenue +24.8% and net profit +24.9% on the same quarter a year earlier (Q2 FY27, consolidated). Analysts: Strongly in favour — 10 analysts and brokerages we found by name: 9 in favour, 1 neutral, 0 against. Median target ₹4,000.00 (+14.7%).",
    "points": [
     {
      "tone": "positive",
-     "text": "Past 5 years: +18.8%, ahead of NIFTY 50"
+     "text": "Base scenario 5 years: ₹8,677.77 (+148.8%), an assumption"
     },
     {
      "tone": "positive",
@@ -5616,7 +6775,10 @@
    "timeframe": {
     "key": "5y",
     "label": "5 years"
-   }
+   },
+   "conclusion": "Final reading for Mahindra & Mahindra over 5 years: overall reading Bullish (agreement Low). In favour: base scenario 5 years: ₹8,677.77 (+148.8%), an assumption; results fair (69/100); chart bullish, trend up. To watch: net debt 1.44 times equity: a slower year bites harder.",
+   "conclusion_engine": "rules",
+   "conclusion_note": "The final analysis weighs the readings on this page; it is not advice to buy, sell or hold, and not a forecast. It never changes a probability."
   },
   "odds": {
    "available": true,
@@ -6098,7 +7260,7 @@
     "No results date or board meeting is on NSE's calendar inside these horizons; a known result day would make a move more likely than these numbers say.",
     "Same tables for every NSE stock, scaled by Mahindra & Mahindra's own volatility (ATR 2.62% a day)."
    ],
-   "horizon_note": "You picked 5 years. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card reads the longer span from the past."
+   "horizon_note": "You picked 5 years. The odds reach 3 months at most (the history tables go no further), so this question is answered for 3 months; the time-frame card looks further ahead with scenarios, not chances."
   }
  }
 }
