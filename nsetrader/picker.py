@@ -1875,8 +1875,12 @@ def _finish_news(handle, final, ctx):
 
 def pick(capital, target_pct, period, risk_amount=None, risk_pct=None, universe="nifty200", symbols=None,
          top=5, now=None, progress=None, *, events=None, workers=None, min_rr=None, smc_filter=False,
-         live_check=None, news=None, side="long", strategy_set=None):
+         live_check=None, news=None, side="long", strategy_set=None, order_flow=None):
     """The best NSE trade plan for the inputs; the shape is DESIGN.md §6.1. Raises PickError on bad input.
+    order_flow (docs/design/orderflow.md §5): the "order_flow_ideas" block, up to 3 more trade plans built the same
+    way from the stocks of the list that money flowed into over the time frame, each with a short take (None = on
+    unless offline fixtures or $NSETRADER_PICK_ORDERFLOW=0). It never changes the best pick, the alternatives or a
+    probability.
     strategy_set (swing only, docs/design/strategies.md): "top5" (default) runs the five most reliable strategies
     of the swing-strategies research as the setups, "classic" the classic swing setups, "both" all of them.
     min_rr (default MIN_RR = 1.0) is the lowest reward:risk the best pick may have. smc_filter=True: only a
@@ -1894,7 +1898,8 @@ def pick(capital, target_pct, period, risk_amount=None, risk_pct=None, universe=
             try:
                 return pick(capital, target_pct, period, risk_amount, risk_pct, universe, symbols, top, None,
                             progress, events=events, workers=workers, min_rr=min_rr, smc_filter=smc_filter,
-                            live_check=live_check, news=news, side=side, strategy_set=strategy_set)
+                            live_check=live_check, news=news, side=side, strategy_set=strategy_set,
+                            order_flow=order_flow)
             finally:
                 if old is None:
                     os.environ.pop("NSETRADER_NOW", None)
@@ -1902,7 +1907,7 @@ def pick(capital, target_pct, period, risk_amount=None, risk_pct=None, universe=
                     os.environ["NSETRADER_NOW"] = old
     return _pick(capital, target_pct, period, risk_amount, risk_pct, universe, symbols, top, progress, events,
                  workers, min_rr, smc_filter=bool(smc_filter), live_check=live_check, news=news, side=side,
-                 strategy_set=strategy_set)
+                 strategy_set=strategy_set, order_flow=order_flow)
 
 
 def _universe(universe, syms):
@@ -1928,7 +1933,7 @@ def _universe(universe, syms):
 
 
 def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, top, progress, events, workers,
-          min_rr=None, smc_filter=False, live_check=None, news=None, side="long", strategy_set=None):
+          min_rr=None, smc_filter=False, live_check=None, news=None, side="long", strategy_set=None, order_flow=None):
     t0 = _time.time()
     capital, pct, risk_amount, risk_pct = _validate(capital, target_pct, risk_amount, risk_pct)
     min_rr = _validate_rr(min_rr)
@@ -1962,6 +1967,7 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
         events = not _fixture_only()
     live_on = _switch(live_check, "NSETRADER_LIVECHECK")
     news_on = _switch(news, "NSETRADER_PICK_NEWS")
+    flow_on = _switch(order_flow, "NSETRADER_PICK_ORDERFLOW")
 
     # ---- horizon
     ctx = {"mode": mode, "pct": pct, "capital": capital, "risk_amount": risk_amount, "risk_pct": risk_pct,
@@ -2309,7 +2315,16 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
               "risk_pct_used": risk_pct_used, "universe": uni_name, "symbols": syms if uni_name == "custom" else None,
               "top": top, "min_rr": min_rr, "smc_filter": bool(smc_filter), "live_check": bool(live_on),
               "news": bool(news_on), "side": side, "side_used": eff_side, "strategy_set": strategy_set,
-              "strategy_set_used": strat_used}
+              "strategy_set_used": strat_used, "order_flow": bool(flow_on)}
+    if flow_on:
+        prog("Ranking", 1, 2, "Order-flow ideas")
+        flow_block = _order_flow_ideas(
+            dict(capital=capital, target_pct=pct, period=period, risk_amount=risk_amount, risk_pct=risk_pct,
+                 events=events, workers=workers, min_rr=min_rr, live_check=live_check, side=eff_side),
+            mode, n_sessions, period_label, syms, {p["symbol"] for p in picks}, t0)
+    else:
+        flow_block = {"enabled": False, "reason": ("offline fixtures" if _fixture_only() and order_flow is None else
+                                                    "turned off")}
     prog("Ranking", 1, 1, "Done in %.1f s" % (_time.time() - t0))
     return {
         "ok": True,
@@ -2325,6 +2340,7 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
         "alternatives": alternatives,
         "no_pick_reason": no_pick_reason,
         "strategies": _strategies_result(strat_used, picks, ctx),
+        "order_flow_ideas": flow_block,
         "warnings": warnings,
         "live_check": live_block,
         "news": news_block,
@@ -2795,6 +2811,168 @@ def _when(iso):
     return "%s %s IST" % (_day(d.date()), _hm(d))
 
 
+# ------------------------------------------------------------------ order-flow ideas (docs/design/orderflow.md §5)
+
+ORDER_FLOW_IDEAS_N = 3
+ORDER_FLOW_CANDIDATES = 40
+ORDER_FLOW_TOP_SECTORS = 5
+ORDER_FLOW_BUDGET_S = 150.0          # no ideas when the main pick already took this long (Vercel's 300 s limit)
+ORDER_FLOW_NOTE = ("Order-flow ideas are built from the stocks of your list that money flowed into over your time frame "
+                   "(NSE delivery data), with the same setups, sizing, simulation and bar as every pick: the odds are "
+                   "the simulation's. Choosing them by flow is not a proven edge; it never changes the best pick or a "
+                   "probability.")
+TAKE_SCHEMA = {"type": "OBJECT", "properties": {"items": {"type": "ARRAY", "items": {
+    "type": "OBJECT", "properties": {"symbol": {"type": "STRING"}, "take": {"type": "STRING"}},
+    "required": ["symbol", "take"]}}}, "required": ["items"]}
+TAKE_SYSTEM = ("You sum up NSE (India) trade plans for a reader in one or two short, plain sentences each: what the "
+               "chart setup is, what the order flow showed, and the simulated chance already computed. Use ONLY the "
+               "numbers given and quote at most two of them. Never say 'will', never promise, never advise buying or "
+               "selling, add no price targets of your own, and write numbers plainly without quote marks. If the measured "
+               "evidence says flow has no reliable link for this time frame, say the flow is context, not an edge.")
+
+
+def flow_horizon(mode, sessions):
+    """The order-flow window that fits the time frame: 'today' (up to 2 sessions or intraday), '3d' (up to 10),
+    '3m' (longer)."""
+    if mode != "swing" or sessions <= 2:
+        return "today"
+    return "3d" if sessions <= 10 else "3m"
+
+
+def flow_candidates(snap, horizon, universe_syms, exclude=(), n=ORDER_FLOW_CANDIDATES):
+    """Stocks of the list that were net bought on delivery over the window (vs the market) with the price agreeing,
+    those in the top sectors of that window first, then by buying; at most n."""
+    stocks = snap.get("stocks") or {}
+    secs = (snap.get("sectors") or {}).get(horizon) or []
+    top = {x["sector"] for x in secs[:ORDER_FLOW_TOP_SECTORS] if (x.get("rel_dnet") or 0) > 0}
+    rows = []
+    for sym in universe_syms:
+        st = stocks.get(sym)
+        if not st or sym in exclude:
+            continue
+        w = (st.get("windows") or {}).get(horizon) or {}
+        if (w.get("rel_dnet") or 0) <= 0 or (w.get("ret") or 0) < 0:
+            continue
+        rows.append((st["sector"] in top, w["rel_dnet"], sym))
+    rows.sort(key=lambda r: (not r[0], -r[1], r[2]))
+    return [r[2] for r in rows[:n]]
+
+
+def _take_rules(p, fb):
+    pr = p.get("probability") or {}
+    return ("%s: %s. Order flow over %s: %s of delivered value net bought (%s vs the market)%s. The simulation gives the "
+            "target about %d%% before the stop%s." % (
+                p["symbol"], p["setup"]["label"], fb["label"].lower(), _pct_word2(fb.get("delivery_net")),
+                _pct_word2(fb.get("vs_market")), ("; F&O " + fb["oi_last"]) if fb.get("oi_last") else "",
+                round((pr.get("target_first") or 0) * 100), " if the entry fills" if pr.get("conditional_on_fill") else ""))
+
+
+def _pct_word2(x):
+    return "-" if x is None else "%+.1f%%" % (x * 100)
+
+
+def _takes(ideas, horizon):
+    """{symbol: (text, engine)} for the ideas: one Gemini call, the rules text when Gemini is not available."""
+    out = {p["symbol"]: (_take_rules(p, p["order_flow"]), "rules") for p in ideas}
+    try:
+        from nsetrader import gemini, orderflow
+        if not gemini.available() or not ideas:
+            return out, "rules", ("no GEMINI_API_KEY (or Gemini is off)" if ideas else None)
+        ev = (orderflow._evidence_line(horizon) or {}).get("text")
+        items = []
+        for p in ideas:
+            pr, fb = p.get("probability") or {}, p["order_flow"]
+            items.append({"symbol": p["symbol"], "setup": p["setup"]["label"], "entry": p["entry"]["price"],
+                          "stop": p["stop"]["price"], "target": p["target"]["price"], "target_pct": p["target"]["pct"],
+                          "reward_risk": p["reward_risk"], "simulated_target_first": "%d%%" % round((pr.get("target_first") or 0) * 100),
+                          "if_entry_fills": bool(pr.get("conditional_on_fill")), "flow_window": fb["label"],
+                          "delivery_net": _pct_word2(fb.get("delivery_net")), "vs_market": _pct_word2(fb.get("vs_market")),
+                          "fo_oi": fb.get("oi_last"), "flow_reading": (fb.get("reading") or {}).get("text")})
+        prompt = ("Trade plans already computed, and what 12 years of NSE data showed about order flow for this time "
+                  "frame: %s\n%s\nOne take per symbol." % (ev, json.dumps(items, separators=(",", ":"))))
+        obj = gemini.generate_json(prompt, TAKE_SCHEMA, timeout=15.0, system=TAKE_SYSTEM)
+        for it in (obj or {}).get("items") or []:
+            sym = it.get("symbol") or ""
+            sym = sym if sym.endswith(".NS") else sym + ".NS"
+            txt = " ".join(str(it.get("take") or "").split()).replace(" will ", " may ")
+            txt = re.sub(r"[\"“”']([+\-−]?[\d.,]+%?)[\"“”']", r"\1", txt)[:320]       # 58% not "58%"
+            if sym in out and txt:
+                out[sym] = (txt, "gemini")
+        return out, "gemini", None
+    except Exception as exc:  # noqa: BLE001 - the rules text stays
+        return out, "rules", "Gemini did not answer (%s)" % str(exc)[:100]
+
+
+def _pct(x):
+    return None if x is None else round(x * 100, 2)
+
+
+def _order_flow_ideas(args, mode, sessions, period_label, universe_syms, exclude, t0):
+    """The result's "order_flow_ideas" block. Never raises; never touches the main picks."""
+    if args.get("side") == "short":
+        return {"enabled": False, "reason": "order-flow ideas are long trades; this search is for short sales"}
+    if _time.time() - t0 > ORDER_FLOW_BUDGET_S:
+        return {"enabled": False, "reason": "the main search took %d s, so the ideas were skipped" % (_time.time() - t0)}
+    try:
+        from nsetrader import orderflow
+        snap = orderflow.snapshot()
+    except Exception as exc:  # noqa: BLE001
+        return {"enabled": False, "reason": "order flow unavailable: %s" % str(exc)[:160]}
+    horizon = flow_horizon(mode, sessions)
+    label = dict((h, lab) for h, lab, _n in orderflow.HORIZONS)[horizon]
+    base = {"enabled": True, "horizon": horizon, "horizon_label": label, "session": snap.get("session"),
+            "evidence": orderflow._evidence_line(horizon), "note": ORDER_FLOW_NOTE, "picks": []}
+    cands = flow_candidates(snap, horizon, universe_syms, exclude)
+    base["candidates"] = cands
+    if not cands:
+        base["reason"] = ("no stock of your list (outside the picks above) was net bought on delivery over %s with its "
+                          "price up" % label.lower())
+        return base
+    try:
+        sub = _pick(args["capital"], args["target_pct"], args["period"], args["risk_amount"], args["risk_pct"], "custom",
+                    cands, ORDER_FLOW_IDEAS_N + 2, None, args["events"], args["workers"], args["min_rr"],
+                    live_check=args["live_check"], news=False, side="long", strategy_set="both", order_flow=False)
+    except PickError as exc:
+        base["reason"] = str(exc)
+        return base
+    except Exception as exc:  # noqa: BLE001 - the main result stands
+        base["reason"] = "the ideas could not be built (%s)" % str(exc)[:160]
+        return base
+    pool = ([sub["best"]] if sub.get("best") else []) + (sub.get("alternatives") or [])
+    ideas = [p for p in pool if p.get("eligible")][:ORDER_FLOW_IDEAS_N]
+    base["scanned"] = {"candidates": len(cands), "with_setup": (sub.get("scanned") or {}).get("with_setup"),
+                       "eligible": sum(1 for p in pool if p.get("eligible"))}
+    if not ideas:
+        base["reason"] = ("%d stocks money flowed into were checked; %s had a setup today and none cleared the bar "
+                          "(positive average after charges, reward:risk and at least a 10%% chance)" % (
+                              len(cands), base["scanned"]["with_setup"] or 0))
+        return base
+    rows = []
+    for p in ideas:
+        st = snap["stocks"][p["symbol"]]
+        w = st["windows"][horizon]
+        sec = next((x for x in snap["sectors"][horizon] if x["sector"] == st["sector"]), {})
+        p["order_flow"] = {"horizon": horizon, "label": label, "delivery_net": w.get("dnet_pct"),
+                           "vs_market": w.get("rel_dnet"), "rank_pct": w.get("rank_pct"), "price_move": w.get("ret"),
+                           "sector": st["sector"], "sector_rank": sec.get("rank"),
+                           "sectors": len(snap["sectors"][horizon]), "oi_last": orderflow.OI_WORDS.get(st.get("oi_last")),
+                           "deliv_pct_3m": st.get("deliv_pct_3m")}
+        rows.append(dict(st, **{"sector_rank_%s" % h: next((x["rank"] for x in snap["sectors"][h]
+                                                             if x["sector"] == st["sector"]), None)
+                                for h, _l, _n in orderflow.HORIZONS}))
+    readings, r_engine, _why = orderflow._readings(rows)
+    for p in ideas:
+        p["order_flow"]["reading"] = (readings.get(p["symbol"]) or {}).get(horizon)
+    takes, engine, why = _takes(ideas, horizon)
+    for k, p in enumerate(ideas):
+        p["rank"] = k + 1
+        p["take"] = {"text": takes[p["symbol"]][0], "engine": takes[p["symbol"]][1],
+                     "note": "A summary of the numbers above by %s, not advice and not a forecast." % (
+                         "Gemini" if takes[p["symbol"]][1] == "gemini" else "rules (no Gemini)")}
+    base.update(picks=ideas, engine=engine, engine_reason=why, reading_engine=r_engine)
+    return base
+
+
 # ------------------------------------------------------------------ researched strategies (docs/design/strategies.md)
 
 def _swing_setup_ids(strategy_set, warnings):
@@ -2987,6 +3165,26 @@ def format_text(res):
                 lines.append("     Live check: %s%s: %s" % ((lc.get("verdict_label") or lc.get("verdict") or "").upper(),
                                                          (" as of %s IST" % lc["as_of"][11:16]) if lc.get("as_of")
                                                          else "", (lc.get("reason") or "")[:200]))
+    fi = res.get("order_flow_ideas") or {}
+    if fi.get("enabled"):
+        lines.append("")
+        lines.append("ORDER-FLOW IDEAS · stocks money flowed into over %s" % (fi.get("horizon_label") or "").lower())
+        if not fi.get("picks"):
+            lines.append("  none: %s" % (fi.get("reason") or "nothing qualified"))
+        for p in fi.get("picks") or []:
+            pr, fb = p["probability"], p["order_flow"]
+            lines.append("  %d. %s  %s  ·  %d%% target first%s  ·  R:R %.2f" % (
+                p["rank"], p["symbol"], p["setup"]["label"], round(pr["target_first"] * 100),
+                " if filled" if pr.get("p_fill") is not None else "", p["reward_risk"]))
+            lines.append("     entry %s (%s)  stop %s  target %s  qty %s  worst case %s incl. charges" % (
+                _inr(p["entry"]["price"]), p["entry"]["type"], _inr(p["stop"]["price"]), _inr(p["target"]["price"]),
+                _num(p["position"]["qty"], 0), _inr0(p["position"]["max_loss_net"])))
+            lines.append("     flow: delivery %s (%s vs market) over %s%s; reading %s" % (
+                _pct_word2(fb.get("delivery_net")), _pct_word2(fb.get("vs_market")), fb["label"].lower(),
+                (", F&O " + fb["oi_last"]) if fb.get("oi_last") else "", (fb.get("reading") or {}).get("text") or "-"))
+            lines.append("     take (%s): %s" % (p["take"]["engine"], p["take"]["text"]))
+        if fi.get("evidence"):
+            lines.append("  measured: %s" % fi["evidence"]["text"])
     if res.get("warnings"):
         lines.append("")
         lines.append("Warnings")
