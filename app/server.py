@@ -347,8 +347,16 @@ def parse_pick_request(body):
     if not isinstance(smc_filter, bool):
         raise InputError("smc_filter", "smc_filter must be true or false.")
     side = parse_side_field(body.get("side"), period)
+    # docs/design/strategies.md: which swing setups run ("top5" researched strategies by default)
+    strategies = str(body.get("strategies") or "top5").strip().lower()
+    if strategies not in STRATEGY_SETS:
+        raise InputError("strategies", "Swing setups must be one of: %s." % ", ".join(STRATEGY_SETS))
     return {"capital": capital, "pct": pct, "period": period, "risk_amount": risk_amount, "risk_pct": risk_pct,
-            "universe": universe, "symbols": symbols, "smc_filter": smc_filter, "side": side}
+            "universe": universe, "symbols": symbols, "smc_filter": smc_filter, "side": side,
+            "strategies": strategies}
+
+
+STRATEGY_SETS = ("top5", "classic", "both")
 
 
 SIDES = ("long", "short", "both")
@@ -701,6 +709,12 @@ def run_real_pick(job, params):
             except (TypeError, ValueError):
                 pass
         extra.update(_side_extra(picker, params))
+        try:
+            import inspect
+            if "strategy_set" in inspect.signature(picker.pick).parameters:
+                extra["strategy_set"] = params.get("strategies") or "top5"
+        except (TypeError, ValueError):
+            pass
         result = picker.pick(capital=params["capital"], target_pct=params["pct"], period=params["period"],
                              risk_amount=params["risk_amount"], risk_pct=params["risk_pct"], universe=universe,
                              symbols=params["symbols"], progress=progress, **extra)
