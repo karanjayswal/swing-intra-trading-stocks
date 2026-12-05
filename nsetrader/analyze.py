@@ -104,17 +104,21 @@ WEIGHTS = {
 # with the odds and the analysts, a half-year and longer with the filings and the analysts, the general view with
 # the odds, then the levels and the filings
 CARD_ORDER = {
-    "near": ("verdict", "odds", "chart", "technical", "news", "analysts", "outlook", "big_money", "fundamentals"),
-    "mid": ("verdict", "odds", "analysts", "outlook", "chart", "technical", "fundamentals", "news", "big_money"),
-    "long": ("verdict", "fundamentals", "analysts", "big_money", "outlook", "odds", "chart", "technical", "news"),
-    "general": ("verdict", "odds", "outlook", "fundamentals", "analysts", "chart", "technical", "news", "big_money"),
+    "near": ("verdict", "odds", "chart", "technical", "order_flow", "news", "analysts", "outlook", "big_money",
+             "fundamentals"),
+    "mid": ("verdict", "odds", "analysts", "outlook", "chart", "technical", "order_flow", "fundamentals", "news",
+            "big_money"),
+    "long": ("verdict", "fundamentals", "analysts", "big_money", "order_flow", "outlook", "odds", "chart", "technical",
+             "news"),
+    "general": ("verdict", "odds", "outlook", "fundamentals", "analysts", "chart", "technical", "order_flow", "news",
+                "big_money"),
 }
 HORIZON_KIND = {GENERAL: "general", "1d": "near", "1w": "near", "2w": "near", "1m": "mid", "3m": "mid",
                 "6m": "long", "1y": "long", "3y": "long", "5y": "long"}
 # the DESIGN §10.3 top-level keys, in order
 KEYS = ("ok", "kind", "generated_at", "query", "symbol", "name", "industry", "isin", "alternatives", "price",
         "market", "timeframe", "summary", "odds", "technical", "smc", "fundamentals", "news", "big_money", "analysts", "outlook",
-        "verdict", "warnings", "data", "disclaimer")
+        "order_flow", "verdict", "warnings", "data", "disclaimer")
 DISCLAIMER = ("Educational tool, not investment advice. Not a SEBI-registered adviser. Data is delayed and "
               "unofficial. Probabilities are measured from past prices, not promises.")
 HONESTY = ("The probabilities come from price history only; the verdict adds the other pillars but never changes "
@@ -131,7 +135,7 @@ INTRADAY_LOOKBACK_DAYS = 120        # = smc.MTF_LOOKBACK["15m"]: 60m is built fr
 INDEX = "NIFTY 50"
 DEFAULT_PCT = 5.0                   # the question the page asks when the user gave no target
 TIMEOUTS = {"prices": 45.0, "index": 20.0, "intraday": 30.0, "events": 12.0, "fundamentals": 50.0,
-            "news": 30.0, "big_money": 30.0, "final": 15.0, "analysts": 35.0, "summary": 25.0}
+            "news": 30.0, "big_money": 30.0, "final": 15.0, "analysts": 35.0, "summary": 25.0, "order_flow": 40.0}
 UNLISTED_PRICES_WAIT = 15.0        # seconds to wait for the prices of a .NS symbol missing from NSE's list
 NEWS_MIN_STORIES = 2                # method doc §5.2: news needs >= 2 clusters
 FUND_MIN_COVERAGE = 50
@@ -785,7 +789,7 @@ def _analyze(q, pct, hz, progress, timeouts):
     prog("Search", 1, 1, "%s (%s)" % (short, sym))
 
     pillar_mods = {}
-    for mod in ("fundamentals", "newsscore", "bigmoney", "smc", "analysts", "stocksummary"):
+    for mod in ("fundamentals", "newsscore", "bigmoney", "smc", "analysts", "stocksummary", "orderflow"):
         try:
             pillar_mods[mod] = __import__("nsetrader." + mod, fromlist=[mod])
         except Exception as exc:  # noqa: BLE001 - a broken pillar module must not take the page down
@@ -856,6 +860,11 @@ def _analyze(q, pct, hz, progress, timeouts):
         an_mod = pillar_mods["analysts"]
         an_t = _Task("analysts", lambda: an_mod.analysts(sym, name=name, last_price=last, broker_calls=_et_calls,
                                                          budget_s=max(5.0, T["analysts"] - 8.0)))
+
+    # order flow (docs/design/orderflow.md): beside the verdict, it never votes or changes a probability
+    of_t = None
+    if pillar_mods["orderflow"] is not None and not _fixture_only():
+        of_t = _Task("order_flow", pillar_mods["orderflow"].stock_block, sym)
 
     # ---- Technical + SMC (SMC first: the technical score reads its daily structure)
     prog("Technical", 0, 1, "Trend, momentum, relative strength, SMC structure, volume")
@@ -970,6 +979,15 @@ def _analyze(q, pct, hz, progress, timeouts):
     timings["analysts"] = (an_t.elapsed if an_t is not None and an_t.elapsed is not None else
                            (time.time() - an_t.t0 if an_t else 0.0))
 
+    # ---- Order flow (beside the verdict: it does not vote)
+    of_b = _await(of_t, T["order_flow"], prog, "Order flow", "NSE delivery, F&O open interest and 1-minute delta",
+                  t_start) if of_t is not None else None
+    if of_b is None:
+        of_b = (_task_unavailable(of_t, "order flow", T["order_flow"]) if of_t is not None else
+                _unavailable("order flow is not read with offline fixtures" if _fixture_only() else
+                             "the order-flow module is not available"))
+    timings["order_flow"] = (time.time() - of_t.t0) if of_t else 0.0
+
     # ---- Levels and long term (beside the verdict: it does not vote)
     try:
         outlook_b = outlook_block(daily, index, price, tech, fund, an)
@@ -1053,7 +1071,8 @@ def _analyze(q, pct, hz, progress, timeouts):
         "ok": True, "kind": "analysis", "generated_at": gen, "query": q, "symbol": sym, "name": name,
         "industry": industry, "isin": isin, "alternatives": res.get("alternatives") or [],
         "price": price, "market": st, "timeframe": tf, "summary": summ, "odds": odds_block, "technical": tech, "smc": smc_out,
-        "fundamentals": fund, "news": news, "big_money": big, "analysts": an, "outlook": outlook_b, "verdict": v,
+        "fundamentals": fund, "news": news, "big_money": big, "analysts": an, "outlook": outlook_b,
+        "order_flow": of_b, "verdict": v,
         "warnings": _dedupe(warnings), "data": dblock, "disclaimer": DISCLAIMER,
     }
     return {k: result[k] for k in KEYS}
