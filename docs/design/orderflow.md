@@ -107,3 +107,40 @@ lines and a bull / bear board (2026-12-05). The research and its numbers are in 
   session, and the 1-minute delta covers the live session.
 - **Gemini isn't tested:** its readings are not backtested (it could know history), which is one more reason they
   sit beside the measured evidence and never change a number.
+
+## 5. Find a trade: order-flow ideas (2026-12-05)
+
+The owner asked for Find a trade to use order flow and Gemini to suggest trades. They chose a separate idea list (the
+best pick and the alternatives unchanged) and a short Gemini take per trade, not Gemini choosing the trades.
+
+- **`picker.pick(..., order_flow=None)`**:
+  - on by default, off under offline fixtures alone or `$NSETRADER_PICK_ORDERFLOW=0`; CLI `--no-order-flow`;
+  - adds `order_flow_ideas`.
+  - Long trades only (a short search has none). Skipped when the main search already took
+    `ORDER_FLOW_BUDGET_S` (150 s), so it fits Vercel's limit.
+- **Window** (`flow_horizon`): the latest session for intraday or up to 2 sessions, 3 sessions up to 10, 3 months
+  beyond.
+- **Candidates** (`flow_candidates`, at most 40):
+  - stocks of the searched list, minus the main picks, with positive delivery buying vs the market over the
+    window and a price move that is not negative;
+  - those in the window's top 5 bought sectors come first, then by buying.
+- **Plans:** the candidates go through the same `_pick` pipeline (classic setups and the five strategies, the
+  same sizing, simulation, live check and eligibility; news off). Up to `ORDER_FLOW_IDEAS_N` (3) ELIGIBLE plans
+  become ideas, numbered 1..3. With none, `reason` says how many were checked, had a setup and qualified.
+- **Each idea** is a Pick (DESIGN §6.1) plus:
+  - `order_flow` {horizon, label, delivery_net, vs_market, rank_pct, price_move, sector, sector_rank, sectors,
+    oi_last, deliv_pct_3m, reading};
+  - `take` {text, engine "gemini" | "rules", note}. One Gemini call (`TAKE_SYSTEM`: only the given numbers, never
+    "will", no advice, no new targets, numbers without quote marks) or the rules sentence.
+- **Block:** {enabled, horizon, horizon_label, session, evidence, note, candidates, scanned {candidates,
+  with_setup, eligible}, picks, engine, engine_reason, reading_engine, reason?}. `format_text` prints
+  "ORDER-FLOW IDEAS".
+- **UI:** a card after the candidates list in Find a trade ("Order-flow ideas · stocks money flowed into over
+  …"), one row per idea:
+  - entry, stop, target, quantity, worst case;
+  - the order flow with its reading;
+  - Gemini's take, and the measured evidence.
+- **Honesty:** choosing stocks by flow is not a proven edge. Short windows showed no usable link, and 3 months a
+  weak one. The odds are the simulation's. The ideas never change the best pick, the alternatives, a score or a
+  probability; `tests/test_picker_orderflow.py` checks that the main result is identical with the ideas on and off.
+
