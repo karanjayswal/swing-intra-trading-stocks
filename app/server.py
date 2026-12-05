@@ -93,6 +93,8 @@ SEARCH_LIMIT_MAX = 20
 NEWS_TTL_S = 10 * 60                # GET /api/news is cached in the server for 10 minutes
 HEATMAP_TTL_OPEN_S = 120            # GET /api/heatmap and /api/us-heatmap: cached 2 minutes in a session,
 HEATMAP_TTL_CLOSED_S = 15 * 60      # 15 minutes otherwise (docs/design/heatmap.md §7)
+ORDERFLOW_TTL_OPEN_S = 300           # GET /api/orderflow: 5 minutes in a session (1-minute bars move),
+ORDERFLOW_TTL_CLOSED_S = 30 * 60      # 30 minutes otherwise (docs/design/orderflow.md)
 HEATMAP_UNIVERSES = ("nifty50", "nifty100", "nifty200", "nifty500")
 US_HEATMAP_UNIVERSES = ("sp100", "us500")
 HEATMAP_PERIODS = ("1d", "1w", "1m", "3m", "6m", "ytd", "1y")
@@ -1808,6 +1810,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_heatmap(query, "in")
         if path == "/api/us-heatmap" and method in ("GET", "HEAD"):
             return self.api_heatmap(query, "us")
+        if path == "/api/orderflow" and method in ("GET", "HEAD"):
+            return self.api_orderflow(query)
+        if path == "/api/orderflow/board" and method in ("GET", "HEAD"):
+            return self.api_orderflow(query, board=True)
         if path == "/api/holdings" or path.startswith("/api/holdings/"):
             return self.route_holdings(method, path, query)
         if path == "/api/us-holdings" or path.startswith("/api/us-holdings/"):
@@ -1819,7 +1825,8 @@ class Handler(BaseHTTPRequestHandler):
                     raise ApiError(405, "Use POST for %s." % name)
                 return fn(query)
         if path in ("/api/status", "/api/chart", "/api/holidays", "/api/ticker", "/api/search", "/api/news",
-                    "/api/us-status", "/api/us-search", "/api/heatmap", "/api/us-heatmap") or path.startswith("/api/job/"):
+                    "/api/us-status", "/api/us-search", "/api/heatmap", "/api/us-heatmap",
+                    "/api/orderflow", "/api/orderflow/board") or path.startswith("/api/job/"):
             raise ApiError(405, "Method not allowed.")
         raise ApiError(404, "Unknown API path %s." % path[:60])
 
@@ -2439,6 +2446,51 @@ class Handler(BaseHTTPRequestHandler):
                     doc = dict(hit[1], stale=True)
                 else:
                     entry["hit"] = (time.time(), doc)
+                cached = False
+            else:
+                doc, cached = hit[1], True
+        doc = dict(doc)
+        doc["mock"] = False
+        doc["cached"] = cached
+        return self.send_json(200, doc)
+
+    def api_orderflow(self, query, board=False):
+        """GET /api/orderflow (docs/design/orderflow.md): sectors ranked by buying for today, 3 days and 3 months, the
+        most-bought stocks inside the top sectors and a reading per time frame. GET /api/orderflow/board: market
+        depth, the sector flow lines and the bull / bear board of the F&O stocks. One shared build at a time each,
+        cached."""
+        if self.server.mock:
+            path = os.path.join(MOCK_DIR, "orderflow_board.json" if board else "orderflow.json")
+            if not os.path.isfile(path):
+                raise ApiError(404, "The mock server has no order-flow sample; start without --mock for live data.")
+            doc = read_json_file(path)
+            doc["mock"] = True
+            doc["cached"] = False
+            return self.send_json(200, doc)
+        mod = require_module("orderflow", "Order flow")
+        market = optional_module("market")
+        srv = self.server
+        key = "board" if board else "view"
+        if getattr(srv, "orderflow_locks", None) is None:
+            srv.orderflow_locks = {"board": threading.Lock(), "view": threading.Lock()}
+            srv.orderflow_hits = {"board": None, "view": None}
+        with srv.orderflow_locks[key]:
+            try:
+                is_open = market is not None and market.session_status().get("state") in ("open", "pre_open")
+            except Exception:
+                is_open = True
+            ttl = ORDERFLOW_TTL_OPEN_S if is_open else ORDERFLOW_TTL_CLOSED_S
+            hit = srv.orderflow_hits[key]
+            if hit is None or time.time() - hit[0] > ttl:
+                try:
+                    doc = clean_json(mod.live_board() if board else mod.market_view())
+                except Exception as exc:
+                    traceback.print_exc()
+                    if hit is None:
+                        raise ApiError(502, "Order flow could not be built: %s: %s" % (type(exc).__name__, exc))
+                    doc = dict(hit[1], stale=True)
+                else:
+                    srv.orderflow_hits[key] = (time.time(), doc)
                 cached = False
             else:
                 doc, cached = hit[1], True
