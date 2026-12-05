@@ -531,7 +531,8 @@ class FixtureTest(unittest.TestCase):
         with mock.patch.dict(os.environ, _env("2026-11-24 10:00")):
             os.environ.pop("NSETRADER_PROVIDERS", None)
             cls.swing = picker.pick(500000, 8, "2w", risk_amount=30000,
-                                    symbols=["M&M.NS", "LT.NS", "TCS.NS", "RELIANCE.NS"], events=False)
+                                    symbols=["M&M.NS", "LT.NS", "TCS.NS", "RELIANCE.NS"], events=False,
+                                    strategy_set="classic")     # the classic swing setups (DESIGN §4.6)
 
     def _picks(self, res):
         return ([res["best"]] if res["best"] else []) + res["alternatives"]
