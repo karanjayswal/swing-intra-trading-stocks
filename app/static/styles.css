@@ -2661,3 +2661,19 @@ td.ho-tbl__err svg { display: inline-block; vertical-align: -3px; margin-right: 
 .of-item__gap { font-size: 11.5px; color: var(--ink-3); margin: 0; }
 .of-group { margin-top: 14px; }
 .of-read small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.4; max-width: 34ch; }
+
+/* Find a trade: order-flow ideas (docs/design/orderflow.md §5) */
+.fideas__sub { font-size: 12.5px; margin: 4px 0 12px; line-height: 1.45; }
+.fideas__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.fidea { border: 1px solid var(--hairline); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.fidea__head { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; }
+.fidea__rank { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--hairline); }
+.fidea__sym { font-weight: 750; font-size: 14.5px; }
+.fidea__name { font-size: 12px; color: var(--ink-3); }
+.fidea__p { margin-left: auto; font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.fidea__lvls { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.fidea__lvls small { color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; font-size: 10.5px; }
+.fidea__flow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12.5px; color: var(--ink-2); }
+.fidea__take { margin: 0; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.fideas__ev { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; color: var(--ink-3); margin: 12px 0 0; line-height: 1.45; }
+.fideas__ev svg { width: 14px; height: 14px; flex: none; margin-top: 2px; }
