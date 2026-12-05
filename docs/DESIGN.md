@@ -8,7 +8,8 @@ The detailed references for the 2026-12-01 additions live in `docs/design/`: [da
 [holdings.md](design/holdings.md) (anonymous portfolios with a view on every holding, 2026-12-03),
 [news.md](design/news.md) (one news source, Gemini sentiment, news picks), [us.md](design/us.md) (US stocks) and
 [shorts-zones.md](design/shorts-zones.md) (intraday short sales and the zones on every pick, 2026-12-01) and
-[strategies.md](design/strategies.md) (the researched swing strategies, the swing default since 2026-12-05);
+[strategies.md](design/strategies.md) (the researched swing strategies, the swing default since 2026-12-05) and
+[orderflow.md](design/orderflow.md) (order flow: sectors and stocks being bought or sold, 2026-12-05);
 the sections below carry their contract text.
 
 ## 1. What the product does
@@ -1751,3 +1752,17 @@ top five by default (`pick(..., strategy_set="top5" | "classic" | "both")`, §5)
 sizing, simulation, eligibility and ranking as every setup. Each strategy pick carries `strategy`: the research
 numbers and the stock's own record for the user's % and period (reliable / unreliable / too few / no record), a count
 of past signals, never a probability; it never changes a probability or the ranking (§6.1 keys in strategies.md §4).
+
+## 16. Order flow (added 2026-12-05; contract: docs/design/orderflow.md)
+
+`nsetrader/orderflow.py` reads order flow from free NSE data (no free source has each trade's side): bulk volume
+classification on the bhavcopy's daily bars and on Moneycontrol's 1-minute bars, the same sign on NSE's delivered
+value (the main buying measure), F&O open-interest states from `combineoi`, the latest bulk / block deals and the
+FII / DII figures. Windows: the latest session, 3 sessions, 63 sessions. Sectors are NSE's NIFTY 500 industries,
+"vs market" removes the market-wide tilt. The Analyze result gains `order_flow` (a card after the technical card; it
+does not vote in the verdict). The "Order flow" tab (`#orderflow`, `app/static/orderflow.js`) shows market depth,
+sector flow lines and a bull / bear board of the F&O stocks (`GET /api/orderflow/board`, `orderflow.live_board`)
+and the most-bought sectors and stocks per time frame (`GET /api/orderflow`). Each stock gets a reading per time frame from Gemini (given the measured 12-year
+evidence, `nsetrader/data/orderflow_research.json`) or transparent rules: "Leans positive / negative (weak /
+moderate)" or "Unclear", never a forecast, a probability or "will", and it never changes the odds, the verdict or the
+picker's ranking.
