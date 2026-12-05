@@ -92,6 +92,7 @@ the risk.
 | most they can lose if the stop hits | `--risk` | rupees: `30000`, `30k`, `"Rs 30,000"`, `"₹30,000"`; or percent: `1%` | 1% of capital if they do not care |
 | list (optional) | `--universe` / `--symbols` | `nifty50`, `nifty100`, `nifty200` (default), `nifty500`, `all`; or `.NS` symbols | NIFTY 200 |
 | side (optional) | `--side` | `long`, `short` (intraday only), `both` | long; ask only if they mention shorting or "falling stocks" |
+| swing setups (optional) | `--strategies` | `top5` (the 5 most reliable researched strategies), `classic` (the classic setups), `both` | top5; swing only |
 
 Rupees win if both a rupee and a percent risk are given. A risk above 10% of
 the capital is allowed but the result warns about it; repeat that warning.
@@ -164,14 +165,26 @@ Read these keys (DESIGN.md §6.1): `mode`, `horizon`, `best`, `alternatives`,
     (`news.engine`: Gemini or the lexicon, `news.note`). A "News check"
     warning means the headlines read clearly bearish. News never changes the
     odds or the ranking.
-12. **Alternatives**: one line each from `alternatives` (symbol, setup,
+12. **Strategy record** (swing, when `strategy` is set): the strategy that
+    fired (`strategy.number`, `strategy.name`, its place in the top five),
+    its research numbers on NIFTY 50 since 2015 (`strategy.research`: trades,
+    won, average R after charges with its own exits, random entry with the
+    same exits) and its record on this stock for the user's % and period
+    (`strategy.summary`, `strategy.verdict`: reliable / unreliable / too few
+    / no record). Say it is a count of past signals with the strategy's own
+    stop on today's index members (survivorship), **not a probability**; it
+    never changes the odds or the ranking. The result's
+    `strategies.reliable_picks` lists the picks with a reliable record; if a
+    pick says `strategy.filled`, say that strategy is in the top five only to
+    fill it. Research: docs/research/swing-strategies.md.
+13. **Alternatives**: one line each from `alternatives` (symbol, setup,
     entry / stop / target, `probability.target_first`, `duration.eta_label`,
-    `reward_risk`).
-13. **Warnings**: every item in `best.warnings` and the top-level
+    `reward_risk`, and the strategy verdict when there is one).
+14. **Warnings**: every item in `best.warnings` and the top-level
     `warnings` (holiday, next-session plan, stretch target, budget above 10%,
     regime). If the top-level warnings say the target is a stretch, give the
     realistic % (`realistic_target_pct`).
-14. **The disclaimer**, verbatim from `disclaimer`.
+15. **The disclaimer**, verbatim from `disclaimer`.
 
 If `best` is null, say `no_pick_reason` in one sentence (it may say that
 today's prices invalidated the candidates that qualified), show the closest
