@@ -2557,6 +2557,7 @@
     }
     if (/^news$/i.test(raw)) return { tab: "news", arg: "" };
     if (/^us$/i.test(raw)) return { tab: "us", arg: "" };
+    if (/^orderflow$/i.test(raw)) return { tab: "orderflow", arg: "" };
     const hm = /^heatmap(?:\/(us|in))?(?:\/sector\/(.+))?$/i.exec(raw);
     if (hm) {
       let sec = hm[2] || "";
@@ -2579,6 +2580,7 @@
     news: { el: "#news-tab", skip: "#nw-main", skipText: "Skip to the news", title: "News · NSE Stock Finder" },
     us: { el: "#us-tab", skip: "#us-results", skipText: "Skip to the US results", title: "US stocks · NSE Stock Finder" },
     heatmap: { el: "#heatmap-tab", skip: "#hm-body", skipText: "Skip to the heat map", title: "Heat map · NSE Stock Finder" },
+    orderflow: { el: "#orderflow-tab", skip: "#of-body", skipText: "Skip to the order flow", title: "Order flow · NSE Stock Finder" },
     holdings: { el: "#holdings-tab", skip: "#holdings-tab", skipText: "Skip to the holdings", title: "Holdings · NSE Stock Finder" },
   };
   function showTab(tab) {
@@ -2606,6 +2608,9 @@
     } else if (r.tab === "heatmap") {
       if (window.NSEHeatmap) window.NSEHeatmap.show(changed, r.arg);
       else { const v = $(TAB_INFO.heatmap.el); if (v) v.replaceChildren(h("p", { class: "muted", style: { padding: "24px" }, text: "This screen did not load (static/heatmap.js)." })); }
+    } else if (r.tab === "orderflow") {
+      if (window.NSEOrderflow) window.NSEOrderflow.show(changed);
+      else { const v = $(TAB_INFO.orderflow.el); if (v) v.replaceChildren(h("p", { class: "muted", style: { padding: "24px" }, text: "This screen did not load (static/orderflow.js)." })); }
     } else if (r.tab === "holdings") {
       if (window.NSEHoldings) window.NSEHoldings.show(changed, r.arg);
       else { const v = $(TAB_INFO.holdings.el); if (v) v.replaceChildren(h("p", { class: "muted", style: { padding: "24px" }, text: "This screen did not load (static/holdings.js)." })); }
