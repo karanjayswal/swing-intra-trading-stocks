@@ -1136,6 +1136,7 @@
       S.focus = -1;
       const blocks = [metaStrip(r), resultBanners(r), liveBanner(r), noResultCard(r)];
       if (S.picks.length) blocks.push(altsCard(r, true));
+      blocks.push(ideasCard(r));
       blocks.push(h("div", { id: "focus-slot", class: "focus-slot" }));
       setView(blocks);
       if (S.picks.length) focusPick(0, false);      // the closest candidate's full plan, marked not recommended
@@ -1143,6 +1144,7 @@
     } else {
       const blocks = [metaStrip(r), resultBanners(r), liveBanner(r), h("div", { id: "focus-slot", class: "focus-slot" })];
       if (S.picks.length > 1) blocks.push(altsCard(r, false));
+      blocks.push(ideasCard(r));
       setView(blocks);
       focusPick(0, false);
       const b = r.best;
@@ -2122,6 +2124,48 @@
   }
 
   // ------------------------------------------------------------------ alternatives
+  // ------------------------------------------------------------------ order-flow ideas (docs/design/orderflow.md §5)
+  function ideasCard(r) {
+    const fi = r.order_flow_ideas;
+    if (!fi || !fi.enabled) return null;
+    const pc = (x) => ok(x) ? (x >= 0 ? "+" : "−") + nf(1).format(Math.abs(x * 100)) + "%" : "—";
+    const chip = (rd) => {
+      if (!rd) return null;
+      const tone = rd.direction === "positive" ? "up" : rd.direction === "negative" ? "down" : "flat";
+      return h("span", { class: "sent sent--" + tone, title: (rd.engine === "gemini" ? "Gemini's reading" : "Rules reading") + ": " + (rd.reason || "") },
+        icon(tone === "up" ? "up" : tone === "down" ? "down" : "minus"), rd.text || "Unclear");
+    };
+    const row = (p) => {
+      const pr = p.probability || {};
+      const fb = p.order_flow || {};
+      const pos = p.position || {};
+      const tf = Math.round((pr.target_first || 0) * 100);
+      return h("li", { class: "fidea" },
+        h("div", { class: "fidea__head" },
+          h("span", { class: "fidea__rank", text: String(p.rank) }),
+          h("a", { class: "fidea__sym", href: "#analyze/" + encodeURIComponent(p.symbol), title: "Open the analysis of " + p.symbol, text: baseSym(p.symbol) }),
+          h("span", { class: "fidea__name", text: p.name || "" }),
+          h("span", { class: "badge", text: p.setup ? p.setup.label : "" }),
+          h("span", { class: "fidea__p" }, h("b", { text: tf + "%" }), " target first" + (pr.conditional_on_fill ? " if filled" : "") + " · R:R " + nf(2).format(p.reward_risk || 0))),
+        h("div", { class: "fidea__lvls" },
+          h("span", null, h("small", { text: "Entry " }), h("b", { text: inr(p.entry.price) }), " " + (p.entry.type === "stop" ? "(buy above)" : "(near the close)")),
+          h("span", null, h("small", { text: "Stop " }), h("b", { class: "down", text: inr(p.stop.price) }), " " + pctTxt(p.stop.pct)),
+          h("span", null, h("small", { text: "Target " }), h("b", { class: "up", text: inr(p.target.price) }), " " + pctTxt(p.target.pct)),
+          h("span", null, h("small", { text: "Qty " }), h("b", { text: nf(0).format(pos.qty || 0) })),
+          h("span", null, h("small", { text: "Worst case " }), h("b", { text: inr(pos.max_loss_net, 0) }), " incl. charges")),
+        h("div", { class: "fidea__flow" },
+          h("span", { text: "Order flow over " + (fb.label || "").toLowerCase() + ": delivery " + pc(fb.delivery_net) + " (" + pc(fb.vs_market) + " vs market)" + (fb.oi_last ? " · F&O " + fb.oi_last : "") + " " }),
+          chip(fb.reading)),
+        p.take ? h("p", { class: "fidea__take" }, h("b", { text: (p.take.engine === "gemini" ? "Gemini's take: " : "Summary: ") }), h("span", { text: p.take.text }), h("small", { class: "muted", text: " " + p.take.note })) : null);
+    };
+    return h("section", { class: "card block fideas", "aria-labelledby": "fideas-title" },
+      h("div", { class: "fideas__head" },
+        h("h3", { class: "section-title", id: "fideas-title", text: "Order-flow ideas · stocks money flowed into over " + (fi.horizon_label || "").toLowerCase() }),
+        h("p", { class: "muted fideas__sub", text: "Full trade plans built the same way as the picks above, from the stocks of your list that were net bought on NSE delivery over the time frame that fits your period. The odds are the simulation's; the order flow and the take never change them." })),
+      (fi.picks || []).length ? h("ol", { class: "fideas__list" }, fi.picks.map(row)) : h("p", { class: "muted", text: "No idea this time: " + (fi.reason || "nothing qualified") + "." }),
+      fi.evidence ? h("p", { class: "fideas__ev" }, icon("info"), h("span", { text: "Measured: " + fi.evidence.text + " " + (fi.note || "") })) : null);
+  }
+
   function altsCard(r, closest) {
     const picks = S.picks;
     const intraday = r.mode === "intraday";
