@@ -147,6 +147,7 @@ from datetime import date, time, timedelta
 from nsetrader import DISCLAIMER, costs, data, market, setups, simulate, symbols
 from nsetrader import indicators as ind
 from nsetrader import smc
+from nsetrader import strategies as _strategies
 
 __all__ = ["pick", "format_text", "plan_json", "write_plan", "parse_period", "parse_money", "parse_risk",
            "parse_pct", "parse_side", "PickError", "STAGES", "SIM_TOP", "MIN_P_HIT", "MIN_RR", "STRETCH_P", "SIDES"]
@@ -198,6 +199,10 @@ SWING_SHORT_REASON = ("Short selling is intraday only: NSE cash-market shares ca
                       "goes to NSE's auction with a penalty, and this tool uses no F&O or leverage. Choose the "
                       "intraday period for a short, or side long for a swing trade.")
 
+STRATEGY_SETS = ("top5", "classic", "both")
+STRATEGY_SET_WORDS = {"top5": "the 5 most reliable researched strategies", "classic": "the classic setups",
+                      "both": "the classic setups and the 5 most reliable researched strategies"}
+
 _NOW_LOCK = threading.RLock()
 
 
@@ -217,6 +222,17 @@ def parse_side(side, mode=None):
         raise PickError("side must be long, short or both, not %r" % (side,))
     if v == "short" and mode == "swing":
         raise PickError(SWING_SHORT_REASON)
+    return v
+
+
+def parse_strategy_set(value):
+    """"top5" (default: the five most reliable strategies of docs/research/swing-strategies.md) | "classic" (the
+    classic swing setups of DESIGN §4.6) | "both" -> the set. Swing only; intraday ignores it."""
+    v = str(value if value not in (None, "") else "top5").strip().lower().replace(" ", "").replace("-", "")
+    v = {"top": "top5", "top5strategies": "top5", "strategies": "top5", "researched": "top5", "setups": "classic",
+         "builtin": "classic", "all": "both", "classic+top5": "both"}.get(v, v)
+    if v not in STRATEGY_SETS:
+        raise PickError("strategies must be top5, classic or both, not %r" % (value,))
     return v
 
 
@@ -1236,6 +1252,12 @@ def _short_warnings(c, ctx):
 def _pick_warnings(c, ctx):
     st = c["setup"]
     out = []
+    sb = c.get("strategy_block")
+    if sb and sb.get("verdict") == "unreliable":
+        out.append("Strategy record: %s (with the strategy's own stop, %s)." % (sb["label"], sb.get("window") or ""))
+    if sb and sb.get("filled"):
+        out.append("%s is in the top five only to fill it: on NIFTY 50 it did not beat random entry with the same "
+                   "exits (docs/research/swing-strategies.md)." % sb["name"])
     short = _is_short(c)
     rr = (c["target"] - c["entry"]) / (c["entry"] - c["stop"])
     if rr < 1.0:
@@ -1319,6 +1341,12 @@ def _signals(c, ctx):
                     "ok": beyond})
     sig.append({"name": "Market regime", "value": "NIFTY 50 %s" % ctx["regime"]["trend"],
                 "ok": ctx["regime"]["trend"] == ("down" if short else "up")})
+    sb = c.get("strategy_block")
+    if sb:
+        # docs/design/strategies.md: the stock's own record, in the existing checklist (a past count, not a probability)
+        sig.append({"name": "Strategy record", "value": "%s%s" % (VERDICT_WORDS.get(sb.get("verdict"), ""),
+                                                                 sb.get("summary") or sb.get("label") or "-"),
+                    "ok": bool(sb.get("reliable"))})
     return sig
 
 
@@ -1340,6 +1368,15 @@ def _reasons(c, ctx):
     out.append("Simulation: %d%% of %s paths reach %s before %s %s; %d%% hit the stop first."
                % (round(sim["p_target"] * 100), "{:,}".format(sim["n"]), _inr(c["target"]), _inr(c["stop"]), span,
                   round(sim["p_stop"] * 100)))
+    sb = c.get("strategy_block")
+    if sb:
+        rr = sb.get("research") or {}
+        out.append("Strategy research: #%02d %s is %s of the 5 most reliable of 23 strategies tested on NIFTY 50 since "
+                   "%s (%s trades with its own exits, %s won, average %s R after charges; random entry with the same "
+                   "exits %s R). The stock's record is a count of past signals, not a probability." % (
+                       sb["number"], sb["name"], ("no. %d" % sb["top5_rank"]) if sb.get("top5_rank") else "not one",
+                       (rr.get("since") or "2015")[:4], _num(rr.get("trades") or 0, 0), _pct_word(rr.get("win_rate")),
+                       _fmt_r(rr.get("avg_r") or 0), _fmt_r(rr.get("random_entry_avg_r") or 0)))
     return out
 
 
@@ -1508,6 +1545,7 @@ def _pick_dict(c, rank, ctx):
         "chart": {"interval": "1d" if ctx["mode"] == "swing" else "5m",
                   "levels": {"entry": e, "stop": s, "target": t, "ta_target": st.ta_target}},
         "smc": c.get("smc") or smc.pick_block(None),
+        "strategy": c.get("strategy_block"),
         "live_check": c.get("live_summary"),
         "news": c.get("news_block"),
         "plan_meta": {"setup_meta": _jsonable(st.meta), "opening_range": c.get("opening_range"),
@@ -1837,8 +1875,10 @@ def _finish_news(handle, final, ctx):
 
 def pick(capital, target_pct, period, risk_amount=None, risk_pct=None, universe="nifty200", symbols=None,
          top=5, now=None, progress=None, *, events=None, workers=None, min_rr=None, smc_filter=False,
-         live_check=None, news=None, side="long"):
+         live_check=None, news=None, side="long", strategy_set=None):
     """The best NSE trade plan for the inputs; the shape is DESIGN.md §6.1. Raises PickError on bad input.
+    strategy_set (swing only, docs/design/strategies.md): "top5" (default) runs the five most reliable strategies
+    of the swing-strategies research as the setups, "classic" the classic swing setups, "both" all of them.
     min_rr (default MIN_RR = 1.0) is the lowest reward:risk the best pick may have. smc_filter=True: only a
     candidate whose SMC bias is bullish can be the best pick (a preference, not an edge; DESIGN §10.7).
     live_check: re-read the picks against today's session (module docstring; None = on unless offline fixtures
@@ -1854,14 +1894,15 @@ def pick(capital, target_pct, period, risk_amount=None, risk_pct=None, universe=
             try:
                 return pick(capital, target_pct, period, risk_amount, risk_pct, universe, symbols, top, None,
                             progress, events=events, workers=workers, min_rr=min_rr, smc_filter=smc_filter,
-                            live_check=live_check, news=news, side=side)
+                            live_check=live_check, news=news, side=side, strategy_set=strategy_set)
             finally:
                 if old is None:
                     os.environ.pop("NSETRADER_NOW", None)
                 else:
                     os.environ["NSETRADER_NOW"] = old
     return _pick(capital, target_pct, period, risk_amount, risk_pct, universe, symbols, top, progress, events,
-                 workers, min_rr, smc_filter=bool(smc_filter), live_check=live_check, news=news, side=side)
+                 workers, min_rr, smc_filter=bool(smc_filter), live_check=live_check, news=news, side=side,
+                 strategy_set=strategy_set)
 
 
 def _universe(universe, syms):
@@ -1887,13 +1928,17 @@ def _universe(universe, syms):
 
 
 def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, top, progress, events, workers,
-          min_rr=None, smc_filter=False, live_check=None, news=None, side="long"):
+          min_rr=None, smc_filter=False, live_check=None, news=None, side="long", strategy_set=None):
     t0 = _time.time()
     capital, pct, risk_amount, risk_pct = _validate(capital, target_pct, risk_amount, risk_pct)
     min_rr = _validate_rr(min_rr)
     mode, n_sessions, period_label = parse_period(period)
     side = parse_side(side, mode)
+    strategy_set = parse_strategy_set(strategy_set)
     warnings = []
+    setup_ids, strat_used = None, None
+    if mode == "swing":
+        setup_ids, strat_used = _swing_setup_ids(strategy_set, warnings)
     eff_side = side
     if mode == "swing" and side == "both":
         eff_side = "long"
@@ -1922,7 +1967,8 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
     ctx = {"mode": mode, "pct": pct, "capital": capital, "risk_amount": risk_amount, "risk_pct": risk_pct,
            "product": "CNC" if mode == "swing" else "MIS", "sessions": n_sessions, "events": events,
            "live": False, "minutes_left": 375, "min_rr": min_rr, "today": today, "in_session": False,
-           "smc_filter": bool(smc_filter), "side": eff_side, "sides": sides}
+           "smc_filter": bool(smc_filter), "side": eff_side, "sides": sides, "setup_ids": setup_ids,
+           "strategy_set": strat_used}
     if mode == "swing":
         # the setups are read on COMPLETED daily bars, so once today's session has opened the plan starts on
         # the next session (an entry "at the open" today would already be in the past)
@@ -2121,7 +2167,7 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
             ref = market.month_end_close(s, ctx["start"])
             with market.tick_reference(ref):
                 if mode == "swing":
-                    found = setups.detect_swing_at(s, x["i"], index)
+                    found = setups.detect_swing_at(s, x["i"], index, setup_ids=ctx["setup_ids"])
                     plan_bar = x["i"]
                 else:
                     plan_bar = _plan_bar(s, ctx["session_date"])
@@ -2188,6 +2234,10 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
     # ---- SMC context (descriptive; never changes a probability or the ranking, DESIGN §10.7)
     for c in done:
         c["smc"] = _smc_block(c, ctx)
+    # ---- the researched strategy's past record on this stock (descriptive; never changes a probability or the
+    # ranking, docs/design/strategies.md)
+    for c in done:
+        c["strategy_block"] = _strategy_block(c, ctx)
 
     # ---- ranking
     prog("Ranking", 0, 1, "Ranking %d candidates" % len(done))
@@ -2258,7 +2308,8 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
               "risk_budget_source": "amount" if risk_amount is not None else "pct",
               "risk_pct_used": risk_pct_used, "universe": uni_name, "symbols": syms if uni_name == "custom" else None,
               "top": top, "min_rr": min_rr, "smc_filter": bool(smc_filter), "live_check": bool(live_on),
-              "news": bool(news_on), "side": side, "side_used": eff_side}
+              "news": bool(news_on), "side": side, "side_used": eff_side, "strategy_set": strategy_set,
+              "strategy_set_used": strat_used}
     prog("Ranking", 1, 1, "Done in %.1f s" % (_time.time() - t0))
     return {
         "ok": True,
@@ -2273,6 +2324,7 @@ def _pick(capital, target_pct, period, risk_amount, risk_pct, universe, syms, to
         "best": best,
         "alternatives": alternatives,
         "no_pick_reason": no_pick_reason,
+        "strategies": _strategies_result(strat_used, picks, ctx),
         "warnings": warnings,
         "live_check": live_block,
         "news": news_block,
@@ -2647,6 +2699,18 @@ def _pick_lines(p, res, full):
                                                                          p["target"]["ta_basis"]))
                                             if p["target"].get("ta_target") else "")),
         ("Reward:risk", "%.2f" % p["reward_risk"]),
+    ]
+    sb = p.get("strategy")
+    if sb:
+        rr = sb.get("research") or {}
+        rows.append(("Strategy", "#%02d %s, %s of the 5 most reliable (NIFTY 50 since %s: %s trades, %s won, "
+                                 "average %s R after charges with its own exits)" % (
+                                     sb["number"], sb["name"], "no. %d" % sb["top5_rank"] if sb.get("top5_rank") else
+                                     "not one", (rr.get("since") or "")[:4], _num(rr.get("trades") or 0, 0),
+                                     _pct_word(rr.get("win_rate")), _fmt_r(rr.get("avg_r") or 0))))
+        rows.append(("Record here", "%s%s" % (VERDICT_WORDS.get(sb.get("verdict"), ""),
+                                              sb.get("summary") or sb.get("label") or "-")))
+    rows += [
         ("Duration", "%s%s" % (p["duration"]["label"], (", " + p["duration"]["eta_label"])
                                if p["duration"].get("eta_label") else "")),
         ("Probability", _prob_line(p, hz, mode)),
@@ -2731,6 +2795,113 @@ def _when(iso):
     return "%s %s IST" % (_day(d.date()), _hm(d))
 
 
+# ------------------------------------------------------------------ researched strategies (docs/design/strategies.md)
+
+def _swing_setup_ids(strategy_set, warnings):
+    """(setup_ids for setups.detect_swing_at, the set used). Without the research file "top5" falls back to the
+    classic setups with a warning."""
+    top = _strategies.top5()
+    ids = [setups.strategy_setup_id(k) for k in top]
+    if strategy_set == "classic":
+        return None, "classic"
+    if not ids:
+        warnings.append("The strategy research file (nsetrader/data/strategy_research.json) is missing, so this "
+                        "search used the classic setups.")
+        return None, "classic"
+    if strategy_set == "top5":
+        return ids, "top5"
+    return list(setups.SWING_DETECTORS) + ids, "both"
+
+
+VERDICT_WORDS = {"reliable": "RELIABLE: ", "unreliable": "NOT RELIABLE: ", "too_few": "TOO FEW TO JUDGE: ",
+                 "no_record": "NO RECORD: "}
+
+
+def _pct_word(x):
+    return "-" if x is None else "%d%%" % round(x * 100)
+
+
+def _strategy_block(c, ctx):
+    st = c["setup"]
+    meta = (st.meta or {}).get("strategy") if st.meta else None
+    if not meta or ctx["mode"] != "swing":
+        return None
+    slug = meta["slug"]
+    research = _strategies.load_research() or {}
+    sdoc = (research.get("strategies") or {}).get(slug) or {}
+    pooled = (sdoc.get("pooled") or {}).get("nifty50") or {}
+    top = research.get("top5") or []
+    rec = _strategies.record_for(slug, c["symbol"], ctx["pct"], ctx["sessions"])
+    tg = rec.get("target") or {}
+    own = rec.get("own_exits") or {}
+    since = (research.get("meta") or {}).get("from")
+    window = ("within %d sessions" % tg["sessions_used"]) if tg.get("sessions_used") else ""
+    if tg.get("sessions_used") and tg["sessions_used"] != ctx["sessions"]:
+        window += " (the research's longest horizon not above your %d)" % ctx["sessions"]
+    pct = _pct_txt(ctx["pct"])
+    verdict = tg.get("verdict") or ("no_record" if not rec.get("available") else "too_few")
+    if not rec.get("available") or not rec.get("in_research", True):
+        label = rec.get("label") or "no past record on this stock"
+    else:
+        label = tg.get("label") or "no past record on this stock"
+    summary = None
+    if rec.get("available") and not rec.get("in_research", True):
+        summary = ("%s. Across the NIFTY 50, +%s%% came before its stop %s in %s of %s signals." % (
+            label[0].upper() + label[1:], pct, window, _pct_word(tg.get("nifty50_hit_rate")),
+            _num(tg.get("nifty50_n") or 0, 0))) if tg else label
+    elif tg.get("n"):
+        summary = ("On %s since %s this strategy fired %d times: +%s%% came before its stop %s %d times (%s). "
+                   "Across the NIFTY 50: %s of %s signals." % (
+                       c["symbol"], _day_year(since) if since else "2015", tg["n"], pct, window, tg["hits"],
+                       _pct_word(tg.get("hit_rate")), _pct_word(tg.get("nifty50_hit_rate")),
+                       _num(tg.get("nifty50_n") or 0, 0)))
+    elif tg:
+        summary = ("No past signal of this strategy on %s in the research. Across the NIFTY 50, +%s%% came before "
+                   "its stop %s in %s of %s signals." % (c["symbol"], pct, window, _pct_word(tg.get("nifty50_hit_rate")),
+                                                        _num(tg.get("nifty50_n") or 0, 0)))
+    return {
+        "slug": slug, "number": meta["number"], "name": meta["name"], "source": meta["source"],
+        "top5_rank": (top.index(slug) + 1) if slug in top else None,
+        "research_rank": sdoc.get("rank"), "filled": slug in (research.get("top5_filled") or []),
+        "rules": sdoc.get("rules") or [], "exits": meta["exits"], "approx": meta.get("approx") or [],
+        "stop_rule": meta.get("stop_rule"), "stop_rule_price": meta.get("stop_rule_price"),
+        "research": {"trades": pooled.get("n"), "win_rate": pooled.get("win_rate"), "avg_r": pooled.get("avg_r"),
+                     "profit_factor": pooled.get("profit_factor"), "ci95_avg_r": sdoc.get("ci95_avg_r"),
+                     "random_entry_avg_r": (sdoc.get("baseline") or {}).get("avg_r"), "edge": sdoc.get("edge"),
+                     "qualifies": sdoc.get("qualifies"), "since": since,
+                     "to": (research.get("meta") or {}).get("to")},
+        "own_exits": own or None,
+        "target_record": tg or None,
+        "verdict": verdict, "reliable": verdict == "reliable", "label": label, "window": window,
+        "summary": summary, "note": _strategies.RECORD_NOTE,
+    }
+
+
+def _strategies_result(strat_used, picks, ctx):
+    """The result's "strategies" block: which set ran, the top five with their research numbers, which picks have
+    a reliable record on their stock for this target and time frame."""
+    if ctx["mode"] != "swing":
+        return {"enabled": False, "reason": "intraday: the researched strategies are swing (daily-bar) rules"}
+    research = _strategies.load_research() or {}
+    top = []
+    for k in research.get("top5") or []:
+        d = (research.get("strategies") or {}).get(k) or {}
+        p = (d.get("pooled") or {}).get("nifty50") or {}
+        top.append({"slug": k, "number": d.get("number"), "name": d.get("name"), "source": d.get("source"),
+                    "trades": p.get("n"), "win_rate": p.get("win_rate"), "avg_r": p.get("avg_r"),
+                    "ci95_avg_r": d.get("ci95_avg_r"), "random_entry_avg_r": (d.get("baseline") or {}).get("avg_r"),
+                    "qualifies": d.get("qualifies"), "filled": k in (research.get("top5_filled") or [])})
+    reliable = [p["symbol"] for p in picks if (p.get("strategy") or {}).get("reliable")]
+    return {"enabled": strat_used in ("top5", "both"), "set": strat_used, "set_label": STRATEGY_SET_WORDS.get(strat_used),
+            "top5": top, "reliable_picks": reliable,
+            "research": {"built": (research.get("meta") or {}).get("built"), "from": (research.get("meta") or {}).get("from"),
+                         "to": (research.get("meta") or {}).get("to"), "report": "docs/research/swing-strategies.md",
+                         "source": _strategies.REPO_URL},
+            "note": ("Each strategy was backtested with its own exits on today's NIFTY 50 since 2015 and ranked by how "
+                     "steady its average result was; a pick's record counts past signals on that stock, it is not a "
+                     "probability and never changes the odds or the ranking.")}
+
+
 def format_text(res):
     """The result as a plain trade plan: the best pick first, then the alternatives."""
     inp = res["inputs"]
@@ -2754,6 +2925,13 @@ def format_text(res):
     lines.append("Capital %s · target %s · max loss %s · min reward:risk %s · universe %s (%d stocks)%s%s" % (
         _inr0(inp["capital"]), tgt, risk, _rr_txt(inp.get("min_rr", MIN_RR)),
         inp["universe"], res["scanned"]["universe"], " · SMC filter on" if inp.get("smc_filter") else "", side_txt))
+    sres = res.get("strategies") or {}
+    if res["mode"] == "swing" and sres.get("set_label"):
+        lines.append("Setups: %s%s" % (sres["set_label"], (" (%s)" % ", ".join(
+            "#%02d %s" % (t["number"], t["name"]) for t in sres.get("top5") or [])) if sres.get("enabled") else ""))
+        if sres.get("reliable_picks"):
+            lines.append("Reliable on their stock for this target and period (past signals, not a probability): %s"
+                         % ", ".join(sres["reliable_picks"]))
     state = {"pre_open": "pre-open", "open": "open", "closed": "closed", "holiday": "holiday",
              "weekend": "weekend"}.get(st["state"], st["state"])
     if st.get("holiday_name"):
@@ -2800,6 +2978,10 @@ def format_text(res):
                 _num(p["position"]["qty"], 0), _inr0(p["position"]["max_loss_net"])))
             if not p.get("eligible", True) and p.get("ineligible_reason"):
                 lines.append("     %s" % p["ineligible_reason"])
+            sb = p.get("strategy")
+            if sb:
+                lines.append("     Strategy record: %s%s" % (VERDICT_WORDS.get(sb.get("verdict"), ""),
+                                                           sb.get("summary") or sb.get("label") or "-"))
             lc = p.get("live_check")
             if lc:
                 lines.append("     Live check: %s%s: %s" % ((lc.get("verdict_label") or lc.get("verdict") or "").upper(),
