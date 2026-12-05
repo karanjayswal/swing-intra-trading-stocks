@@ -11,7 +11,8 @@
   capture (--symbols A,B | --universe N) [--index "NIFTY 50"] --interval 1d --days 730 --out DIR
                                  writes fixture files <SYMBOL>_<interval>.json.gz (Series.to_dict())
   pick --capital 500000 --pct 3 --period 1w --risk 30000 [--universe nifty200] [--symbols A.NS,B.NS]
-       [--top 5] [--min-rr 1.0] [--smc-filter] [--side long|short|both] [--json] [--write-plan [PATH]]
+       [--top 5] [--min-rr 1.0] [--smc-filter] [--side long|short|both] [--strategies top5|classic|both]
+       [--json] [--write-plan [PATH]]
        [--now "YYYY-MM-DD HH:MM"]
                                  the stock picker (nsetrader.picker): the best trade plan with entry, stop,
                                  target, duration, probability, quantity, worst case and exit steps.
@@ -20,6 +21,8 @@
                                  average simulated outcome, else NO PICK with the closest candidates;
                                  --smc-filter: the best pick also needs bullish SMC structure (a preference,
                                  not an edge); every pick carries its descriptive "smc" block
+                                 --strategies (swing): top5 (default) = the 5 most reliable researched strategies
+                                 (docs/research/swing-strategies.md), classic = the classic setups, both
                                  --no-live-check: skip re-reading the picks against today's session (also
                                  $NSETRADER_LIVECHECK=0); --no-news: skip the Economic Times headlines per pick
                                  --side short: intraday short sales (MIS) only, the %% is the target FALL; both:
@@ -401,7 +404,8 @@ def cmd_pick(a):
                           smc_filter=bool(getattr(a, "smc_filter", False)),
                           live_check=False if getattr(a, "no_live_check", False) else None,
                           news=False if getattr(a, "no_news", False) else None,
-                          side=getattr(a, "side", None) or "long")
+                          side=getattr(a, "side", None) or "long",
+                          strategy_set=getattr(a, "strategies", None))
     except picker.PickError as e:
         _err("error: %s" % e)
         return 1
@@ -690,6 +694,9 @@ def build_parser():
     s.add_argument("--smc-filter", action="store_true",
                    help="only a candidate with bullish Smart Money Concepts structure can be the best pick (a "
                         "preference, not an edge: SMC did not improve the odds on NSE history); others stay listed")
+    s.add_argument("--strategies", default=None, choices=["top5", "classic", "both"],
+                   help="swing setups: top5 (default) = the 5 most reliable strategies of the swing-strategies "
+                        "research, classic = the classic setups, both = all of them")
     s.add_argument("--no-live-check", action="store_true",
                    help="do not re-read the picks against today's session (the live check; also $NSETRADER_LIVECHECK=0)")
     s.add_argument("--no-news", action="store_true", help="do not read the Economic Times headlines per pick")
