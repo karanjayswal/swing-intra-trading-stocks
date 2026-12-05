@@ -1762,7 +1762,9 @@ FII / DII figures. Windows: the latest session, 3 sessions, 63 sessions. Sectors
 "vs market" removes the market-wide tilt. The Analyze result gains `order_flow` (a card after the technical card; it
 does not vote in the verdict). The "Order flow" tab (`#orderflow`, `app/static/orderflow.js`) shows market depth,
 sector flow lines and a bull / bear board of the F&O stocks (`GET /api/orderflow/board`, `orderflow.live_board`)
-and the most-bought sectors and stocks per time frame (`GET /api/orderflow`). Each stock gets a reading per time frame from Gemini (given the measured 12-year
+and the most-bought sectors and stocks per time frame (`GET /api/orderflow`). Find a trade adds `order_flow_ideas`
+(orderflow.md §5): up to 3 more eligible plans from the stocks money flowed into over the period's window, built by
+the same pipeline, each with a Gemini (or rules) take; the best pick, the alternatives and the odds are unchanged. Each stock gets a reading per time frame from Gemini (given the measured 12-year
 evidence, `nsetrader/data/orderflow_research.json`) or transparent rules: "Leans positive / negative (weak /
 moderate)" or "Unclear", never a forecast, a probability or "will", and it never changes the odds, the verdict or the
 picker's ranking.
