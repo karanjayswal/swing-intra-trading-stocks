@@ -30,7 +30,7 @@
   const HZ_RE = /^(general|1d|1w|2w|1m|3m|6m|1y|3y|5y)$/i;
   const HZ_TAIL = /^(.*)[/](general|1d|1w|2w|1m|3m|6m|1y|3y|5y)$/i;
   const HZ_KEY = "nsetrader.az.timeframe";
-  const DEFAULT_ORDER = ["verdict", "odds", "analysts", "outlook", "chart", "technical", "fundamentals", "news", "big_money"];
+  const DEFAULT_ORDER = ["verdict", "odds", "analysts", "outlook", "chart", "technical", "order_flow", "fundamentals", "news", "big_money"];
   const HZ_SPAN = { "1d": "the next session", "1w": "the week", "2w": "the two weeks", "1m": "the month", "3m": "the three months" };
   const PILLARS = [["technical", "Technical"], ["news", "News"], ["big_money", "Big money"], ["fundamentals", "Fundamentals"]];
   const IV_LABEL = { "1d": "1D", "60m": "60m", "15m": "15m" };
@@ -625,7 +625,7 @@
       verdict: () => verdictCard(r), odds: () => oddsCard(r),
       analysts: () => (AN && r.analysts ? AN.analystsCard(r.analysts, anOpts) : null), outlook: () => outlookCard(r),
       chart: () => chartCard(r), technical: () => techCard(r), fundamentals: () => fundCard(r), news: () => newsCard(r),
-      big_money: () => moneyCard(r),
+      big_money: () => moneyCard(r), order_flow: () => flowCard(r),
     };
     const order = ((r.timeframe && r.timeframe.order) || DEFAULT_ORDER).filter((k) => make[k]);
     DEFAULT_ORDER.forEach((k) => { if (order.indexOf(k) < 0) order.push(k); });
@@ -1559,6 +1559,68 @@
         h("span", null, "On " + dayLabel(fd.date) + ", FII / FPI net ", h("b", { class: dirClass(fd.fii_net_cr), text: signed(fd.fii_net_cr, 2) + " cr" }), ", DII net ",
           h("b", { class: dirClass(fd.dii_net_cr), text: signed(fd.dii_net_cr, 2) + " cr" }), " in the cash market (all stocks, not just this one).")) : null,
       (b.reasons || []).length ? h("ul", { class: "reasons" }, b.reasons.map((t) => h("li", null, h("span", { text: t })))) : null,
+    ]);
+  }
+
+  // ------------------------------------------------------------------ order flow (docs/design/orderflow.md)
+  const SVGNS = "http://www.w3.org/2000/svg";
+  function svgNode(tag, attrs) { const el = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach((k) => el.setAttribute(k, attrs[k])); return el; }
+  function cvdSpark(cvd) {
+    const v = (cvd && cvd.values_cr) || [];
+    if (v.length < 3) return null;
+    const W = 320, H = 64, lo = Math.min(0, ...v), hi = Math.max(0, ...v), span = hi - lo || 1;
+    const x = (i) => (i / (v.length - 1)) * W, y = (val) => H - 4 - ((val - lo) / span) * (H - 8);
+    const svg = svgNode("svg", { viewBox: "0 0 " + W + " " + H, class: "az-cvd", role: "img", "aria-label": "Cumulative 1-minute delta through the session, ending at " + signed(v[v.length - 1], 2) + " crore" });
+    svg.append(svgNode("line", { x1: 0, x2: W, y1: y(0), y2: y(0), class: "az-cvd__zero" }));
+    svg.append(svgNode("polyline", { points: v.map((val, i) => x(i).toFixed(1) + "," + y(val).toFixed(1)).join(" "), class: "az-cvd__line " + (v[v.length - 1] >= 0 ? "is-up" : "is-down") }));
+    return svg;
+  }
+  function leanChip(rd) {
+    if (!rd) return h("span", { class: "muted", text: "—" });
+    const tone = rd.direction === "positive" ? "up" : rd.direction === "negative" ? "down" : "flat";
+    return h("span", { class: "sent sent--" + tone, title: (rd.engine === "gemini" ? "Gemini's reading" : "Rules reading") + ": " + (rd.reason || "") },
+      icon(tone === "up" ? "up" : tone === "down" ? "down" : "minus"), rd.text || "Unclear");
+  }
+  function flowCard(r) {
+    const b = r.order_flow || {};
+    if (b.available === false) return card("az-flow", "az-flow-title", [cardHead("az-flow-title", "Order flow"), unavailable(b, "Order flow is")]);
+    const pct1 = (x) => ok(x) ? signed(x * 100, 1, "%") : "—";
+    const ws = b.windows || [];
+    const tbl = tableScroll(h("table", { class: "mini-table az-texty az-stack az-flow__table" },
+      h("caption", { class: "sr-only", text: "Order flow by time frame" }),
+      h("thead", null, h("tr", null, ["Time frame", "Delivery buying", "vs market", "Price", "Rank of 100", "Sector rank", "Reading"].map((c) => h("th", { scope: "col", text: c })))),
+      h("tbody", null, ws.map((w) => h("tr", null,
+        h("th", { scope: "row", text: w.label + (w.sessions > 1 ? " (" + w.sessions + " sessions)" : "") }),
+        h("td", { "data-label": "Delivery buying" }, h("span", { class: "chg-arrow " + dirClass(w.delivery_net_pct), text: pct1(w.delivery_net_pct) })),
+        h("td", { "data-label": "vs market" }, h("span", { class: dirClass(w.vs_market), text: pct1(w.vs_market) })),
+        h("td", { "data-label": "Price", text: pct1(w.ret) }),
+        h("td", { "data-label": "Rank of 100", text: ok(w.rank_pct) ? String(Math.round(w.rank_pct)) : "—" }),
+        h("td", { "data-label": "Sector rank", title: w.sector + (ok(w.sector_vs_market) ? ": " + pct1(w.sector_vs_market) + " vs market" : ""), text: ok(w.sector_rank) ? w.sector_rank + " of " + w.sectors : "—" }),
+        h("td", { class: "az-wrap", "data-label": "Reading" }, leanChip(w.reading),
+          w.reading && w.reading.reason ? h("small", { class: "az-flow__why", text: w.reading.reason }) : null,
+          w.reading && w.reading.evidence ? h("small", { class: "muted az-flow__ev", text: w.reading.evidence.text }) : null))))));
+    const it = b.intraday || {};
+    const intra = it.available ? h("div", { class: "az-flow__intra" },
+      h("h3", { class: "az-h3", text: "The session's 1-minute delta · " + dayLabel(it.session) + (it.live ? " (live, to " + it.as_of + " IST)" : "") }),
+      h("p", { class: "az-small" }, "Net ", h("b", { class: dirClass(it.net_pct), text: pct1(it.net_pct) }), " of the traded value counted as buying; the last hour ",
+        h("b", { class: dirClass(it.last_hour_pct), text: pct1(it.last_hour_pct) }), ". Close " + (it.above_vwap === true ? "above" : it.above_vwap === false ? "below" : "near") + " the session VWAP" + (ok(it.vwap) ? " (" + inr(it.vwap) + ")" : "") + "."),
+      cvdSpark(it.cvd),
+      it.gap_note ? h("p", { class: "az-small muted", text: it.gap_note }) : null) :
+      h("p", { class: "az-small muted", text: "1-minute delta: " + (it.reason || "not available") + "." });
+    const fo = b.fo;
+    const dp = b.delivery_pct || {};
+    const facts = [
+      h("li", null, h("span", { text: "Delivery share of the traded volume: " + (ok(dp["3m"]) ? trimNum(dp["3m"], 1) + "% over 3 months" : "—") + (ok(dp["10d"]) ? ", " + trimNum(dp["10d"], 1) + "% over the last 10 sessions" : "") + (ok(dp.today) ? ", " + trimNum(dp.today, 1) + "% in the latest session." : ".") })),
+      fo ? h("li", null, h("span", { text: "F&O open interest over 3 months: " + fo.counts_3m.long_buildup + " days long build-up, " + fo.counts_3m.short_covering + " short covering, " + fo.counts_3m.short_buildup + " short build-up, " + fo.counts_3m.long_unwinding + " long unwinding; the latest session: " + (fo.last_label || "—") + (ok(fo.change_pct) ? " (OI " + pct1(fo.change_pct) + ")" : "") + "." })) : null,
+      b.deals ? h("li", null, h("span", { text: "Bulk / block deals on " + b.deals.date + ": net " + signed(b.deals.net_cr, 2) + " crore." })) : null,
+    ];
+    return card("az-flow", "az-flow-title", [
+      cardHead("az-flow-title", "Order flow", null, "Where money went: NSE delivery, F&O open interest and the session's 1-minute delta"),
+      b.summary ? h("p", { class: "az-flow__sum", text: b.summary }) : null,
+      tbl,
+      h("p", { class: "az-small muted", text: "For one session the whole day's delivered value is counted by how strong that day's move was for this stock, so the Today figure swings widely; the 1-minute delta below splits the session minute by minute. Rank of 100 compares the stock with the liquid NIFTY 500 stocks." }),
+      intra, h("ul", { class: "reasons" }, facts),
+      h("p", { class: "az-cons__note" }, icon("info"), h("span", { text: (b.lean_note || "") + " " + (b.note || "") })),
     ]);
   }
 
