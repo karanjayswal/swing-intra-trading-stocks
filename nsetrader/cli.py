@@ -405,7 +405,8 @@ def cmd_pick(a):
                           live_check=False if getattr(a, "no_live_check", False) else None,
                           news=False if getattr(a, "no_news", False) else None,
                           side=getattr(a, "side", None) or "long",
-                          strategy_set=getattr(a, "strategies", None))
+                          strategy_set=getattr(a, "strategies", None),
+                          order_flow=False if getattr(a, "no_order_flow", False) else None)
     except picker.PickError as e:
         _err("error: %s" % e)
         return 1
@@ -697,6 +698,9 @@ def build_parser():
     s.add_argument("--strategies", default=None, choices=["top5", "classic", "both"],
                    help="swing setups: top5 (default) = the 5 most reliable strategies of the swing-strategies "
                         "research, classic = the classic setups, both = all of them")
+    s.add_argument("--no-order-flow", action="store_true",
+                   help="skip the order-flow ideas (up to 3 more plans from the stocks money flowed into; also "
+                        "$NSETRADER_PICK_ORDERFLOW=0)")
     s.add_argument("--no-live-check", action="store_true",
                    help="do not re-read the picks against today's session (the live check; also $NSETRADER_LIVECHECK=0)")
     s.add_argument("--no-news", action="store_true", help="do not read the Economic Times headlines per pick")
