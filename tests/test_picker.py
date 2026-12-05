@@ -73,6 +73,9 @@ def _env(now):
 def run_pick(now, **kw):
     with mock.patch.dict(os.environ, _env(now)):
         os.environ.pop("NSETRADER_PROVIDERS", None)
+        # these tests pin the classic swing setups (DESIGN §4.6); the researched strategies, the swing default since
+        # 2026-12-05, are tested in tests/test_strategies.py
+        kw.setdefault("strategy_set", "classic")
         return picker.pick(**kw)
 
 
@@ -677,7 +680,7 @@ class PrerankAndClockTest(SchemaMixin, unittest.TestCase):
             os.environ.pop("NSETRADER_NOW", None)
             os.environ.pop("NSETRADER_PROVIDERS", None)
             a = picker.pick(500000, 3, "1w", risk_amount=30000, symbols=["INDIGO.NS", "BEL.NS"],
-                            now=datetime.datetime(2026, 11, 24, 10, 0, tzinfo=market.IST))
+                            now=datetime.datetime(2026, 11, 24, 10, 0, tzinfo=market.IST), strategy_set="classic")
             self.assertNotIn("NSETRADER_NOW", os.environ)          # restored afterwards
         b = run_pick(SWING_NOW, capital=500000, target_pct=3, period="1w", risk_amount=30000,
                      symbols=["INDIGO.NS", "BEL.NS"])
@@ -1357,7 +1360,10 @@ class CliTest(unittest.TestCase):
         env.pop("NSETRADER_PROVIDERS", None)
         env.update(_env(now))
         env["PYTHONPATH"] = ROOT + os.pathsep + env.get("PYTHONPATH", "")
-        p = subprocess.run([sys.executable, "-m", "nsetrader", "pick"] + list(args), cwd=cwd or ROOT, env=env,
+        args = list(args)
+        if "--strategies" not in args:
+            args += ["--strategies", "classic"]     # the classic swing setups (see run_pick)
+        p = subprocess.run([sys.executable, "-m", "nsetrader", "pick"] + args, cwd=cwd or ROOT, env=env,
                            capture_output=True, text=True, timeout=300)
         return p.returncode, p.stdout, p.stderr
 
