@@ -120,12 +120,14 @@ from dataclasses import asdict, dataclass, field
 from nsetrader import indicators as ind
 from nsetrader import market
 from nsetrader import smc as _smc
+from nsetrader import strategies as _strategies
 
 __all__ =["Setup", "detect_swing_at", "detect_intraday_at", "detect_next_session",
            "detect_next_session_at", "history", "SWING_DETECTORS", "INTRADAY_DETECTORS",
            "NEXT_SESSION_DETECTORS", "SETUP_LABELS", "clear_cache", "detect_intraday_short_at",
            "detect_next_session_short_at", "SHORT_INTRADAY_DETECTORS", "SHORT_NEXT_SESSION_DETECTORS",
-           "SHORT_SETUP_IDS", "SHORT_SETUP_LABELS", "is_short_setup"]
+           "SHORT_SETUP_IDS", "SHORT_SETUP_LABELS", "is_short_setup", "STRATEGY_DETECTORS",
+           "STRATEGY_SETUP_IDS", "strategy_setup_id", "is_strategy_setup"]
 
 # ------------------------------------------------------------------ constants (documented above)
 
@@ -333,6 +335,7 @@ class _Daily:
 
     def __init__(self, s, index=None):
         self.s = s
+        self.index = index
         n = self.n = len(s)
         self.o, self.h, self.l, self.c = s.o, s.h, s.l, s.c
         self.v = [float(x or 0) for x in s.v]
@@ -507,6 +510,24 @@ def _swing_stop(entry, struct, atr, struct_desc):
     return stop, "below %s minus 0.25 x ATR" % where, None
 
 
+def _clamp_stop(entry, raw, atr, desc):
+    """(stop, basis, clamp) for a stop a rule already placed (a strategy's own stop): the same distance clamp as
+    _swing_stop, [0.5 ATR, min(3 ATR, 10%)], without the structure buffer."""
+    dist = entry - raw
+    lo_d = SWING_STOP_MIN_ATR * atr
+    pct_d = entry * SWING_STOP_MAX_PCT / 100.0
+    hi_d = min(SWING_STOP_MAX_ATR * atr, pct_d)
+    lo_d = min(lo_d, hi_d)
+    if dist < lo_d:
+        return (market.round_to_tick(entry - lo_d, "down"),
+                "0.5 x ATR below entry (the strategy's stop, %s at %s, is closer than that)" % (desc, _inr(raw)), "min")
+    if dist > hi_d:
+        cap = "10%" if pct_d < SWING_STOP_MAX_ATR * atr else "3 x ATR"
+        return (market.round_to_tick(entry - hi_d, "down"),
+                "%s below entry, the maximum (the strategy's stop, %s at %s, is farther)" % (cap, desc, _inr(raw)), "max")
+    return market.round_to_tick(raw, "down"), "the strategy's stop: %s (%s)" % (desc, _inr(raw)), None
+
+
 def _pick_target(cands, entry, min_gap, max_gap=None):
     """Nearest candidate at least `min_gap` (and at most `max_gap`) above entry -> (price rounded
     down, basis)."""
@@ -665,10 +686,13 @@ def _context_reasons(ctx, i, parts):
 
 def _build_swing(ctx, i, sid, e, struct, struct_desc, *, trend_mode="full", vol_mode="expansion",
                  vol_ratio=None, vol_text=None, vol_ok_at=1.5, extra_targets=(), rule_signals=(),
-                 head_reasons=(), measured=None, trend_note=None):
+                 head_reasons=(), measured=None, trend_note=None, stop_override=None):
     atr = ctx.atr[i]
     entry = e["entry"]
-    stop, stop_basis, clamp = _swing_stop(entry, struct, atr, struct_desc)
+    if stop_override is not None:
+        stop, stop_basis, clamp = _clamp_stop(entry, stop_override[0], atr, stop_override[1])
+    else:
+        stop, stop_basis, clamp = _swing_stop(entry, struct, atr, struct_desc)
     if not (0 < stop < entry):
         return None
     cands = ctx.resistances(i, entry, extra_targets)
@@ -2932,6 +2956,82 @@ def is_short_setup(setup_or_id):
     return sid in SHORT_SETUP_IDS or getattr(setup_or_id, "side", "long") == "short"
 
 
+# ------------------------------------------------------------------ researched swing strategies
+
+STRATEGY_PREFIX = "strat_"
+_SCORE_PART_NAMES = {"Trend", "ADX", "Relative strength", "Volume", "Room to resistance", "Cleanliness"}
+
+
+def strategy_setup_id(slug):
+    return STRATEGY_PREFIX + slug
+
+
+def is_strategy_setup(setup_or_id):
+    sid = setup_or_id if isinstance(setup_or_id, str) else getattr(setup_or_id, "id", "")
+    return bool(sid) and sid.startswith(STRATEGY_PREFIX)
+
+
+def _strategy_ctx(ctx):
+    """nsetrader.strategies.Ctx of this daily series (with the research's RS calibration), built once."""
+    sc = getattr(ctx, "_strat_ctx", None)
+    if sc is None:
+        _strategies.load_research()
+        sc = ctx._strat_ctx = _cached("strat", (ctx.s, ctx.index), lambda: _strategies.Ctx(ctx.s, ctx.index))
+    return sc
+
+
+def _make_strategy_impl(slug):
+    st = _strategies.STRATEGIES[slug]
+    sid = strategy_setup_id(slug)
+
+    def impl(ctx, i):
+        if not _ready(ctx, i, 253):
+            return None
+        sc = _strategy_ctx(ctx)
+        sig = _strategies.signal(slug, sc, i)
+        if sig is None:
+            return None
+        atr = ctx.atr[i]
+        c = ctx.c[i]
+        e = {"type": "market", "entry": market.round_to_tick(c, "up"), "trigger": c, "level": c, "fired": True,
+             "mode": "market", "desc": "the signal close"}
+        stop_raw, t1, t2, sdesc = _strategies.plan_levels(slug, sc, i, sig, e["entry"])
+        extra = []
+        if t1 is not None:
+            extra.append((t1, "strategy target 1 (%s)" % (sig.t1_desc or ("%g x ATR" % st.t1_atr if st.t1_atr else
+                                                                          "the rule's first target"))))
+        if t2 is not None:
+            extra.append((t2, "strategy target 2"))
+        rules = [_sig(name + " (rule)" if name in _SCORE_PART_NAMES else name, text, True) for name, text in sig.checks]
+        head = ["Strategy #%02d %s fired on %s (rules from the swing-strategies research, %s)"
+                % (st.number, st.name, _day(ctx.dates[i]), _strategies.REPO_URL),
+                "The strategy's own exits: %s" % st.exits]
+        rv = _rvol(ctx, i)
+        s = _build_swing(ctx, i, sid, e, stop_raw, sdesc, vol_ratio=rv, vol_ok_at=1.0,
+                         vol_text=("%.1fx the 20-day average" % rv) if rv is not None else None,
+                         extra_targets=extra, rule_signals=rules, head_reasons=head,
+                         stop_override=(stop_raw, sdesc))
+        if s is None:
+            return None
+        s.meta["strategy"] = {"slug": slug, "number": st.number, "name": st.name, "source": st.source,
+                              "exits": st.exits, "hold": st.hold, "approx": list(st.approx),
+                              "t1": _r4(t1), "t2": _r4(t2), "stop_rule": sdesc, "stop_rule_price": _r4(stop_raw)}
+        return s
+
+    impl.__name__ = sid
+    impl.__doc__ = "Strategy #%02d %s (%s). Entry rules: %s. Exits: %s." % (
+        st.number, st.name, st.source, "; ".join(st.rules), st.exits)
+    return impl
+
+
+_STRATEGY_IMPL = OrderedDict((strategy_setup_id(k), _make_strategy_impl(k))
+                             for k, st in _strategies.STRATEGIES.items() if st.testable)
+for _k, _st in _strategies.STRATEGIES.items():
+    if _st.testable:
+        SETUP_LABELS[strategy_setup_id(_k)] = "Strategy #%02d: %s" % (_st.number, _st.name)
+STRATEGY_SETUP_IDS = tuple(_STRATEGY_IMPL)
+
+
 # ------------------------------------------------------------------ registries and public API
 
 _SWING_IMPL = OrderedDict([
@@ -2972,19 +3072,27 @@ INTRADAY_DETECTORS = OrderedDict((k, _intra_public(k, f)) for k, f in _INTRA_IMP
 NEXT_SESSION_DETECTORS = OrderedDict((k, _daily_public(k, f)) for k, f in _NEXT_IMPL.items())
 SHORT_INTRADAY_DETECTORS = OrderedDict((k, _short_intra_public(k, f)) for k, f in _SHORT_INTRA_IMPL.items())
 SHORT_NEXT_SESSION_DETECTORS = OrderedDict((k, _daily_public(k, f)) for k, f in _SHORT_NEXT_IMPL.items())
+STRATEGY_DETECTORS = OrderedDict((k, _daily_public(k, f)) for k, f in _STRATEGY_IMPL.items())
 
 
 def _rank(found):
     return sorted(found, key=lambda s: (-s.score, s.id))
 
 
-def detect_swing_at(daily, i, index=None):
-    """Every swing setup at daily bar i (negative i counts from the end), best score first."""
+def detect_swing_at(daily, i, index=None, setup_ids=None):
+    """Every swing setup at daily bar i (negative i counts from the end), best score first. setup_ids (addition
+    2026-12-05) names the detectors to run, classic and researched strategies ("strat_<slug>") alike; None = the
+    classic swing set (SWING_DETECTORS), unchanged."""
     if daily is None or not len(daily):
         return []
     ctx = _daily_ctx(daily, index)
     i = _norm_i(i, ctx.n)
-    return _rank([s for s in (f(ctx, i) for f in _SWING_IMPL.values()) if s is not None])
+    if setup_ids is None:
+        fns = list(_SWING_IMPL.values())
+    else:
+        table = OrderedDict(list(_SWING_IMPL.items()) + list(_STRATEGY_IMPL.items()))
+        fns = [table[x] for x in _resolve_ids(list(setup_ids), table)]
+    return _rank([s for s in (f(ctx, i) for f in fns) if s is not None])
 
 
 def detect_intraday_at(intraday, i, daily, index=None):
@@ -3041,7 +3149,8 @@ def history(series, setup_id=None, index=None, *, daily=None, start=None, end=No
     hi = n if end is None else min(n, int(end) if end >= 0 else n + int(end))
     out = []
     if series.interval == "1d":
-        table = OrderedDict(list(_SWING_IMPL.items()) + list(_NEXT_IMPL.items()) + list(_SHORT_NEXT_IMPL.items()))
+        table = OrderedDict(list(_SWING_IMPL.items()) + list(_NEXT_IMPL.items()) + list(_SHORT_NEXT_IMPL.items()) +
+                            list(_STRATEGY_IMPL.items()))
         ids = _resolve_ids(setup_id, _SWING_IMPL) if setup_id is None else _resolve_ids(setup_id, table)
         ctx = _daily_ctx(series, index)
         fns = [table[x] for x in ids]
