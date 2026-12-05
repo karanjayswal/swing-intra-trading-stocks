@@ -7,7 +7,8 @@ The detailed references for the 2026-12-01 additions live in `docs/design/`: [da
 (today's bars from free, keyless sources), [livecheck.md](design/livecheck.md) (the live check),
 [holdings.md](design/holdings.md) (anonymous portfolios with a view on every holding, 2026-12-03),
 [news.md](design/news.md) (one news source, Gemini sentiment, news picks), [us.md](design/us.md) (US stocks) and
-[shorts-zones.md](design/shorts-zones.md) (intraday short sales and the zones on every pick, 2026-12-01);
+[shorts-zones.md](design/shorts-zones.md) (intraday short sales and the zones on every pick, 2026-12-01) and
+[strategies.md](design/strategies.md) (the researched swing strategies, the swing default since 2026-12-05);
 the sections below carry their contract text.
 
 ## 1. What the product does
@@ -1736,3 +1737,17 @@ brokers' published targets from `GET /api/holdings/<id>/targets`; no yearly chan
 skill (holdings.md §10). US portfolios (2026-12-04, holdings.md §11): a separate kind in dollars (`nsetrader/us/holdings.py`,
 `/api/us-holdings`, `#holdings/us/<id>`) with the same readings from the US engine (SPY as the index and base rate,
 SEC fundamentals), never added to an Indian portfolio's rupees; the shared rules live in `nsetrader/outlookcore.py`.
+
+## 15. Researched swing strategies (added 2026-12-05; contract: docs/design/strategies.md)
+
+The 23 strategies of github.com/sofus-nl/swing-trading-strategies are written as causal daily-bar rules in
+`nsetrader/strategies.py` (#05 VWAP Reclaim is intraday and not testable here) and backtested by
+`scripts/research_strategies.py` with each strategy's own exits on about 12 years of today's NIFTY 50 (per-stock
+records over today's NIFTY 200), against random entry with the same exits; the five most reliable (qualifiers ranked
+by the lower bound of the 95% interval of the average R after charges) ship in `nsetrader/data/strategy_research.json`
+and the report is docs/research/swing-strategies.md. Each tested strategy is a swing setup `strat_<slug>` (§4.6:
+`detect_swing_at(..., setup_ids=)`; the classic set is unchanged when `setup_ids` is None). The swing picker runs the
+top five by default (`pick(..., strategy_set="top5" | "classic" | "both")`, §5), with the same entry, stop clamp,
+sizing, simulation, eligibility and ranking as every setup. Each strategy pick carries `strategy`: the research
+numbers and the stock's own record for the user's % and period (reliable / unreliable / too few / no record), a count
+of past signals, never a probability; it never changes a probability or the ranking (§6.1 keys in strategies.md §4).
