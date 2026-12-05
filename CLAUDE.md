@@ -61,6 +61,13 @@ adapted to the Indian market. The full contract every module follows is in
   never the raw bhavcopy), `us/heatmap` (Nasdaq screener + cached bars). Colours describe the past: no forecast,
   no "will", never changes a probability; every map carries the note and the disclaimer, and 3M+ maps the
   survivorship note.
+- **Researched swing strategies (docs/design/strategies.md):** `strategies` (the 23 strategies of
+  sofus-nl/swing-trading-strategies as causal daily-bar rules; imports only `indicators`), `scripts/research_strategies.py`
+  (backtest with each strategy's own exits on ~12 years of NIFTY 50, vs random entry; ships
+  `nsetrader/data/strategy_research.json`, report docs/research/swing-strategies.md). The swing picker runs the top five
+  by default (`strategy_set` top5 / classic / both). A pick's strategy record (reliable / unreliable / too few / no
+  record for the user's % and period) is a count of past signals, never a probability, and never changes the odds or
+  the ranking.
 - **Holdings (docs/design/holdings.md):** `holdingsstore` (anonymous portfolios: random id, generated alias, SHA-256 of
   the edit key, per holding only symbol / qty / avg_price / buy_date; Upstash Redis on Vercel via `KV_REST_API_URL` +
   `KV_REST_API_TOKEN`, `trader/holdings/` locally, never `/tmp`), `holdingsimport` (any broker's XLSX / CSV / pasted
