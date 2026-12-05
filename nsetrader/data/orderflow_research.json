@@ -1,0 +1,153 @@
+{
+ "built": "2026-12-05",
+ "method": "bulk volume classification on daily bars, flow over the window vs the same-length future return, Spearman rank IC per date",
+ "universe": "today's NIFTY 200 (cached 12-year daily series)",
+ "stocks": 191,
+ "span": [
+  "2015-07-23",
+  "2026-12-04"
+ ],
+ "horizons": {
+  "today": {
+   "sector": {
+    "n": 2802,
+    "mean_ic": 0.0256,
+    "t": 4.92,
+    "share_positive": 0.543,
+    "t_adj": 4.92
+   },
+   "stock": {
+    "n": 2802,
+    "mean_ic": -0.0182,
+    "t": -7.76,
+    "share_positive": 0.444,
+    "t_adj": -7.76
+   },
+   "stock_resid": {
+    "n": 2802,
+    "mean_ic": -0.0151,
+    "t": -8.06,
+    "share_positive": 0.435,
+    "t_adj": -8.06
+   },
+   "sector_resid": {
+    "n": 2802,
+    "mean_ic": 0.0059,
+    "t": 1.19,
+    "share_positive": 0.51,
+    "t_adj": 1.19
+   },
+   "top_fifth_excess": {
+    "n": 2802,
+    "mean_pct": 0.022,
+    "share_positive": 0.509
+   },
+   "top_fifth_in_top_sectors_excess": {
+    "n": 2802,
+    "mean_pct": 0.074,
+    "share_positive": 0.481
+   },
+   "look": 1,
+   "fwd": 1,
+   "step": 1,
+   "verdict": {
+    "key": "reversal",
+    "text": "heavy buying was followed by slightly weaker moves (a small reversal); the most-bought fifth did +0.02 points vs all stocks"
+   }
+  },
+  "3d": {
+   "sector": {
+    "n": 934,
+    "mean_ic": 0.0166,
+    "t": 1.8,
+    "share_positive": 0.521,
+    "t_adj": 1.8
+   },
+   "stock": {
+    "n": 934,
+    "mean_ic": -0.0255,
+    "t": -6.42,
+    "share_positive": 0.416,
+    "t_adj": -6.42
+   },
+   "stock_resid": {
+    "n": 934,
+    "mean_ic": -0.0114,
+    "t": -3.54,
+    "share_positive": 0.454,
+    "t_adj": -3.54
+   },
+   "sector_resid": {
+    "n": 934,
+    "mean_ic": 0.0095,
+    "t": 1.11,
+    "share_positive": 0.514,
+    "t_adj": 1.11
+   },
+   "top_fifth_excess": {
+    "n": 934,
+    "mean_pct": -0.069,
+    "share_positive": 0.457
+   },
+   "top_fifth_in_top_sectors_excess": {
+    "n": 934,
+    "mean_pct": -0.06,
+    "share_positive": 0.474
+   },
+   "look": 3,
+   "fwd": 3,
+   "step": 3,
+   "verdict": {
+    "key": "reversal",
+    "text": "heavy buying was followed by slightly weaker moves (a small reversal); the most-bought fifth did -0.07 points vs all stocks"
+   }
+  },
+  "3m": {
+   "sector": {
+    "n": 131,
+    "mean_ic": 0.0499,
+    "t": 1.86,
+    "share_positive": 0.588,
+    "t_adj": 1.07
+   },
+   "stock": {
+    "n": 131,
+    "mean_ic": 0.0292,
+    "t": 2.88,
+    "share_positive": 0.611,
+    "t_adj": 1.66
+   },
+   "stock_resid": {
+    "n": 131,
+    "mean_ic": 0.0222,
+    "t": 2.57,
+    "share_positive": 0.595,
+    "t_adj": 1.48
+   },
+   "sector_resid": {
+    "n": 131,
+    "mean_ic": 0.0241,
+    "t": 0.93,
+    "share_positive": 0.527,
+    "t_adj": 0.54
+   },
+   "top_fifth_excess": {
+    "n": 131,
+    "mean_pct": 2.105,
+    "share_positive": 0.695
+   },
+   "top_fifth_in_top_sectors_excess": {
+    "n": 131,
+    "mean_pct": 3.264,
+    "share_positive": 0.542
+   },
+   "look": 63,
+   "fwd": 63,
+   "step": 21,
+   "verdict": {
+    "key": "continuation",
+    "text": "heavy buying was followed by slightly better moves (weak); the most-bought fifth did +2.10 points vs all stocks"
+   }
+  }
+ }
+}
