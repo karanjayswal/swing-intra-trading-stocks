@@ -165,6 +165,14 @@ Run `python3 -m nsetrader analyze <name> [--pct X --horizon H] --json` from
    last 30 days, not a full analyst consensus.", `holdings_change`,
    `deals` with `deals_coverage`, insider / SAST lines from `reasons`, and the
    market-wide FII / DII flow as context only.
+   **Order flow** (`order_flow`, when available): `summary`, then each
+   `windows` row (Today, 3 days, 3 months: delivery buying, vs market, rank,
+   sector rank) with its `reading.text` ("Leans positive (weak)" or
+   "Unclear"), `reading.reason` and `reading.evidence.text` (what 12 years of
+   NSE data showed for that time frame), the session's `intraday` delta and
+   any `gap_note`, and `lean_note`. Say it is a proxy (no tick data) and a
+   reading, not a forecast: never "will", never a probability, and it does
+   not change the odds or the verdict.
 8. **What analysts say**: `analysts.indicator.label` and
    `analysts.indicator.text` (how many in favour, neutral, against, and
    whether that is the named views or a site's count: `basis`, `source`;
