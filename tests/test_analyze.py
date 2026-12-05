@@ -160,8 +160,8 @@ class EndToEnd(Offline):
         self.assertEqual(set(A.KEYS), {"ok", "kind", "generated_at", "query", "symbol", "name", "industry", "isin",
                                        "alternatives", "price", "market", "timeframe", "summary", "odds",
                                        "technical", "smc",
-                                       "fundamentals", "news", "big_money", "analysts", "outlook", "verdict", "warnings",
-                                       "data", "disclaimer"})
+                                       "fundamentals", "news", "big_money", "analysts", "outlook", "order_flow",
+                                       "verdict", "warnings", "data", "disclaimer"})
         self.assertTrue(r["ok"])
         self.assertEqual(r["kind"], "analysis")
         self.assertEqual((r["query"], r["symbol"], r["isin"]), ("reliance", "RELIANCE.NS", "INE002A01018"))
