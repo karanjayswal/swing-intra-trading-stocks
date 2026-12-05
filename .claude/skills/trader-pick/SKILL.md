@@ -180,11 +180,17 @@ Read these keys (DESIGN.md §6.1): `mode`, `horizon`, `best`, `alternatives`,
 13. **Alternatives**: one line each from `alternatives` (symbol, setup,
     entry / stop / target, `probability.target_first`, `duration.eta_label`,
     `reward_risk`, and the strategy verdict when there is one).
-14. **Warnings**: every item in `best.warnings` and the top-level
+14. **Order-flow ideas** (`order_flow_ideas`, when enabled): up to 3 more
+    plans from the stocks money flowed into over `horizon_label`, each in
+    one line like the alternatives plus its `order_flow` (delivery vs
+    market, OI state, `reading.text`) and `take.text` with its engine. Add
+    `evidence.text` and say choosing by flow is not a proven edge; the odds
+    are the simulation's. With no picks, give `reason`.
+15. **Warnings**: every item in `best.warnings` and the top-level
     `warnings` (holiday, next-session plan, stretch target, budget above 10%,
     regime). If the top-level warnings say the target is a stretch, give the
     realistic % (`realistic_target_pct`).
-15. **The disclaimer**, verbatim from `disclaimer`.
+16. **The disclaimer**, verbatim from `disclaimer`.
 
 If `best` is null, say `no_pick_reason` in one sentence (it may say that
 today's prices invalidated the candidates that qualified), show the closest
