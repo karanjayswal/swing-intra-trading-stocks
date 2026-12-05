@@ -72,7 +72,8 @@ adapted to the Indian market. The full contract every module follows is in
   states, deals; NSE archive files + Moneycontrol 1-minute bars, no tick data), the Analyze `order_flow` card and
   the "Order flow" tab (`GET /api/orderflow` + `/api/orderflow/board`: market depth, sector flow, bull / bear board). The per-time-frame reading (Gemini, or rules without a key)
   sits beside the measured evidence: "leans positive / negative" or "unclear", never "will" or a probability, and it
-  never changes the odds, the verdict or the ranking.
+  never changes the odds, the verdict or the ranking. Find a trade adds `order_flow_ideas` (up to 3 more plans from
+  the stocks money flowed into, same pipeline and bar, a Gemini or rules take); the main picks never change.
 - **Holdings (docs/design/holdings.md):** `holdingsstore` (anonymous portfolios: random id, generated alias, SHA-256 of
   the edit key, per holding only symbol / qty / avg_price / buy_date; Upstash Redis on Vercel via `KV_REST_API_URL` +
   `KV_REST_API_TOKEN`, `trader/holdings/` locally, never `/tmp`), `holdingsimport` (any broker's XLSX / CSV / pasted
