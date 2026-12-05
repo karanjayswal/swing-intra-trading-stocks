@@ -68,6 +68,11 @@ adapted to the Indian market. The full contract every module follows is in
   by default (`strategy_set` top5 / classic / both). A pick's strategy record (reliable / unreliable / too few / no
   record for the user's % and period) is a count of past signals, never a probability, and never changes the odds or
   the ranking.
+- **Order flow (docs/design/orderflow.md):** `orderflow` (delivery-weighted and 1-minute bulk-volume delta, F&O OI
+  states, deals; NSE archive files + Moneycontrol 1-minute bars, no tick data), the Analyze `order_flow` card and
+  the "Order flow" tab (`GET /api/orderflow` + `/api/orderflow/board`: market depth, sector flow, bull / bear board). The per-time-frame reading (Gemini, or rules without a key)
+  sits beside the measured evidence: "leans positive / negative" or "unclear", never "will" or a probability, and it
+  never changes the odds, the verdict or the ranking.
 - **Holdings (docs/design/holdings.md):** `holdingsstore` (anonymous portfolios: random id, generated alias, SHA-256 of
   the edit key, per holding only symbol / qty / avg_price / buy_date; Upstash Redis on Vercel via `KV_REST_API_URL` +
   `KV_REST_API_TOKEN`, `trader/holdings/` locally, never `/tmp`), `holdingsimport` (any broker's XLSX / CSV / pasted
