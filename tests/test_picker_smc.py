@@ -71,6 +71,9 @@ def _env(now):
 def run_pick(now, **kw):
     with mock.patch.dict(os.environ, _env(now)):
         os.environ.pop("NSETRADER_PROVIDERS", None)
+        # these tests pin the classic swing setups (DESIGN §4.6); the researched strategies, the swing default since
+        # 2026-12-05, are tested in tests/test_strategies.py
+        kw.setdefault("strategy_set", "classic")
         return picker.pick(**kw)
 
 
